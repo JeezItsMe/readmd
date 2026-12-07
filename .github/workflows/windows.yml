@@ -1,0 +1,64 @@
+# Builds ReadMD.exe (64-bit and 32-bit) on GitHub. Release builds will be
+# signed by SignPath from this workflow, which only signs builds made here.
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows ${{ matrix.name }}
+    # Same toolchain as docs/windows.md: Visual Studio 2022 Build Tools + CMake.
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: x64
+            platform: x64
+          - name: x86
+            platform: Win32
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S windows -B build/windows-${{ matrix.name }} -G "Visual Studio 17 2022" -A ${{ matrix.platform }}
+
+      - name: Build
+        run: cmake --build build/windows-${{ matrix.name }} --config Release
+
+      # The exe must stay one file that runs on Windows 7: no C runtime DLLs,
+      # only system DLLs, and OS/subsystem version 6.00.
+      - name: Check the exe
+        shell: pwsh
+        run: |
+          $dir = "build/windows-${{ matrix.name }}/Release"
+          $exe = "$dir/ReadMD.exe"
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -products * -find "VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          if (-not $dumpbin) { throw "dumpbin not found" }
+          $allowed = 'kernel32','user32','gdi32','shell32','comdlg32','ole32','advapi32','d2d1','dwrite'
+          $dlls = & $dumpbin /nologo /dependents $exe | Where-Object { $_ -match '^\s+(\S+)\.dll\s*$' } | ForEach-Object { $Matches[1].ToLower() }
+          "Imports: $($dlls -join ', ')"
+          $extra = $dlls | Where-Object { $allowed -notcontains $_ }
+          if ($extra) { throw "Unexpected DLL dependencies: $($extra -join ', ')" }
+          $headers = & $dumpbin /nologo /headers $exe
+          if (-not ($headers -match '6\.00 subsystem version')) { throw "Subsystem version is not 6.00 (Windows 7)" }
+          "Size: $([math]::Round((Get-Item $exe).Length / 1KB)) KB"
+          (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() + "  ReadMD.exe" | Out-File -Encoding ascii "$dir/ReadMD.exe.sha256"
+          Get-Content "$dir/ReadMD.exe.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReadMD-windows-${{ matrix.name }}
+          path: |
+            build/windows-${{ matrix.name }}/Release/ReadMD.exe
+            build/windows-${{ matrix.name }}/Release/ReadMD.exe.sha256
+          if-no-files-found: error

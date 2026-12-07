@@ -15,6 +15,8 @@ cmake --build build/windows --config Release
 
 The result is `build/windows/Release/ReadMD.exe`, with no DLLs or redistributable needed. Use `-A Win32` and a separate `-B build/windows-x86` folder for 32-bit Windows 7/8 machines. Run it with a file: `build/windows/Release/ReadMD.exe path\to\file.md`.
 
+**On GitHub:** `.github/workflows/windows.yml` builds x64 and x86 on every push to `main`, every pull request and every `v*` tag (Windows Server 2022, the same Build Tools and CMake commands). It fails if the exe needs any DLL other than the Windows system ones or isn't marked for Windows 7 (subsystem 6.00), and uploads each `ReadMD.exe` with its SHA-256 under the run's Artifacts. SignPath only signs builds made there, never local ones.
+
 **Testing with Smart App Control on:** Windows 11 blocks unsigned local builds. Turn on the "Windows Sandbox" optional feature (`Containers-DisposableClientVM`, needs a reboot). Then copy `ReadMD.exe` and some `.md` files into a folder and open a `.wsb` file like this one:
 
 ```xml
@@ -91,7 +93,9 @@ Code done 2026-12-07 (except print). Builds clean, and every import exists on Wi
 - [ ] Portable build: `ReadMD-Portable.zip`
 
 ## Milestone 7: release
-- [ ] **Every shipped `.exe` is signed** (SignPath; no unsigned releases)
+- [x] Automatic Windows builds on GitHub Actions (x64 + x86, dependency and Windows 7 checks, artifacts with SHA-256), needed before applying to SignPath Foundation (2026-12-08)
+- [ ] Before applying to SignPath Foundation: make the repo public, turn on two-factor sign-in on GitHub (and later SignPath) for everyone who approves signing, publish a code signing policy with the required attribution (e.g. on readmd.org)
+- [ ] **Every shipped `.exe` is signed** (SignPath; no unsigned releases): add the SignPath signing step to the GitHub workflow
 - [ ] GitHub Releases with checksums
 - [ ] Microsoft Store: MSIX package, listing, screenshots, privacy policy URL (readmd.org)
 - [ ] winget package
