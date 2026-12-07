@@ -45,7 +45,7 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 
 ### Repo
 - [ ] `README.md` for the repo: what ReadMD is, status, link to readmd.org
-- [ ] `.gitattributes` (line endings) and `.editorconfig`
+- [x] `.gitattributes` (line endings) and `.editorconfig`
 
 ### Accounts
 - [ ] **Find the publisher account you already opened:** which store, which email, and is identity verification done?

@@ -2,13 +2,29 @@
 
 C++17 + Win32 + Direct2D/DirectWrite. Windows 7 SP1 → 11. A single `ReadMD.exe` with no dependencies.
 
+## Build
+
+Needs Visual Studio 2022 Build Tools with the "Desktop development with C++" workload (`Microsoft.VisualStudio.Workload.VCTools`, recommended components) and CMake 3.20+. The Build Tools include a CMake, but it's only on PATH in a "Developer PowerShell for VS 2022". A standalone CMake (`winget install Kitware.CMake`) works from any shell.
+
+From the repo root:
+
+```powershell
+cmake -S windows -B build/windows -G "Visual Studio 17 2022" -A x64
+cmake --build build/windows --config Release
+```
+
+The result is `build/windows/Release/ReadMD.exe`, with no DLLs or redistributable needed. Use `-A Win32` and a separate `-B build/windows-x86` folder for 32-bit Windows 7/8 machines. Run it with a file: `build/windows/Release/ReadMD.exe path\to\file.md`.
+
+Build settings (in `windows/CMakeLists.txt` and `core/CMakeLists.txt`): C++17, `/GR-` (no RTTI), `/EHs-c-` + `_HAS_EXCEPTIONS=0` (no exceptions), static C runtime (`/MT`), `_WIN32_WINNT=0x0601` (Windows 7 SP1). Only Direct2D 1.0 and DirectWrite 1.0 interfaces are used.
+
 ## Setup
-- [ ] Install Visual Studio 2022 Build Tools (the C++ part) and CMake
-- [ ] Confirm the compiler can build a Windows 7-compatible `.exe` with the C runtime linked in
+- [x] Install Visual Studio 2022 Build Tools (the C++ part) and CMake (2026-12-07: MSVC 14.44, Windows SDK 10.0.26100, bundled CMake 3.31)
+- [x] Confirm the compiler can build a Windows 7-compatible `.exe` with the C runtime linked in (static CRT, OS/subsystem version 6.00, imports only system DLLs, no post-Windows 7 kernel32 calls; still to run on the Windows 7 VM)
 - [ ] Windows 7 SP1 virtual machine for testing (plus Windows 10 and 11)
-- [ ] `windows/` folder with a CMake build that uses `core/`
+- [x] `windows/` folder with a CMake build that uses `core/`
 
 ## Milestone 1: first pixels
+Code written and building (2026-12-07), but not run yet: Smart App Control on the dev PC blocks the unsigned `ReadMD.exe`. Tick these after testing in Windows Sandbox, a VM, or a PC without Smart App Control.
 - [ ] Empty window with a title bar and menu
 - [ ] File → Open dialog, plus opening a file passed on the command line
 - [ ] Read the file, parse it with the core, draw headings and paragraphs with DirectWrite

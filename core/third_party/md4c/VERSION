@@ -1,0 +1,15 @@
+md4c, pinned copy for ReadMD
+
+Upstream:  https://github.com/mity/md4c
+Version:   v0.6.0
+Commit:    7fc1815a5eeba2af7d6120a76202bf59f3b6e6e4 (2026-09-17)
+License:   MIT (see LICENSE in this folder, copied from upstream LICENSE.md)
+
+Files copied unchanged from upstream src/:
+  md4c.c
+  md4c.h
+
+Not copied: md4c-html.*, entity.* (HTML renderer; ReadMD draws natively).
+
+To update: copy the same two files from a new upstream tag, update this
+note, then rerun the core tests.
