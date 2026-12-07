@@ -48,9 +48,11 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 - [x] `.gitattributes` (line endings) and `.editorconfig`
 
 ### Accounts
-- [ ] **Find the publisher account you already opened:** which store, which email, and is identity verification done?
-- [ ] Microsoft Partner Center (individual registration is currently free; check first)
-- [ ] Google Play Console ($25 one-time)
+- [x] **Publisher name: "Rays Studio"** (2026-12-08), the same on every store so it can cover future apps too. The app itself is listed as "ReadMD".
+- [x] Microsoft Store developer account (individual, via storedeveloper.microsoft.com): identity verified (2026-12-08)
+- [ ] Microsoft Store: set the publisher display name to "Rays Studio" and reserve the app name "ReadMD"
+- [x] Google Play Console account created as "Rays Studio" (2026-12-08)
+- [ ] Google Play: finish identity verification and plan the app ID (e.g. `org.readmd.app`)
 - [ ] Apple Developer Program ($99/year), when the Mac/iOS apps start
 - [ ] SignPath Foundation: apply once the repo is public and has a first release
 - [ ] `hello@readmd.org` (Cloudflare Email Routing to your inbox)
