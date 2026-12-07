@@ -29,12 +29,36 @@ The result is `build/windows/Release/ReadMD.exe`, with no DLLs or redistributabl
 </Configuration>
 ```
 
+**Testing on Windows 7 and 8.1:** Windows Sandbox and Windows containers only run the host's own Windows, and Microsoft no longer offers ready-made Windows 7 VMs (the old "IE11 on Win7" VMs are gone). So Windows 7 runs in a Hyper-V virtual machine inside the dev PC's Windows: no BIOS changes, no second install on the laptop. Virtualization is already on, since Windows Sandbox works.
+1. Turn on Hyper-V (admin PowerShell, then reboot): `Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All`
+2. Get a Windows 7 SP1 64-bit ISO. Microsoft no longer offers it for download, so use a Visual Studio (MSDN) subscription (my.visualstudio.com) or a disc or ISO you own, never random mirrors. The 64-bit edition runs both the x64 and x86 `ReadMD.exe`. No product key is needed: it runs unactivated for 30 days, and `slmgr /rearm` extends that up to 3 times.
+3. Create a Generation 1 VM (Windows 7 can't boot as Generation 2), point its DVD drive at the ISO, install Windows with networking off, and take a checkpoint:
+   ```powershell
+   New-VM -Name Win7 -Generation 1 -MemoryStartupBytes 2GB -NewVHDPath D:\VMs\Win7.vhdx -NewVHDSizeBytes 40GB
+   Set-VMDvdDrive -VMName Win7 -Path D:\ISO\win7sp1-x64.iso
+   Start-VM Win7; vmconnect localhost Win7
+   Checkpoint-VM -Name Win7 -SnapshotName "SP1 clean"
+   ```
+4. Test on "SP1 clean". Then install KB2670838 (Platform Update, from the Microsoft Update Catalog), test again, and take a second checkpoint, "Platform Update". Signed builds will also need KB4474419 (SHA-2 code signing support) on Windows 7.
+5. Move builds in with a small transfer disk. Create it once, copy the exe and `.md` files onto it, and attach it while the VM is off. For each new build: shut the VM down, `Mount-VHD`, copy, `Dismount-VHD`, start the VM.
+   ```powershell
+   New-VHD -Path D:\VMs\transfer.vhdx -SizeBytes 1GB -Dynamic | Mount-VHD -Passthru | Initialize-Disk -PartitionStyle MBR -Passthru | New-Partition -AssignDriveLetter -UseMaximumSize | Format-Volume -FileSystem NTFS -NewFileSystemLabel ReadMD
+   Dismount-VHD D:\VMs\transfer.vhdx
+   Add-VMHardDiskDrive -VMName Win7 -ControllerType IDE -ControllerNumber 0 -ControllerLocation 1 -Path D:\VMs\transfer.vhdx
+   ```
+6. Check: it starts at all (the real test of the static CRT and Windows 7 imports), rendering, images, selection, the light theme, system DPI at 125% and 150%, and the Milestone 3 features. The VM has no GPU, so Direct2D draws in software, which is fine.
+
+Windows 8.1 works the same way, as another Generation 1 VM.
+
 Build settings (in `windows/CMakeLists.txt` and `core/CMakeLists.txt`): C++17, `/GR-` (no RTTI), `/EHs-c-` + `_HAS_EXCEPTIONS=0` (no exceptions), static C runtime (`/MT`), `_WIN32_WINNT=0x0601` (Windows 7 SP1). Only Direct2D 1.0 and DirectWrite 1.0 interfaces are used.
 
 ## Setup
 - [x] Install Visual Studio 2022 Build Tools (the C++ part) and CMake (2026-12-07: MSVC 14.44, Windows SDK 10.0.26100, bundled CMake 3.31)
 - [x] Confirm the compiler can build a Windows 7-compatible `.exe` with the C runtime linked in (static CRT, OS/subsystem version 6.00, imports only system DLLs, no post-Windows 7 kernel32 calls; still to run on the Windows 7 VM)
-- [ ] Windows 7 SP1 virtual machine for testing (plus Windows 10 and 11)
+- [ ] Turn on Hyper-V on the dev PC
+- [ ] Get a Windows 7 SP1 64-bit ISO (Visual Studio subscription or a disc you own)
+- [ ] Windows 7 SP1 VM with checkpoints "SP1 clean" and "Platform Update", plus a transfer disk (see Testing on Windows 7 and 8.1 above)
+- [ ] Windows 8.1 VM (plus Windows 10 for a non-Sandbox check)
 - [x] `windows/` folder with a CMake build that uses `core/`
 
 ## Milestone 1: first pixels
