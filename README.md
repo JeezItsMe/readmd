@@ -1,0 +1,44 @@
+# ReadMD
+
+A free, open-source, super lightweight Markdown reader. One native app per platform, with no web engine, no frameworks and no runtime dependencies. Website: [readmd.org](https://readmd.org).
+
+> **Private, work in progress.** Nothing is released yet.
+
+## Status
+
+Last updated: 2026-12-07
+
+| Part | State | Checklist |
+|---|---|---|
+| Shared core (C++17 + md4c) | Parsing done: blocks, inline styles, tables, task lists, footnotes, note boxes. Layout still lives in the Windows app. | [docs/core.md](docs/core.md) |
+| Windows (Win32 + Direct2D/DirectWrite, Windows 7–11) | Milestones 1–2 done: full Markdown rendering, links, images, tables, selection, copy, right-click menu, Find. Next: Milestone 3 (themes, zoom, TOC, drag and drop, recent files, auto-reload). | [docs/windows.md](docs/windows.md) |
+| Website | Coming-soon page built, not yet hosted. | [docs/website.md](docs/website.md) |
+| Android | Not started. | [docs/android.md](docs/android.md) |
+| macOS, iOS, Linux | Not started. | — |
+
+Decisions and project-wide to-dos: [docs/PROJECT.md](docs/PROJECT.md).
+
+## Build (Windows)
+
+Needs Visual Studio 2022 Build Tools ("Desktop development with C++") and CMake 3.20+. From the repo root:
+
+```powershell
+cmake -S windows -B build/windows -G "Visual Studio 17 2022" -A x64
+cmake --build build/windows --config Release
+```
+
+The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistributable. More details, including how to test unsigned builds in Windows Sandbox, are in [docs/windows.md](docs/windows.md).
+
+## Repo layout
+
+| Folder | What |
+|---|---|
+| `core/` | Shared C++ core; md4c copy in `core/third_party/md4c` |
+| `windows/` | Windows app |
+| `website/` | readmd.org (static files) |
+| `branding/` | Icon and logo masters |
+| `docs/` | Decisions and per-platform checklists |
+
+## License
+
+GPL-3.0 ([LICENSE](LICENSE)) with an App Store exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). md4c is MIT. The ReadMD name and domain aren't covered by the license.

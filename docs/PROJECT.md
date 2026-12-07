@@ -44,7 +44,7 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 - [x] Name, domain, decisions, license, private repo (2026-12-07)
 
 ### Repo
-- [ ] `README.md` for the repo: what ReadMD is, status, link to readmd.org
+- [x] `README.md` for the repo: what ReadMD is, status, link to readmd.org. Its Status table is updated whenever a milestone or checklist section is finished.
 - [x] `.gitattributes` (line endings) and `.editorconfig`
 
 ### Accounts
