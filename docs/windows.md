@@ -15,6 +15,18 @@ cmake --build build/windows --config Release
 
 The result is `build/windows/Release/ReadMD.exe`, with no DLLs or redistributable needed. Use `-A Win32` and a separate `-B build/windows-x86` folder for 32-bit Windows 7/8 machines. Run it with a file: `build/windows/Release/ReadMD.exe path\to\file.md`.
 
+**Testing with Smart App Control on:** Windows 11 blocks unsigned local builds. Turn on the "Windows Sandbox" optional feature (`Containers-DisposableClientVM`, needs a reboot). Then copy `ReadMD.exe` and some `.md` files into a folder and open a `.wsb` file like this one:
+
+```xml
+<Configuration>
+  <Networking>Disable</Networking>
+  <MappedFolders>
+    <MappedFolder><HostFolder>C:\path\to\test-folder</HostFolder><SandboxFolder>C:\ReadMD</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+  </MappedFolders>
+  <LogonCommand><Command>C:\ReadMD\ReadMD.exe C:\ReadMD\sample.md</Command></LogonCommand>
+</Configuration>
+```
+
 Build settings (in `windows/CMakeLists.txt` and `core/CMakeLists.txt`): C++17, `/GR-` (no RTTI), `/EHs-c-` + `_HAS_EXCEPTIONS=0` (no exceptions), static C runtime (`/MT`), `_WIN32_WINNT=0x0601` (Windows 7 SP1). Only Direct2D 1.0 and DirectWrite 1.0 interfaces are used.
 
 ## Setup
@@ -24,11 +36,11 @@ Build settings (in `windows/CMakeLists.txt` and `core/CMakeLists.txt`): C++17, `
 - [x] `windows/` folder with a CMake build that uses `core/`
 
 ## Milestone 1: first pixels
-Code written and building (2026-12-07), but not run yet: Smart App Control on the dev PC blocks the unsigned `ReadMD.exe`. Tick these after testing in Windows Sandbox, a VM, or a PC without Smart App Control.
-- [ ] Empty window with a title bar and menu
-- [ ] File → Open dialog, plus opening a file passed on the command line
-- [ ] Read the file, parse it with the core, draw headings and paragraphs with DirectWrite
-- [ ] Scrolling (mouse wheel, scrollbar, keyboard)
+Tested 2026-12-07 in Windows Sandbox (Windows 11). Smart App Control on the dev PC blocks unsigned local builds, so run test builds in Windows Sandbox (see Build above).
+- [x] Empty window with a title bar and menu
+- [x] File → Open dialog, plus opening a file passed on the command line
+- [x] Read the file, parse it with the core, draw headings and paragraphs with DirectWrite
+- [x] Scrolling (mouse wheel, scrollbar, keyboard)
 
 ## Milestone 2: full Markdown rendering
 - [ ] Bold, italic, strikethrough, inline code
