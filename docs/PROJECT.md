@@ -56,7 +56,8 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 - [ ] `hello@readmd.org` (Cloudflare Email Routing to your inbox)
 
 ### Branding
-- [ ] Logo and app icon (readable at 16 px), with icon sets for every platform
+- [x] App icon chosen (2026-12-07): white page with a monospace ".md" on a blue tile (`#3451d1`). Master file: `branding/icon.svg`; other drafts in `branding/icon-options/`. Every platform's icons are made from the master.
+- [ ] Icon sets for every platform. At 16 px the ".md" is too small to read; if needed, use `branding/icon-options/f-mono-md.svg` (big ".md" on the tile) for the smallest sizes.
 - [ ] Colors and typography for the website and store listings
 - [ ] One-line and one-paragraph descriptions, reused everywhere
 
