@@ -30,7 +30,7 @@ constexpr float kHeadingSizes[6] = {30.0f, 24.0f, 20.0f, 17.0f, 16.0f, 15.0f};
 constexpr float kBodySize = 16.0f;
 constexpr float kCodeSize = 14.0f;
 
-const UINT32 kColors[] = {
+const UINT32 kLightColors[] = {
     0x1F2328,  // kText
     0x59636E,  // kMuted
     0x0969DA,  // kLink
@@ -43,7 +43,27 @@ const UINT32 kColors[] = {
     0x8C959F,  // kCheckBorder
     0x0969DA,  // kCheckFill
     0xFFFFFF,  // kWhite
+    0xFFFFFF,  // kBackground
+    0xF6F8FA,  // kSidebar
 };
+const UINT32 kDarkColors[] = {
+    0xE6EDF3,  // kText
+    0x9198A1,  // kMuted
+    0x4493F8,  // kLink
+    0x161B22,  // kCodeBg
+    0x2D333B,  // kInlineCodeBg
+    0x3D444D,  // kRule
+    0x161B22,  // kTableHeadBg
+    0x12161C,  // kZebra
+    0x264F78,  // kSelection
+    0x6E7681,  // kCheckBorder
+    0x1F6FEB,  // kCheckFill
+    0xFFFFFF,  // kWhite
+    0x0D1117,  // kBackground
+    0x010409,  // kSidebar
+};
+static_assert(sizeof(kLightColors) / sizeof(kLightColors[0]) == kColorCount, "light colors");
+static_assert(sizeof(kDarkColors) / sizeof(kDarkColors[0]) == kColorCount, "dark colors");
 
 bool is_space(char c) { return c == ' ' || c == '\n' || c == '\t' || c == '\r'; }
 
@@ -56,6 +76,8 @@ const wchar_t* bullet_for(int list_level) {
 }
 
 }  // namespace
+
+UINT32 theme_color(Color c, bool dark) { return (dark ? kDarkColors : kLightColors)[c]; }
 
 std::string percent_decode(const std::string& s) {
     std::string out;
@@ -158,17 +180,28 @@ void DocumentView::set_document(readmd::Document&& doc, const std::wstring& base
     has_doc_ = true;
     base_dir_ = base_dir;
     images_.clear();
+    headings_y_.clear();
+    ++generation_;
     clear_selection();
     invalidate_layout();
 }
 
 void DocumentView::set_render_target(ID2D1RenderTarget* rt) {
+    if (rt != rt_)
+        for (auto& img : images_) img.bitmap.Reset();
+    rt_ = rt;
     for (auto& b : brushes_) b.Reset();
-    for (auto& img : images_) img.bitmap.Reset();
     if (rt)
         for (int i = 0; i < kColorCount; ++i)
-            rt->CreateSolidColorBrush(D2D1::ColorF(kColors[i]), brushes_[i].GetAddressOf());
+            rt->CreateSolidColorBrush(D2D1::ColorF(theme_color(static_cast<Color>(i), dark_)),
+                                      brushes_[i].GetAddressOf());
     invalidate_layout();  // link colors are brushes stored in the layouts
+}
+
+void DocumentView::set_dark(bool dark) {
+    if (dark == dark_) return;
+    dark_ = dark;
+    set_render_target(rt_);
 }
 
 IDWriteTextFormat* DocumentView::format_for(const Block& b) const {
@@ -533,7 +566,14 @@ void DocumentView::layout(float width) {
                     y += 8;
                     lines_.push_back({D2D1::Point2F(x, y - 0.5f), D2D1::Point2F(x + avail, y - 0.5f), kRule, 1.0f});
                 }
-                headings_y_.push_back({block_top, readmd::heading_slug(b.content.text)});
+                HeadingInfo h;
+                h.y = block_top;
+                h.slug = readmd::heading_slug(b.content.text);
+                h.level = std::min(std::max(b.level, 1), 6);
+                h.text = item.text;
+                for (wchar_t& c : h.text)
+                    if (c == L'\n' || c == L'\t') c = L' ';
+                headings_y_.push_back(std::move(h));
             }
             has_text_item = true;
             break;
@@ -621,24 +661,25 @@ void DocumentView::layout(float width) {
     content_height_ = y + kBottomMargin;
 }
 
-void DocumentView::paint(ID2D1RenderTarget* rt, float scroll, float view_height) {
-    rt->SetTransform(D2D1::Matrix3x2F::Identity());
-    rt->Clear(D2D1::ColorF(D2D1::ColorF::White));
+void DocumentView::paint(ID2D1RenderTarget* rt, float origin_x, float zoom, float scroll, float view_width,
+                         float view_height) {
     if (!brushes_[kText]) return;
+    // Snap the scroll offset to whole DIPs so text doesn't shimmer.
+    float dy = -std::round(scroll * zoom);
 
     if (!has_doc_) {
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(zoom, zoom) * D2D1::Matrix3x2F::Translation(origin_x, 0));
         if (hint_) {
             DWRITE_TEXT_METRICS m = {};
             hint_->GetMetrics(&m);
-            float w = rt->GetSize().width;
-            float content_w = std::min(kMaxContentWidth, std::max(160.0f, w - 2 * kSideMargin));
-            float left = std::max(kSideMargin, std::floor((w - content_w) / 2));
+            float content_w = std::min(kMaxContentWidth, std::max(160.0f, view_width - 2 * kSideMargin));
+            float left = std::max(kSideMargin, std::floor((view_width - content_w) / 2));
             rt->DrawTextLayout(D2D1::Point2F(left, (view_height - m.height) / 2), hint_.Get(), brushes_[kMuted].Get());
         }
         return;
     }
 
-    rt->SetTransform(D2D1::Matrix3x2F::Translation(0, -std::floor(scroll)));
+    rt->SetTransform(D2D1::Matrix3x2F::Scale(zoom, zoom) * D2D1::Matrix3x2F::Translation(origin_x, dy));
     const float top = scroll - 4, bottom = scroll + view_height + 4;
     auto visible = [&](float y0, float y1) { return y1 >= top && y0 <= bottom; };
 
@@ -909,9 +950,161 @@ int DocumentView::item_at_or_below(float y) const {
 float DocumentView::heading_y(const std::string& slug) const {
     std::string want = slug;
     for (char& c : want) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
-    for (const Heading& h : headings_y_)
+    for (const HeadingInfo& h : headings_y_)
         if (h.slug == want) return h.y;
     return -1.0f;
+}
+
+// ---- Table of contents ----
+
+namespace {
+constexpr float kTocPadX = 12.0f;
+constexpr float kTocListTop = 44.0f;  // below the "Contents" title
+constexpr float kTocRow = 26.0f;
+constexpr float kTocIndent = 14.0f;
+constexpr float kTocFontSize = 13.0f;
+constexpr int kTocMaxLevel = 4;
+}  // namespace
+
+bool TocView::init(IDWriteFactory* dwrite) {
+    dwrite_ = dwrite;
+    if (FAILED(dwrite->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+                                        DWRITE_FONT_STRETCH_NORMAL, kTocFontSize, L"", format_.GetAddressOf())) ||
+        FAILED(dwrite->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL,
+                                        DWRITE_FONT_STRETCH_NORMAL, 12.0f, L"", title_format_.GetAddressOf())))
+        return false;
+    format_->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    format_->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    if (SUCCEEDED(dwrite->CreateEllipsisTrimmingSign(format_.Get(), ellipsis_.GetAddressOf()))) {
+        DWRITE_TRIMMING trim = {DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
+        format_->SetTrimming(&trim, ellipsis_.Get());
+    }
+    title_format_->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    const wchar_t title[] = L"CONTENTS";
+    dwrite->CreateTextLayout(title, static_cast<UINT32>(wcslen(title)), title_format_.Get(), 200.0f, 30.0f,
+                             title_.GetAddressOf());
+    const wchar_t none[] = L"No headings";
+    dwrite->CreateTextLayout(none, static_cast<UINT32>(wcslen(none)), format_.Get(), 200.0f, kTocRow,
+                             empty_.GetAddressOf());
+    return true;
+}
+
+void TocView::update(const DocumentView& view, float width) {
+    const auto& hs = view.headings();
+    std::size_t count = 0;
+    for (const HeadingInfo& h : hs)
+        if (h.level <= kTocMaxLevel) ++count;
+    if (generation_ == view.generation() && width_ == width && count == entries_.size()) return;
+    if (generation_ != view.generation()) {
+        scroll_ = 0;
+        hover_ = current_ = -1;
+    }
+    generation_ = view.generation();
+    width_ = width;
+    entries_.clear();
+    int min_level = 6;
+    for (const HeadingInfo& h : hs)
+        if (h.level <= kTocMaxLevel) min_level = std::min(min_level, h.level);
+    for (std::size_t i = 0; i < hs.size(); ++i) {
+        const HeadingInfo& h = hs[i];
+        if (h.level > kTocMaxLevel) continue;
+        Entry e;
+        e.heading = static_cast<int>(i);
+        e.indent = kTocPadX + static_cast<float>(h.level - min_level) * kTocIndent;
+        float w = std::max(20.0f, width - e.indent - kTocPadX);
+        const std::wstring& t = h.text.empty() ? std::wstring(L"(untitled)") : h.text;
+        if (FAILED(dwrite_->CreateTextLayout(t.c_str(), static_cast<UINT32>(t.size()), format_.Get(), w, kTocRow,
+                                             e.layout.GetAddressOf())))
+            continue;
+        if (h.level == min_level)
+            e.layout->SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD, {0, static_cast<UINT32>(t.size())});
+        entries_.push_back(std::move(e));
+    }
+    if (hover_ >= static_cast<int>(entries_.size())) hover_ = -1;
+    if (current_ >= static_cast<int>(entries_.size())) current_ = -1;
+}
+
+float TocView::content_height() const {
+    return kTocListTop + static_cast<float>(entries_.size()) * kTocRow + 12.0f;
+}
+
+void TocView::scroll_to(float y, float view_height) {
+    scroll_ = std::min(std::max(0.0f, y), std::max(0.0f, content_height() - view_height));
+}
+
+int TocView::entry_at(float y) const {
+    if (y < kTocListTop) return -1;
+    int i = static_cast<int>(std::floor((y - kTocListTop + scroll_) / kTocRow));
+    return (i >= 0 && i < static_cast<int>(entries_.size())) ? i : -1;
+}
+
+bool TocView::set_hover(int entry) {
+    if (entry == hover_) return false;
+    hover_ = entry;
+    return true;
+}
+
+bool TocView::set_current(const DocumentView& view, float doc_scroll) {
+    const auto& hs = view.headings();
+    int cur = -1;
+    for (std::size_t i = 0; i < entries_.size(); ++i) {
+        std::size_t h = static_cast<std::size_t>(entries_[i].heading);
+        if (h < hs.size() && hs[h].y <= doc_scroll + 16.0f) cur = static_cast<int>(i);
+        else break;
+    }
+    if (cur == current_) return false;
+    current_ = cur;
+    return true;
+}
+
+void TocView::reveal_current(float view_height) {
+    if (current_ < 0) return;
+    float top = kTocListTop + static_cast<float>(current_) * kTocRow;
+    if (top - scroll_ < kTocListTop) scroll_to(top - kTocListTop, view_height);
+    else if (top + kTocRow - scroll_ > view_height) scroll_to(top + kTocRow - view_height, view_height);
+}
+
+void TocView::paint(ID2D1RenderTarget* rt, const DocumentView& view, float width, float height) {
+    if (!view.brush(kText)) return;
+    rt->FillRectangle(D2D1::RectF(0, 0, width, height), view.brush(kSidebar));
+    rt->DrawLine(D2D1::Point2F(width - 0.5f, 0), D2D1::Point2F(width - 0.5f, height), view.brush(kRule), 1.0f);
+    if (title_) rt->DrawTextLayout(D2D1::Point2F(kTocPadX + 4, 16), title_.Get(), view.brush(kMuted));
+    if (entries_.empty()) {
+        if (empty_ && view.has_document())
+            rt->DrawTextLayout(D2D1::Point2F(kTocPadX + 4, kTocListTop), empty_.Get(), view.brush(kMuted));
+        return;
+    }
+    rt->PushAxisAlignedClip(D2D1::RectF(0, kTocListTop - 4, width - 1, height), D2D1_ANTIALIAS_MODE_ALIASED);
+    const auto& hs = view.headings();
+    for (std::size_t i = 0; i < entries_.size(); ++i) {
+        float y = kTocListTop + static_cast<float>(i) * kTocRow - scroll_;
+        if (y + kTocRow < kTocListTop - 4) continue;
+        if (y > height) break;
+        const Entry& e = entries_[i];
+        int idx = static_cast<int>(i);
+        if (idx == hover_ || idx == current_) {
+            D2D1_RECT_F r = D2D1::RectF(6, y + 1, width - 7, y + kTocRow - 1);
+            rt->FillRoundedRectangle(D2D1::RoundedRect(r, 4, 4), view.brush(idx == current_ ? kInlineCodeBg : kZebra));
+            if (idx == current_)
+                rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(6, y + 5, 9, y + kTocRow - 5), 1.5f, 1.5f),
+                                         view.brush(kLink));
+        }
+        std::size_t h = static_cast<std::size_t>(e.heading);
+        bool minor = h < hs.size() && hs[h].level > 2;
+        Color c = idx == current_ ? kLink : (minor ? kMuted : kText);
+        rt->DrawTextLayout(D2D1::Point2F(e.indent + 4, y), e.layout.Get(), view.brush(c));
+    }
+    rt->PopAxisAlignedClip();
+
+    // A thin scroll indicator when the list is longer than the pane.
+    float total = content_height();
+    if (total > height) {
+        float track = height - kTocListTop;
+        float thumb = std::max(24.0f, track * height / total);
+        float pos = kTocListTop + (track - thumb) * (scroll_ / (total - height));
+        rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(width - 6, pos, width - 3, pos + thumb), 1.5f, 1.5f),
+                                 view.brush(kRule));
+    }
 }
 
 }  // namespace readmd_win

@@ -34,9 +34,28 @@ inline bool operator==(const TextPos& a, const TextPos& b) {
     return a.item == b.item && a.offset == b.offset;
 }
 
+// Colors of the current theme (light or dark), shared by the document and
+// the table of contents.
+enum Color { kText, kMuted, kLink, kCodeBg, kInlineCodeBg, kRule, kTableHeadBg, kZebra,
+             kSelection, kCheckBorder, kCheckFill, kWhite, kBackground, kSidebar, kColorCount };
+UINT32 theme_color(Color c, bool dark);
+
+// A heading as the table of contents needs it.
+struct HeadingInfo {
+    float y = 0;          // top, in document coordinates (after layout)
+    std::string slug;     // anchor for "#..." links
+    int level = 1;
+    std::wstring text;    // one line
+};
+
 class DocumentView {
 public:
     bool init(ID2D1Factory* d2d, IDWriteFactory* dwrite);
+
+    // Light or dark colors. Recreates the brushes (and so the layouts).
+    void set_dark(bool dark);
+    bool dark() const { return dark_; }
+    ID2D1SolidColorBrush* brush(Color c) const { return brushes_[c].Get(); }
 
     // Takes the document; base_dir resolves relative image paths.
     void set_document(readmd::Document&& doc, const std::wstring& base_dir);
@@ -51,7 +70,11 @@ public:
     void invalidate_layout() { laid_out_width_ = -1.0f; }
     float content_height() const { return content_height_; }
 
-    void paint(ID2D1RenderTarget* rt, float scroll, float view_height);
+    // Draws the document with its left edge at origin_x DIPs, scaled by
+    // zoom. scroll, view_width and view_height are in document units. The
+    // caller clears the background and sets any clip.
+    void paint(ID2D1RenderTarget* rt, float origin_x, float zoom, float scroll, float view_width,
+               float view_height);
 
     // Hit testing, in document coordinates.
     // Nearest caret position. With char_under, the offset is the character
@@ -84,6 +107,11 @@ public:
     // Top of the heading whose anchor slug matches, or -1.
     float heading_y(const std::string& slug) const;
 
+    // Every heading in reading order, with y from the last layout.
+    const std::vector<HeadingInfo>& headings() const { return headings_y_; }
+    // Changes whenever a new document is set.
+    unsigned generation() const { return generation_; }
+
 private:
     struct Range { UINT32 start, length; int link; };
 
@@ -108,10 +136,6 @@ private:
         ComPtr<IWICFormatConverter> source;
         ComPtr<ID2D1Bitmap> bitmap;   // per render target
     };
-    struct Heading { float y; std::string slug; };
-
-    enum Color { kText, kMuted, kLink, kCodeBg, kInlineCodeBg, kRule, kTableHeadBg, kZebra,
-                 kSelection, kCheckBorder, kCheckFill, kWhite, kColorCount };
 
     ComPtr<IDWriteTextFormat> make_format(const wchar_t* family, float size, DWRITE_FONT_WEIGHT weight);
     IDWriteTextFormat* format_for(const readmd::Block& b) const;
@@ -142,10 +166,51 @@ private:
     std::vector<Checkbox> checks_;
     std::vector<ImageBox> image_boxes_;
     std::vector<Image> images_;
-    std::vector<Heading> headings_y_;
+    std::vector<HeadingInfo> headings_y_;
+    unsigned generation_ = 0;
+    bool dark_ = false;
+    ID2D1RenderTarget* rt_ = nullptr;  // not owned; the App keeps it alive
     ComPtr<IDWriteTextLayout> hint_;
 
     TextPos anchor_, focus_;
+};
+
+// The table of contents sidebar: one line per heading (levels 1-4).
+// Coordinates are DIPs relative to the pane's top-left corner; the pane
+// is drawn at UI size (not zoomed).
+class TocView {
+public:
+    bool init(IDWriteFactory* dwrite);
+    // Rebuilds the entries when the document or the pane width changed.
+    void update(const DocumentView& view, float width);
+    void paint(ID2D1RenderTarget* rt, const DocumentView& view, float width, float height);
+
+    float content_height() const;
+    float scroll() const { return scroll_; }
+    void scroll_to(float y, float view_height);
+    int entry_at(float y) const;  // index into the entries, or -1
+    // Heading index (into DocumentView::headings) of an entry.
+    int heading_of(int entry) const { return entries_[static_cast<std::size_t>(entry)].heading; }
+    int entry_count() const { return static_cast<int>(entries_.size()); }
+    // Returns true if the hover changed (needs a repaint).
+    bool set_hover(int entry);
+    // Marks the section shown at the top of the document view. Returns true
+    // if it changed.
+    bool set_current(const DocumentView& view, float doc_scroll);
+    // Scrolls the pane so the current entry is visible.
+    void reveal_current(float view_height);
+
+private:
+    struct Entry { int heading; ComPtr<IDWriteTextLayout> layout; float indent; };
+    ComPtr<IDWriteFactory> dwrite_;
+    ComPtr<IDWriteTextFormat> format_, title_format_;
+    ComPtr<IDWriteInlineObject> ellipsis_;
+    ComPtr<IDWriteTextLayout> title_, empty_;
+    std::vector<Entry> entries_;
+    unsigned generation_ = 0xFFFFFFFF;
+    float width_ = -1;
+    float scroll_ = 0;
+    int hover_ = -1, current_ = -1;
 };
 
 // UTF-8 -> UTF-16 with a byte offset -> UTF-16 offset map (size + 1 entries).

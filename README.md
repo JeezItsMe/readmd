@@ -11,7 +11,7 @@ Last updated: 2026-12-07
 | Part | State | Checklist |
 |---|---|---|
 | Shared core (C++17 + md4c) | Parsing done: blocks, inline styles, tables, task lists, footnotes, note boxes. Layout still lives in the Windows app. | [docs/core.md](docs/core.md) |
-| Windows (Win32 + Direct2D/DirectWrite, Windows 7–11) | Milestones 1–2 done: full Markdown rendering, links, images, tables, selection, copy, right-click menu, Find. Next: Milestone 3 (themes, zoom, TOC, drag and drop, recent files, auto-reload). | [docs/windows.md](docs/windows.md) |
+| Windows (Win32 + Direct2D/DirectWrite, Windows 7–11) | Milestones 1–2 done: full Markdown rendering, links, images, tables, selection, copy, right-click menu, Find. Milestone 3 code done, not yet hand-tested: themes, zoom, table of contents, recent files, drag and drop, auto-reload, per-monitor DPI, shortcuts with Back/Forward, touch. Open: tabs vs. one file at a time. | [docs/windows.md](docs/windows.md) |
 | Website | Coming-soon page built, not yet hosted. | [docs/website.md](docs/website.md) |
 | Android | Not started. | [docs/android.md](docs/android.md) |
 | macOS, iOS, Linux | Not started. | — |

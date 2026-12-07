@@ -54,15 +54,17 @@ Code done 2026-12-07. Seen working in Windows Sandbox: inline styles, links (web
 - [x] **Text selection and copy:** mouse drag, double-click selects a word, triple-click a paragraph, Shift+click, Ctrl+A, Ctrl+C; right-click menu (Copy, Select All, Find, Open/Copy link)
 
 ## Milestone 3: reader features
-- [ ] Light, dark and follow-system themes
-- [ ] Zoom (Ctrl + / Ctrl − / Ctrl+wheel), remembered between sessions
-- [ ] Table of contents sidebar
+Code done 2026-12-07 (except the tabs decision and print). Builds clean, and every import exists on Windows 7. **Nothing below is hand-tested yet** except Find; test in Windows Sandbox (see Build). Settings live in `HKCU\Software\ReadMD` (`Zoom`, `Theme`, `TableOfContents`, `Recent`), with no files next to the exe.
+- [x] Light, dark and follow-system themes (View → Theme). Follow-system reads the Windows 10/11 app mode and switches live; Windows 7/8 stay light. Dark title bar and scrollbar on Windows 10 1809+. The menu bar and the Find dialog stay light (Windows has no documented dark menus)
+- [x] Zoom 50–300% (Ctrl + / Ctrl − / Ctrl+0, Ctrl+wheel, touchpad pinch), remembered between sessions
+- [x] Table of contents sidebar (View → Table of Contents, Ctrl+Shift+O): headings 1–4, click to jump, highlights the current section, scrolls with the wheel. Hidden when the window is narrower than 560 DIPs. Remembered between sessions
 - [x] Find in document (Ctrl+F, F3, Shift+F3; standard Windows Find dialog). Still to hand-test
-- [ ] Open recent files
-- [ ] Drag and drop a file onto the window
-- [ ] Auto-reload when the file changes on disk
-- [ ] High-DPI and multi-monitor support
-- [ ] Keyboard shortcuts for everything
+- [x] Open recent files (File → Open Recent, last 10, Clear list). Missing files drop off the list when clicked
+- [x] Drag and drop a file onto the window
+- [x] Auto-reload when the file changes on disk (watches the folder, so editors that save by renaming work too; keeps the scroll position). F5 / Ctrl+R reloads by hand
+- [x] High-DPI and multi-monitor support: per-monitor v2 on Windows 10 1703+, per-monitor on 8.1, system DPI on 7/8 (manifest + `WM_DPICHANGED`; DPI APIs loaded at run time)
+- [x] Keyboard shortcuts for everything (Help → Keyboard Shortcuts, F1). Back/Forward after following links (Alt+Left/Right, Backspace, mouse side buttons), next/previous heading (Ctrl+Down/Up)
+- [x] Touch screens: one-finger pan with inertia, pinch to zoom (`WM_GESTURE`, Windows 7+); tap clicks links, press-and-hold opens the right-click menu. Untested on real touch hardware
 - [ ] Decide: tabs, multiple windows, or one file at a time
 - [ ] Print (later)
 

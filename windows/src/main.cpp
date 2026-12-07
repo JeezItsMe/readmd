@@ -1,9 +1,11 @@
 // ReadMD for Windows: Win32 + Direct2D/DirectWrite.
 // Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception.
 //
-// The window, menus, scrolling, mouse and keyboard. Layout and drawing of
-// the document live in view.cpp. Only Direct2D 1.0, DirectWrite 1.0 and
-// WIC 1 are used, so it runs on Windows 7 SP1.
+// The window, menus, scrolling, mouse, touch and keyboard, settings,
+// history and auto-reload. Layout and drawing of the document and the
+// table of contents live in view.cpp. Only Direct2D 1.0, DirectWrite 1.0
+// and WIC 1 are used, so it runs on Windows 7 SP1; newer APIs (per-monitor
+// DPI, dark title bar) are loaded at run time when the system has them.
 #include <windows.h>
 #include <windowsx.h>
 #include <commdlg.h>
@@ -25,9 +27,12 @@ namespace {
 
 constexpr wchar_t kAppName[] = L"ReadMD";
 constexpr wchar_t kWindowClass[] = L"ReadMD.MainWindow";
+constexpr wchar_t kSettingsKey[] = L"Software\\ReadMD";
 
 enum CommandId : UINT {
     IDM_OPEN = 100,
+    IDM_RELOAD,
+    IDM_CLEAR_RECENT,
     IDM_EXIT,
     IDM_COPY,
     IDM_SELECT_ALL,
@@ -36,12 +41,40 @@ enum CommandId : UINT {
     IDM_FIND_PREV,
     IDM_OPEN_LINK,
     IDM_COPY_LINK,
+    IDM_TOC,
+    IDM_ZOOM_IN,
+    IDM_ZOOM_OUT,
+    IDM_ZOOM_RESET,
+    IDM_THEME_SYSTEM,
+    IDM_THEME_LIGHT,
+    IDM_THEME_DARK,
+    IDM_BACK,
+    IDM_FORWARD,
+    IDM_NEXT_HEADING,
+    IDM_PREV_HEADING,
+    IDM_TOP,
+    IDM_BOTTOM,
+    IDM_SHORTCUTS,
     IDM_ABOUT,
+    IDM_RECENT_FIRST = 1000,  // + index into the recent list
 };
 
-constexpr float kLineStep = 20.0f;  // one "line" for arrows and the wheel
+enum Theme { kThemeSystem = 0, kThemeLight = 1, kThemeDark = 2 };
 
-// RAII for a Win32 file handle.
+constexpr float kLineStep = 20.0f;   // one "line" for arrows and the wheel, in DIPs
+constexpr float kTocWidth = 240.0f;  // DIPs
+constexpr float kTocMinWindow = 560.0f;  // narrower windows hide the sidebar
+constexpr int kMaxRecent = 10;
+constexpr int kMaxHistory = 100;
+constexpr UINT_PTR kReloadTimer = 1;
+constexpr UINT kReloadDelayMs = 300;  // editors often write a file in steps
+constexpr UINT kWmDpiChanged = 0x02E0;  // WM_DPICHANGED (Windows 8.1+)
+
+const int kZoomSteps[] = {50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300};
+constexpr int kZoomMin = 50, kZoomMax = 300;
+
+// ---- Small RAII helpers ----
+
 struct FileHandle {
     HANDLE h = INVALID_HANDLE_VALUE;
     explicit FileHandle(HANDLE handle) : h(handle) {}
@@ -49,6 +82,115 @@ struct FileHandle {
     FileHandle(const FileHandle&) = delete;
     FileHandle& operator=(const FileHandle&) = delete;
 };
+
+struct RegKey {
+    HKEY h = nullptr;
+    ~RegKey() { if (h) RegCloseKey(h); }
+    RegKey() = default;
+    RegKey(const RegKey&) = delete;
+    RegKey& operator=(const RegKey&) = delete;
+};
+
+// A directory change notification handle.
+struct ChangeWatch {
+    HANDLE h = INVALID_HANDLE_VALUE;
+    std::wstring dir;
+    ~ChangeWatch() { reset(); }
+    ChangeWatch() = default;
+    ChangeWatch(const ChangeWatch&) = delete;
+    ChangeWatch& operator=(const ChangeWatch&) = delete;
+    void reset() {
+        if (h != INVALID_HANDLE_VALUE) FindCloseChangeNotification(h);
+        h = INVALID_HANDLE_VALUE;
+        dir.clear();
+    }
+    void watch(const std::wstring& d) {
+        if (h != INVALID_HANDLE_VALUE && _wcsicmp(d.c_str(), dir.c_str()) == 0) return;
+        reset();
+        h = FindFirstChangeNotificationW(d.c_str(), FALSE,
+                                         FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE |
+                                             FILE_NOTIFY_CHANGE_SIZE);
+        if (h != INVALID_HANDLE_VALUE) dir = d;
+    }
+};
+
+// ---- Newer system APIs, loaded at run time ----
+
+FARPROC system_proc(const wchar_t* dll, const char* name) {
+    HMODULE m = GetModuleHandleW(dll);
+    if (!m) {
+        // Load from System32 by full path (never from the app's folder).
+        wchar_t sys[MAX_PATH];
+        UINT n = GetSystemDirectoryW(sys, MAX_PATH);
+        if (n == 0 || n >= MAX_PATH) return nullptr;
+        std::wstring path = std::wstring(sys, n) + L"\\" + dll;
+        m = LoadLibraryW(path.c_str());
+        if (!m) return nullptr;
+    }
+    return GetProcAddress(m, name);
+}
+
+template <class Fn>
+Fn system_fn(const wchar_t* dll, const char* name) {
+    return reinterpret_cast<Fn>(reinterpret_cast<void*>(system_proc(dll, name)));
+}
+
+UINT system_dpi() {
+    HDC screen = GetDC(nullptr);
+    int dpi = screen ? GetDeviceCaps(screen, LOGPIXELSX) : 96;
+    if (screen) ReleaseDC(nullptr, screen);
+    return dpi > 0 ? static_cast<UINT>(dpi) : 96u;
+}
+
+// Per-monitor DPI on Windows 10 (GetDpiForWindow) and 8.1 (GetDpiForMonitor);
+// the system DPI on Windows 7 and 8.
+UINT window_dpi(HWND hwnd) {
+    using GetDpiForWindowFn = UINT(WINAPI*)(HWND);
+    using GetDpiForMonitorFn = HRESULT(WINAPI*)(HMONITOR, int, UINT*, UINT*);
+    static GetDpiForWindowFn for_window = system_fn<GetDpiForWindowFn>(L"user32.dll", "GetDpiForWindow");
+    static GetDpiForMonitorFn for_monitor = system_fn<GetDpiForMonitorFn>(L"shcore.dll", "GetDpiForMonitor");
+    if (for_window) {
+        UINT d = for_window(hwnd);
+        if (d) return d;
+    }
+    if (for_monitor) {
+        UINT x = 0, y = 0;
+        if (SUCCEEDED(for_monitor(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), 0 /*MDT_EFFECTIVE_DPI*/, &x, &y)) &&
+            x)
+            return x;
+    }
+    return system_dpi();
+}
+
+// Dark title bar (Windows 10 1809+) and dark scrollbar (Windows 10 1809+).
+// Older systems ignore both.
+void apply_dark_frame(HWND hwnd, bool dark) {
+    using DwmSetWindowAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+    using SetWindowThemeFn = HRESULT(WINAPI*)(HWND, LPCWSTR, LPCWSTR);
+    static DwmSetWindowAttributeFn set_attr =
+        system_fn<DwmSetWindowAttributeFn>(L"dwmapi.dll", "DwmSetWindowAttribute");
+    static SetWindowThemeFn set_theme = system_fn<SetWindowThemeFn>(L"uxtheme.dll", "SetWindowTheme");
+    if (set_attr) {
+        BOOL value = dark ? TRUE : FALSE;
+        // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE (Windows 10 20H1+); 19 before that.
+        if (FAILED(set_attr(hwnd, 20, &value, sizeof(value)))) set_attr(hwnd, 19, &value, sizeof(value));
+    }
+    if (set_theme) set_theme(hwnd, dark ? L"DarkMode_Explorer" : nullptr, nullptr);
+    // Redraw the frame now, not at the next activation.
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                 SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+// "Choose your app mode" in Windows 10/11 Settings. Light on older systems.
+bool system_uses_dark_apps() {
+    DWORD value = 1, size = sizeof(value);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                     L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &size) != ERROR_SUCCESS)
+        return false;
+    return value == 0;
+}
+
+// ---- Files ----
 
 bool read_whole_file(const std::wstring& path, std::string& out, DWORD& error) {
     FileHandle f(CreateFileW(path.c_str(), GENERIC_READ,
@@ -71,6 +213,26 @@ bool read_whole_file(const std::wstring& path, std::string& out, DWORD& error) {
     return true;
 }
 
+struct FileStamp {
+    FILETIME time = {};
+    ULONGLONG size = 0;
+    bool ok = false;
+    bool same(const FileStamp& o) const {
+        return ok == o.ok && size == o.size && CompareFileTime(&time, &o.time) == 0;
+    }
+};
+
+FileStamp stamp_of(const std::wstring& path) {
+    FileStamp s;
+    WIN32_FILE_ATTRIBUTE_DATA a = {};
+    if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a)) {
+        s.time = a.ftLastWriteTime;
+        s.size = (static_cast<ULONGLONG>(a.nFileSizeHigh) << 32) | a.nFileSizeLow;
+        s.ok = true;
+    }
+    return s;
+}
+
 std::wstring full_path(const std::wstring& p) {
     wchar_t buf[MAX_PATH * 4];
     DWORD n = GetFullPathNameW(p.c_str(), static_cast<DWORD>(sizeof(buf) / sizeof(buf[0])), buf, nullptr);
@@ -82,6 +244,13 @@ std::wstring dir_of(const std::wstring& path) {
     return slash == std::wstring::npos ? std::wstring(L".") : path.substr(0, slash);
 }
 
+std::wstring file_name_of(const std::wstring& path) {
+    std::size_t slash = path.find_last_of(L"\\/");
+    return path.substr(slash == std::wstring::npos ? 0 : slash + 1);
+}
+
+bool same_path(const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; }
+
 bool is_markdown_path(const std::wstring& path) {
     std::size_t dot = path.find_last_of(L'.');
     std::size_t slash = path.find_last_of(L"\\/");
@@ -92,26 +261,126 @@ bool is_markdown_path(const std::wstring& path) {
            ext == L".txt";
 }
 
+// "C:\very\long\...\file.md" for menus.
+std::wstring short_path(const std::wstring& p) {
+    constexpr std::size_t kMax = 64;
+    if (p.size() <= kMax) return p;
+    std::wstring name = file_name_of(p);
+    if (name.size() + 8 >= kMax) return L"...\\" + name;
+    std::size_t head = kMax - name.size() - 4;
+    return p.substr(0, head) + L"...\\" + name;
+}
+
+// ---- Settings (HKCU\Software\ReadMD) ----
+
+struct Settings {
+    int zoom = 100;  // percent
+    int theme = kThemeSystem;
+    bool toc = false;
+    std::vector<std::wstring> recent;  // most recent first
+};
+
+DWORD read_dword(HKEY key, const wchar_t* name, DWORD fallback) {
+    DWORD value = 0, size = sizeof(value), type = 0;
+    if (RegQueryValueExW(key, name, nullptr, &type, reinterpret_cast<BYTE*>(&value), &size) != ERROR_SUCCESS ||
+        type != REG_DWORD)
+        return fallback;
+    return value;
+}
+
+Settings load_settings() {
+    Settings s;
+    RegKey key;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kSettingsKey, 0, KEY_READ, &key.h) != ERROR_SUCCESS) return s;
+    s.zoom = std::min(std::max(static_cast<int>(read_dword(key.h, L"Zoom", 100)), kZoomMin), kZoomMax);
+    DWORD theme = read_dword(key.h, L"Theme", kThemeSystem);
+    s.theme = theme <= kThemeDark ? static_cast<int>(theme) : kThemeSystem;
+    s.toc = read_dword(key.h, L"TableOfContents", 0) != 0;
+
+    DWORD type = 0, bytes = 0;
+    if (RegQueryValueExW(key.h, L"Recent", nullptr, &type, nullptr, &bytes) == ERROR_SUCCESS && type == REG_MULTI_SZ &&
+        bytes > 0 && bytes < 256 * 1024) {
+        std::vector<wchar_t> buf(bytes / sizeof(wchar_t) + 2, 0);
+        if (RegQueryValueExW(key.h, L"Recent", nullptr, &type, reinterpret_cast<BYTE*>(buf.data()), &bytes) ==
+            ERROR_SUCCESS) {
+            const wchar_t* p = buf.data();
+            while (*p && static_cast<int>(s.recent.size()) < kMaxRecent) {
+                s.recent.emplace_back(p);
+                p += wcslen(p) + 1;
+            }
+        }
+    }
+    return s;
+}
+
+void save_settings(const Settings& s) {
+    RegKey key;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kSettingsKey, 0, nullptr, 0, KEY_WRITE, nullptr, &key.h, nullptr) !=
+        ERROR_SUCCESS)
+        return;
+    DWORD zoom = static_cast<DWORD>(s.zoom), theme = static_cast<DWORD>(s.theme), toc = s.toc ? 1u : 0u;
+    RegSetValueExW(key.h, L"Zoom", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&zoom), sizeof(zoom));
+    RegSetValueExW(key.h, L"Theme", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&theme), sizeof(theme));
+    RegSetValueExW(key.h, L"TableOfContents", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&toc), sizeof(toc));
+    std::wstring multi;
+    for (const std::wstring& r : s.recent) {
+        multi += r;
+        multi += L'\0';
+    }
+    multi += L'\0';
+    RegSetValueExW(key.h, L"Recent", 0, REG_MULTI_SZ, reinterpret_cast<const BYTE*>(multi.data()),
+                   static_cast<DWORD>(multi.size() * sizeof(wchar_t)));
+}
+
+// ---- The app ----
+
+enum class OpenMode {
+    User,     // File > Open, drag and drop, recent files, command line
+    Link,     // a relative .md link
+    History,  // Back / Forward
+    Reload,   // the file changed on disk, or F5
+};
+
 class App {
 public:
     bool init(HINSTANCE instance, int show);
     int run();
-    void open_file(const std::wstring& path);
+    bool open_file(const std::wstring& path, OpenMode mode);
 
 private:
+    struct Visit {
+        std::wstring path;
+        float position;  // scroll / content height, so it survives zoom changes
+    };
+
     static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
     LRESULT handle(UINT msg, WPARAM wp, LPARAM lp);
+    HMENU build_menu();
 
     bool create_render_target();
     void discard_render_target();
     void paint();
     void show_open_dialog();
+
+    // Geometry. Window sizes are in DIPs; document sizes in document units
+    // (DIPs divided by the zoom).
+    float client_width() const;
+    float client_height() const;
+    float toc_width() const;
+    float doc_view_width() const { return std::max(1.0f, (client_width() - toc_width()) / zoom_); }
+    float doc_view_height() const { return client_height() / zoom_; }
+    float pixels_to_dips(int px) const;
+    D2D1_POINT_2F to_doc(LPARAM lp) const;  // client pixels -> document coordinates
+    bool over_toc(LPARAM lp) const;
+
     void scroll_to(float y);
     void scroll_by(float dy) { scroll_to(scroll_ + dy); }
+    void scroll_by_dips(float d) { scroll_by(d / zoom_); }
     void update_scrollbar();
-    float view_height() const;
-    float view_width() const;
-    D2D1_POINT_2F to_doc(LPARAM lp) const;  // client pixels -> document DIPs
+    void relayout_if_needed();
+    float position() const;
+    void sync_toc();
+
     void copy_selection();
     void copy_text(const std::wstring& text);
     void show_context_menu(LPARAM lp);
@@ -121,23 +390,53 @@ private:
     void scroll_into_view(TextPos p);
     void activate_link(const std::string& href);
     void scroll_to_anchor(const std::string& fragment);
-    void relayout_if_needed();
+    void jump_heading(bool next);
+
+    bool load(const std::wstring& path, bool quiet);
+    void push_history();
+    void go_history(bool back);
+    void add_recent(const std::wstring& path);
+    void on_file_changed();
+
+    void set_zoom(int percent, bool save);
+    void step_zoom(int direction);
+    void set_theme(int theme);
+    void apply_theme();
+    void toggle_toc();
+    bool on_gesture(LPARAM lp);  // false: pass to DefWindowProc
+    void show_shortcuts();
 
     HWND hwnd_ = nullptr;
     HACCEL accel_ = nullptr;
+    HMENU recent_menu_ = nullptr;
+    HMENU theme_menu_ = nullptr;
 
     ComPtr<ID2D1Factory> d2d_;
     ComPtr<IDWriteFactory> dwrite_;
     ComPtr<ID2D1HwndRenderTarget> rt_;
     DocumentView view_;
+    TocView toc_;
+    Settings settings_;
+    float zoom_ = 1.0f;
 
     std::wstring path_;
-    float scroll_ = 0.0f;
+    FileStamp stamp_;
+    ChangeWatch watch_;
+    std::vector<Visit> back_, forward_;
+
+    float scroll_ = 0.0f;  // document units
     int wheel_remainder_ = 0;
+    int zoom_wheel_remainder_ = 0;
 
     bool mouse_down_ = false;
     bool selecting_ = false;
+    bool tracking_leave_ = false;
     POINT down_pt_ = {};
+
+    // Touch: pan and pinch-zoom gestures.
+    POINT pan_last_ = {};
+    DWORD zoom_start_distance_ = 0;
+    int zoom_start_percent_ = 100;
 
     // Find (the standard Windows Find dialog, modeless).
     UINT find_msg_ = 0;
@@ -160,8 +459,10 @@ bool App::create_render_target() {
     GetClientRect(hwnd_, &rc);
     D2D1_SIZE_U size = D2D1::SizeU(static_cast<UINT32>(rc.right - rc.left),
                                    static_cast<UINT32>(rc.bottom - rc.top));
-    if (FAILED(d2d_->CreateHwndRenderTarget(D2D1::RenderTargetProperties(),
-                                            D2D1::HwndRenderTargetProperties(hwnd_, size),
+    float dpi = static_cast<float>(window_dpi(hwnd_));
+    D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties();
+    props.dpiX = props.dpiY = dpi;
+    if (FAILED(d2d_->CreateHwndRenderTarget(props, D2D1::HwndRenderTargetProperties(hwnd_, size),
                                             rt_.GetAddressOf())))
         return false;
     view_.set_render_target(rt_.Get());
@@ -173,38 +474,69 @@ void App::discard_render_target() {
     rt_.Reset();
 }
 
-float App::view_width() const {
+float App::pixels_to_dips(int px) const {
+    FLOAT dpi_x = 96, dpi_y = 96;
+    if (rt_) rt_->GetDpi(&dpi_x, &dpi_y);
+    else dpi_x = static_cast<float>(window_dpi(hwnd_));
+    return static_cast<float>(px) * 96.0f / dpi_x;
+}
+
+float App::client_width() const {
     if (rt_) return rt_->GetSize().width;
     RECT rc;
     GetClientRect(hwnd_, &rc);
-    return static_cast<float>(rc.right - rc.left);
+    return pixels_to_dips(rc.right - rc.left);
 }
 
-float App::view_height() const {
+float App::client_height() const {
     if (rt_) return rt_->GetSize().height;
     RECT rc;
     GetClientRect(hwnd_, &rc);
-    return static_cast<float>(rc.bottom - rc.top);
+    return pixels_to_dips(rc.bottom - rc.top);
+}
+
+float App::toc_width() const {
+    return (settings_.toc && client_width() >= kTocMinWindow) ? kTocWidth : 0.0f;
 }
 
 D2D1_POINT_2F App::to_doc(LPARAM lp) const {
-    FLOAT dpi_x = 96, dpi_y = 96;
-    if (rt_) rt_->GetDpi(&dpi_x, &dpi_y);
-    return D2D1::Point2F(static_cast<float>(GET_X_LPARAM(lp)) * 96.0f / dpi_x,
-                         static_cast<float>(GET_Y_LPARAM(lp)) * 96.0f / dpi_y + std::floor(scroll_));
+    float x = pixels_to_dips(GET_X_LPARAM(lp)), y = pixels_to_dips(GET_Y_LPARAM(lp));
+    return D2D1::Point2F((x - toc_width()) / zoom_, (y + std::round(scroll_ * zoom_)) / zoom_);
+}
+
+bool App::over_toc(LPARAM lp) const {
+    float tw = toc_width();
+    return tw > 0 && pixels_to_dips(GET_X_LPARAM(lp)) < tw;
 }
 
 void App::relayout_if_needed() {
-    if (!view_.needs_layout(view_width())) return;
-    view_.layout(view_width());
+    float w = doc_view_width();
+    if (!view_.needs_layout(w)) return;
+    view_.layout(w);
     update_scrollbar();
+}
+
+void App::sync_toc() {
+    if (toc_width() <= 0) return;
+    toc_.update(view_, kTocWidth);
+    if (toc_.set_current(view_, scroll_)) toc_.reveal_current(client_height());
 }
 
 void App::paint() {
     if (!create_render_target()) return;
     relayout_if_needed();
+    float tw = toc_width(), w = client_width(), h = client_height();
     rt_->BeginDraw();
-    view_.paint(rt_.Get(), scroll_, view_height());
+    rt_->SetTransform(D2D1::Matrix3x2F::Identity());
+    rt_->Clear(D2D1::ColorF(theme_color(kBackground, view_.dark())));
+    if (tw > 0) {
+        sync_toc();
+        toc_.paint(rt_.Get(), view_, tw, h);
+    }
+    rt_->PushAxisAlignedClip(D2D1::RectF(tw, 0, w, h), D2D1_ANTIALIAS_MODE_ALIASED);
+    view_.paint(rt_.Get(), tw, zoom_, scroll_, doc_view_width(), doc_view_height());
+    rt_->SetTransform(D2D1::Matrix3x2F::Identity());
+    rt_->PopAxisAlignedClip();
     if (rt_->EndDraw() == D2DERR_RECREATE_TARGET) {
         discard_render_target();
         InvalidateRect(hwnd_, nullptr, FALSE);
@@ -217,13 +549,13 @@ void App::update_scrollbar() {
     si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS | SIF_DISABLENOSCROLL;
     si.nMin = 0;
     si.nMax = view_.has_document() ? static_cast<int>(std::ceil(view_.content_height())) - 1 : 0;
-    si.nPage = static_cast<UINT>(std::max(0.0f, view_height()));
+    si.nPage = static_cast<UINT>(std::max(0.0f, doc_view_height()));
     si.nPos = static_cast<int>(scroll_);
     SetScrollInfo(hwnd_, SB_VERT, &si, TRUE);
 }
 
 void App::scroll_to(float y) {
-    float max_scroll = std::max(0.0f, view_.content_height() - view_height());
+    float max_scroll = std::max(0.0f, view_.content_height() - doc_view_height());
     y = std::min(std::max(0.0f, y), max_scroll);
     if (y == scroll_) return;
     scroll_ = y;
@@ -231,35 +563,99 @@ void App::scroll_to(float y) {
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
-void App::open_file(const std::wstring& path_in) {
-    std::wstring path = full_path(path_in);
+float App::position() const {
+    float h = view_.content_height();
+    return h > 0 ? scroll_ / h : 0.0f;
+}
+
+// Reads and shows a file. Errors show a message unless quiet.
+bool App::load(const std::wstring& path, bool quiet) {
     std::string bytes;
     DWORD err = 0;
     if (!read_whole_file(path, bytes, err)) {
-        wchar_t* sys = nullptr;
-        FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-                       nullptr, err, 0, reinterpret_cast<wchar_t*>(&sys), 0, nullptr);
-        std::wstring msg = L"Could not open\n" + path + L"\n\n" + (sys ? sys : L"");
-        if (sys) LocalFree(sys);
-        MessageBoxW(hwnd_, msg.c_str(), kAppName, MB_OK | MB_ICONERROR);
-        return;
+        if (!quiet) {
+            wchar_t* sys = nullptr;
+            FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+                           nullptr, err, 0, reinterpret_cast<wchar_t*>(&sys), 0, nullptr);
+            std::wstring msg = L"Could not open\n" + path + L"\n\n" + (sys ? sys : L"");
+            if (sys) LocalFree(sys);
+            MessageBoxW(hwnd_, msg.c_str(), kAppName, MB_OK | MB_ICONERROR);
+        }
+        return false;
     }
     readmd::Document doc;
     if (!readmd::parse_markdown(bytes.data(), bytes.size(), doc)) {
-        MessageBoxW(hwnd_, L"Could not read this file as Markdown.", kAppName, MB_OK | MB_ICONERROR);
-        return;
+        if (!quiet) MessageBoxW(hwnd_, L"Could not read this file as Markdown.", kAppName, MB_OK | MB_ICONERROR);
+        return false;
     }
     path_ = path;
+    stamp_ = stamp_of(path_);
+    watch_.watch(dir_of(path_));
     view_.set_document(std::move(doc), dir_of(path_));
 
-    std::size_t slash = path_.find_last_of(L"\\/");
-    std::wstring title = path_.substr(slash == std::wstring::npos ? 0 : slash + 1) + L" - " + kAppName;
+    std::wstring title = file_name_of(path_) + L" - " + kAppName;
     SetWindowTextW(hwnd_, title.c_str());
+    return true;
+}
+
+bool App::open_file(const std::wstring& path_in, OpenMode mode) {
+    std::wstring path = full_path(path_in);
+    bool had_doc = view_.has_document();
+    Visit here = {path_, position()};
+    float keep = scroll_;
+    if (!load(path, mode == OpenMode::Reload)) return false;
+
+    if (had_doc && (mode == OpenMode::User || mode == OpenMode::Link) && !same_path(here.path, path)) {
+        back_.push_back(here);
+        if (static_cast<int>(back_.size()) > kMaxHistory) back_.erase(back_.begin());
+        forward_.clear();
+    }
+    if (mode == OpenMode::User) add_recent(path);
 
     scroll_ = 0;
-    if (rt_) relayout_if_needed();
+    relayout_if_needed();
+    if (mode == OpenMode::Reload) scroll_to(keep);
     update_scrollbar();
     InvalidateRect(hwnd_, nullptr, FALSE);
+    return true;
+}
+
+void App::push_history() {
+    if (!view_.has_document()) return;
+    back_.push_back({path_, position()});
+    if (static_cast<int>(back_.size()) > kMaxHistory) back_.erase(back_.begin());
+    forward_.clear();
+}
+
+void App::go_history(bool back) {
+    std::vector<Visit>& from = back ? back_ : forward_;
+    std::vector<Visit>& to = back ? forward_ : back_;
+    if (from.empty()) return;
+    Visit v = from.back();
+    Visit here = {path_, position()};
+    if (!same_path(v.path, path_) && !open_file(v.path, OpenMode::History)) {
+        from.pop_back();  // the file is gone; drop it
+        return;
+    }
+    from.pop_back();
+    to.push_back(here);
+    relayout_if_needed();
+    scroll_to(v.position * view_.content_height());
+}
+
+void App::add_recent(const std::wstring& path) {
+    auto& r = settings_.recent;
+    r.erase(std::remove_if(r.begin(), r.end(), [&](const std::wstring& p) { return same_path(p, path); }), r.end());
+    r.insert(r.begin(), path);
+    if (static_cast<int>(r.size()) > kMaxRecent) r.resize(kMaxRecent);
+    save_settings(settings_);
+}
+
+void App::on_file_changed() {
+    if (path_.empty()) return;
+    FileStamp now = stamp_of(path_);
+    if (!now.ok || now.same(stamp_)) return;  // missing for now (a save in progress), or not our file
+    open_file(path_, OpenMode::Reload);
 }
 
 void App::show_open_dialog() {
@@ -273,7 +669,80 @@ void App::show_open_dialog() {
     ofn.lpstrFile = file;
     ofn.nMaxFile = static_cast<DWORD>(sizeof(file) / sizeof(file[0]));
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_EXPLORER | OFN_HIDEREADONLY;
-    if (GetOpenFileNameW(&ofn)) open_file(file);
+    if (GetOpenFileNameW(&ofn)) open_file(file, OpenMode::User);
+}
+
+void App::set_zoom(int percent, bool save) {
+    percent = std::min(std::max(percent, kZoomMin), kZoomMax);
+    if (percent != settings_.zoom) {
+        float pos = position();
+        settings_.zoom = percent;
+        zoom_ = static_cast<float>(percent) / 100.0f;
+        relayout_if_needed();
+        scroll_ = -1;  // force the update below
+        scroll_to(pos * view_.content_height());
+        update_scrollbar();
+        InvalidateRect(hwnd_, nullptr, FALSE);
+    }
+    if (save) save_settings(settings_);
+}
+
+void App::step_zoom(int direction) {
+    int cur = settings_.zoom, next = cur;
+    if (direction > 0) {
+        for (int z : kZoomSteps)
+            if (z > cur) { next = z; break; }
+    } else if (direction < 0) {
+        for (int z : kZoomSteps)
+            if (z < cur) next = z;
+    } else {
+        next = 100;
+    }
+    set_zoom(next, true);
+}
+
+void App::apply_theme() {
+    bool dark = settings_.theme == kThemeDark || (settings_.theme == kThemeSystem && system_uses_dark_apps());
+    bool changed = dark != view_.dark();
+    view_.set_dark(dark);
+    apply_dark_frame(hwnd_, dark);
+    if (changed) {
+        relayout_if_needed();
+        InvalidateRect(hwnd_, nullptr, FALSE);
+    }
+}
+
+void App::set_theme(int theme) {
+    settings_.theme = theme;
+    save_settings(settings_);
+    apply_theme();
+}
+
+void App::toggle_toc() {
+    settings_.toc = !settings_.toc;
+    save_settings(settings_);
+    if (client_width() < kTocMinWindow && settings_.toc)
+        MessageBoxW(hwnd_, L"The window is too narrow for the table of contents. Make it wider to see it.",
+                    kAppName, MB_OK | MB_ICONINFORMATION);
+    relayout_if_needed();
+    scroll_to(scroll_);
+    InvalidateRect(hwnd_, nullptr, FALSE);
+}
+
+void App::jump_heading(bool next) {
+    relayout_if_needed();
+    const auto& hs = view_.headings();
+    constexpr float kAbove = 12.0f;  // headings land a little below the top edge
+    float target = -1;
+    if (next) {
+        for (const HeadingInfo& h : hs)
+            if (h.y - kAbove > scroll_ + 1) { target = h.y - kAbove; break; }
+    } else {
+        for (const HeadingInfo& h : hs)
+            if (h.y - kAbove < scroll_ - 1) target = std::max(0.0f, h.y - kAbove);
+        if (target < 0 && scroll_ > 0) target = 0;
+    }
+    if (target >= 0) scroll_to(target);
 }
 
 void App::copy_selection() { copy_text(view_.selected_text()); }
@@ -281,7 +750,7 @@ void App::copy_selection() { copy_text(view_.selected_text()); }
 void App::scroll_into_view(TextPos p) {
     float top = 0, bottom = 0;
     if (!view_.position_extent(p, &top, &bottom)) return;
-    float vh = view_height();
+    float vh = doc_view_height();
     if (top < scroll_ + 8 || bottom > scroll_ + vh - 8) scroll_to(top - vh / 3);
 }
 
@@ -345,8 +814,10 @@ void App::show_context_menu(LPARAM lp) {
         screen = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         POINT client = screen;
         ScreenToClient(hwnd_, &client);
-        D2D1_POINT_2F p = to_doc(MAKELPARAM(client.x, client.y));
+        LPARAM clp = MAKELPARAM(client.x, client.y);
         context_href_.clear();
+        if (over_toc(clp)) return;
+        D2D1_POINT_2F p = to_doc(clp);
         view_.link_at(p.x, p.y, &context_href_);
     }
 
@@ -354,6 +825,10 @@ void App::show_context_menu(LPARAM lp) {
     if (!context_href_.empty()) {
         AppendMenuW(menu, MF_STRING, IDM_OPEN_LINK, L"&Open link");
         AppendMenuW(menu, MF_STRING, IDM_COPY_LINK, L"Copy link &address");
+        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    }
+    if (!back_.empty()) {
+        AppendMenuW(menu, MF_STRING, IDM_BACK, L"&Back\tAlt+Left");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     }
     AppendMenuW(menu, MF_STRING | (view_.has_selection() ? 0 : MF_GRAYED), IDM_COPY, L"&Copy\tCtrl+C");
@@ -394,6 +869,7 @@ void App::scroll_to_anchor(const std::string& fragment) {
 void App::activate_link(const std::string& href) {
     if (href.empty()) return;
     if (href[0] == '#') {
+        push_history();
         scroll_to_anchor(href.substr(1));
         return;
     }
@@ -426,11 +902,72 @@ void App::activate_link(const std::string& href) {
         MessageBoxW(hwnd_, msg.c_str(), kAppName, MB_OK | MB_ICONINFORMATION);
         return;
     }
-    open_file(path);
+    if (same_path(path, path_)) {
+        push_history();
+    } else if (!open_file(path, OpenMode::Link)) {
+        return;
+    }
     if (!fragment.empty()) {
         relayout_if_needed();
         scroll_to_anchor(fragment);
     }
+}
+
+// Touch screens: one finger pans (with inertia), two fingers pinch-zoom.
+// Taps arrive as mouse clicks, and press-and-hold as a right-click.
+bool App::on_gesture(LPARAM lp) {
+    GESTUREINFO gi = {};
+    gi.cbSize = sizeof(gi);
+    HGESTUREINFO h = reinterpret_cast<HGESTUREINFO>(lp);
+    if (!GetGestureInfo(h, &gi)) return false;
+    if (gi.dwID != GID_PAN && gi.dwID != GID_ZOOM) return false;  // GID_BEGIN, GID_END, ...: the system's
+    switch (gi.dwID) {
+    case GID_PAN: {
+        POINT pt = {gi.ptsLocation.x, gi.ptsLocation.y};
+        if (!(gi.dwFlags & GF_BEGIN)) scroll_by_dips(-pixels_to_dips(pt.y - pan_last_.y));
+        pan_last_ = pt;
+        break;
+    }
+    case GID_ZOOM: {
+        DWORD distance = static_cast<DWORD>(gi.ullArguments & 0xFFFFFFFF);
+        if (gi.dwFlags & GF_BEGIN) {
+            zoom_start_distance_ = distance;
+            zoom_start_percent_ = settings_.zoom;
+        } else if (zoom_start_distance_ > 0) {
+            double pct = zoom_start_percent_ * static_cast<double>(distance) / zoom_start_distance_;
+            set_zoom(static_cast<int>(std::lround(pct)), (gi.dwFlags & GF_END) != 0);
+        }
+        break;
+    }
+    }
+    CloseGestureInfoHandle(h);
+    return true;
+}
+
+void App::show_shortcuts() {
+    MessageBoxW(hwnd_,
+                L"Ctrl+O\tOpen a file\n"
+                L"F5, Ctrl+R\tReload\n"
+                L"Alt+F, R\tOpen a recent file\n"
+                L"\n"
+                L"Ctrl+C\tCopy\n"
+                L"Ctrl+A\tSelect all\n"
+                L"Ctrl+F\tFind\n"
+                L"F3, Shift+F3\tFind next, previous\n"
+                L"\n"
+                L"Ctrl+Shift+O\tTable of contents\n"
+                L"Ctrl+Plus, Ctrl+Minus\tZoom in, out (also Ctrl+wheel)\n"
+                L"Ctrl+0\tReset zoom\n"
+                L"\n"
+                L"Alt+Left, Backspace\tBack\n"
+                L"Alt+Right\tForward\n"
+                L"Ctrl+Down, Ctrl+Up\tNext, previous heading\n"
+                L"Up, Down, Space, PgUp, PgDn\tScroll\n"
+                L"Home, End\tTop, bottom\n"
+                L"Esc\tClear the selection\n"
+                L"\n"
+                L"Touch: drag to scroll, pinch to zoom.",
+                L"Keyboard shortcuts", MB_OK);
 }
 
 LRESULT CALLBACK App::wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -451,13 +988,42 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     switch (msg) {
+    case WM_CREATE: {
+        DragAcceptFiles(hwnd_, TRUE);
+        // Pan vertically with one finger (with inertia), and pinch to zoom.
+        GESTURECONFIG gc[] = {
+            {GID_ZOOM, GC_ZOOM, 0},
+            {GID_PAN, GC_PAN | GC_PAN_WITH_SINGLE_FINGER_VERTICALLY | GC_PAN_WITH_INERTIA,
+             GC_PAN_WITH_SINGLE_FINGER_HORIZONTALLY | GC_PAN_WITH_GUTTER},
+        };
+        SetGestureConfig(hwnd_, 0, static_cast<UINT>(sizeof(gc) / sizeof(gc[0])), gc, sizeof(GESTURECONFIG));
+        return 0;
+    }
+
     case WM_CONTEXTMENU:
         show_context_menu(lp);
         return 0;
 
-    case WM_COMMAND:
-        switch (LOWORD(wp)) {
+    case WM_COMMAND: {
+        UINT id = LOWORD(wp);
+        if (id >= IDM_RECENT_FIRST && id < IDM_RECENT_FIRST + kMaxRecent) {
+            std::size_t i = id - IDM_RECENT_FIRST;
+            if (i < settings_.recent.size()) {
+                std::wstring p = settings_.recent[i];
+                if (!open_file(p, OpenMode::User)) {
+                    settings_.recent.erase(settings_.recent.begin() + static_cast<std::ptrdiff_t>(i));
+                    save_settings(settings_);
+                }
+            }
+            return 0;
+        }
+        switch (id) {
         case IDM_OPEN: show_open_dialog(); return 0;
+        case IDM_RELOAD: if (!path_.empty()) open_file(path_, OpenMode::Reload); return 0;
+        case IDM_CLEAR_RECENT:
+            settings_.recent.clear();
+            save_settings(settings_);
+            return 0;
         case IDM_EXIT: DestroyWindow(hwnd_); return 0;
         case IDM_COPY: copy_selection(); return 0;
         case IDM_SELECT_ALL:
@@ -469,21 +1035,114 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         case IDM_FIND_PREV: if (view_.has_document()) find_again((find_flags_ & FR_DOWN) == 0); return 0;
         case IDM_OPEN_LINK: activate_link(context_href_); return 0;
         case IDM_COPY_LINK: copy_text(widen(context_href_)); return 0;
+        case IDM_TOC: toggle_toc(); return 0;
+        case IDM_ZOOM_IN: step_zoom(1); return 0;
+        case IDM_ZOOM_OUT: step_zoom(-1); return 0;
+        case IDM_ZOOM_RESET: step_zoom(0); return 0;
+        case IDM_THEME_SYSTEM: set_theme(kThemeSystem); return 0;
+        case IDM_THEME_LIGHT: set_theme(kThemeLight); return 0;
+        case IDM_THEME_DARK: set_theme(kThemeDark); return 0;
+        case IDM_BACK: go_history(true); return 0;
+        case IDM_FORWARD: go_history(false); return 0;
+        case IDM_NEXT_HEADING: jump_heading(true); return 0;
+        case IDM_PREV_HEADING: jump_heading(false); return 0;
+        case IDM_TOP: scroll_to(0); return 0;
+        case IDM_BOTTOM: scroll_to(view_.content_height()); return 0;
+        case IDM_SHORTCUTS: show_shortcuts(); return 0;
         case IDM_ABOUT:
             MessageBoxW(hwnd_, L"ReadMD\nA free, lightweight Markdown reader.\nhttps://readmd.org",
                         L"About ReadMD", MB_OK | MB_ICONINFORMATION);
             return 0;
         }
         break;
+    }
 
     case WM_INITMENUPOPUP: {
-        HMENU menu = reinterpret_cast<HMENU>(wp);
-        EnableMenuItem(menu, IDM_COPY, MF_BYCOMMAND | (view_.has_selection() ? MF_ENABLED : MF_GRAYED));
-        UINT doc = MF_BYCOMMAND | (view_.has_document() ? MF_ENABLED : MF_GRAYED);
-        EnableMenuItem(menu, IDM_SELECT_ALL, doc);
-        EnableMenuItem(menu, IDM_FIND, doc);
-        EnableMenuItem(menu, IDM_FIND_NEXT, doc);
-        EnableMenuItem(menu, IDM_FIND_PREV, doc);
+        HMENU popup = reinterpret_cast<HMENU>(wp);
+        if (popup == recent_menu_) {
+            while (GetMenuItemCount(recent_menu_) > 0) DeleteMenu(recent_menu_, 0, MF_BYPOSITION);
+            for (std::size_t i = 0; i < settings_.recent.size(); ++i) {
+                std::wstring label = (i < 9 ? L"&" + std::to_wstring(i + 1) : std::wstring(L"1&0")) + L"  " +
+                                     short_path(settings_.recent[i]);
+                // A single '&' in a path would become a mnemonic.
+                std::wstring escaped;
+                for (std::size_t k = 0; k < label.size(); ++k) {
+                    escaped += label[k];
+                    if (label[k] == L'&' && k > 2) escaped += L'&';
+                }
+                AppendMenuW(recent_menu_, MF_STRING, IDM_RECENT_FIRST + i, escaped.c_str());
+            }
+            if (settings_.recent.empty()) AppendMenuW(recent_menu_, MF_STRING | MF_GRAYED, 0, L"(none)");
+            AppendMenuW(recent_menu_, MF_SEPARATOR, 0, nullptr);
+            AppendMenuW(recent_menu_, MF_STRING | (settings_.recent.empty() ? MF_GRAYED : 0), IDM_CLEAR_RECENT,
+                        L"&Clear list");
+            return 0;
+        }
+        HMENU menu = GetMenu(hwnd_);
+        auto enable = [&](UINT id, bool on) { EnableMenuItem(menu, id, MF_BYCOMMAND | (on ? MF_ENABLED : MF_GRAYED)); };
+        bool doc = view_.has_document();
+        enable(IDM_COPY, view_.has_selection());
+        enable(IDM_SELECT_ALL, doc);
+        enable(IDM_FIND, doc);
+        enable(IDM_FIND_NEXT, doc);
+        enable(IDM_FIND_PREV, doc);
+        enable(IDM_RELOAD, doc);
+        enable(IDM_BACK, !back_.empty());
+        enable(IDM_FORWARD, !forward_.empty());
+        enable(IDM_NEXT_HEADING, doc && !view_.headings().empty());
+        enable(IDM_PREV_HEADING, doc && !view_.headings().empty());
+        enable(IDM_ZOOM_IN, settings_.zoom < kZoomMax);
+        enable(IDM_ZOOM_OUT, settings_.zoom > kZoomMin);
+        CheckMenuItem(menu, IDM_TOC, MF_BYCOMMAND | (settings_.toc ? MF_CHECKED : MF_UNCHECKED));
+        std::wstring reset = L"&Reset Zoom (" + std::to_wstring(settings_.zoom) + L"%)\tCtrl+0";
+        ModifyMenuW(menu, IDM_ZOOM_RESET, MF_BYCOMMAND | MF_STRING, IDM_ZOOM_RESET, reset.c_str());
+        if (theme_menu_)
+            CheckMenuRadioItem(theme_menu_, IDM_THEME_SYSTEM, IDM_THEME_DARK, IDM_THEME_SYSTEM + settings_.theme,
+                               MF_BYCOMMAND);
+        return 0;
+    }
+
+    case WM_DROPFILES: {
+        HDROP drop = reinterpret_cast<HDROP>(wp);
+        UINT len = DragQueryFileW(drop, 0, nullptr, 0);
+        std::wstring file;
+        if (len > 0 && len < 32768) {
+            file.resize(len + 1);
+            DragQueryFileW(drop, 0, &file[0], len + 1);
+            file.resize(len);
+        }
+        DragFinish(drop);
+        if (!file.empty()) {
+            SetForegroundWindow(hwnd_);
+            open_file(file, OpenMode::User);
+        }
+        return 0;
+    }
+
+    case WM_TIMER:
+        if (wp == kReloadTimer) {
+            KillTimer(hwnd_, kReloadTimer);
+            on_file_changed();
+            return 0;
+        }
+        break;
+
+    case WM_SETTINGCHANGE:
+        if (lp && wcscmp(reinterpret_cast<const wchar_t*>(lp), L"ImmersiveColorSet") == 0 &&
+            settings_.theme == kThemeSystem)
+            apply_theme();
+        break;
+
+    case kWmDpiChanged: {
+        UINT dpi = LOWORD(wp);
+        if (rt_) rt_->SetDpi(static_cast<float>(dpi), static_cast<float>(dpi));
+        const RECT* r = reinterpret_cast<const RECT*>(lp);
+        SetWindowPos(hwnd_, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+        view_.invalidate_layout();
+        relayout_if_needed();
+        scroll_to(scroll_);
+        InvalidateRect(hwnd_, nullptr, FALSE);
         return 0;
     }
 
@@ -516,12 +1175,12 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         si.cbSize = sizeof(si);
         si.fMask = SIF_ALL;
         GetScrollInfo(hwnd_, SB_VERT, &si);
-        float page = std::max(kLineStep, view_height() - 2 * kLineStep);
+        float page = std::max(kLineStep, client_height() - 2 * kLineStep);
         switch (LOWORD(wp)) {
-        case SB_LINEUP: scroll_by(-kLineStep * 2); break;
-        case SB_LINEDOWN: scroll_by(kLineStep * 2); break;
-        case SB_PAGEUP: scroll_by(-page); break;
-        case SB_PAGEDOWN: scroll_by(page); break;
+        case SB_LINEUP: scroll_by_dips(-kLineStep * 2); break;
+        case SB_LINEDOWN: scroll_by_dips(kLineStep * 2); break;
+        case SB_PAGEUP: scroll_by_dips(-page); break;
+        case SB_PAGEDOWN: scroll_by_dips(page); break;
         case SB_THUMBTRACK:
         case SB_THUMBPOSITION: scroll_to(static_cast<float>(si.nTrackPos)); break;
         case SB_TOP: scroll_to(0); break;
@@ -530,23 +1189,57 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
 
+    case WM_GESTURE:
+        if (on_gesture(lp)) return 0;
+        break;
+
     case WM_MOUSEWHEEL: {
+        int delta = GET_WHEEL_DELTA_WPARAM(wp);
+        if (GET_KEYSTATE_WPARAM(wp) & MK_CONTROL) {  // also a touchpad pinch
+            zoom_wheel_remainder_ += delta;
+            int notches = zoom_wheel_remainder_ / WHEEL_DELTA;
+            zoom_wheel_remainder_ -= notches * WHEEL_DELTA;
+            for (; notches > 0; --notches) step_zoom(1);
+            for (; notches < 0; ++notches) step_zoom(-1);
+            return 0;
+        }
         UINT lines = 3;
         SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
-        wheel_remainder_ += GET_WHEEL_DELTA_WPARAM(wp);
+        POINT pt = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+        ScreenToClient(hwnd_, &pt);
+        if (over_toc(MAKELPARAM(pt.x, pt.y))) {
+            float step = lines == WHEEL_PAGESCROLL ? client_height() / 2 : static_cast<float>(lines) * kLineStep;
+            toc_.scroll_to(toc_.scroll() - static_cast<float>(delta) / WHEEL_DELTA * step, client_height());
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return 0;
+        }
+        wheel_remainder_ += delta;
         int notches = wheel_remainder_ / WHEEL_DELTA;
         wheel_remainder_ -= notches * WHEEL_DELTA;
         if (notches != 0) {
             if (lines == WHEEL_PAGESCROLL)
-                scroll_by(-static_cast<float>(notches) * (view_height() - 2 * kLineStep));
+                scroll_by_dips(-static_cast<float>(notches) * (client_height() - 2 * kLineStep));
             else
-                scroll_by(-static_cast<float>(notches) * static_cast<float>(lines) * kLineStep);
+                scroll_by_dips(-static_cast<float>(notches) * static_cast<float>(lines) * kLineStep);
         }
         return 0;
     }
 
+    case WM_XBUTTONUP:  // mouse back/forward buttons
+        go_history(GET_XBUTTON_WPARAM(wp) == XBUTTON1);
+        return TRUE;
+
     case WM_LBUTTONDOWN: {
         SetFocus(hwnd_);
+        if (over_toc(lp)) {
+            int e = toc_.entry_at(pixels_to_dips(GET_Y_LPARAM(lp)));
+            if (e >= 0) {
+                const auto& hs = view_.headings();
+                std::size_t h = static_cast<std::size_t>(toc_.heading_of(e));
+                if (h < hs.size()) scroll_to(hs[h].y - 12);
+            }
+            return 0;
+        }
         SetCapture(hwnd_);
         mouse_down_ = true;
         selecting_ = false;
@@ -575,6 +1268,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_LBUTTONDBLCLK: {
         SetFocus(hwnd_);
+        if (over_toc(lp)) return handle(WM_LBUTTONDOWN, wp, lp);  // a second click on an entry
         D2D1_POINT_2F p = to_doc(lp);
         view_.select_word(view_.hit_test(p.x, p.y, true));
         dblclick_time_ = static_cast<DWORD>(GetMessageTime());
@@ -592,12 +1286,24 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             RECT rc;
             GetClientRect(hwnd_, &rc);
             int y = GET_Y_LPARAM(lp);
-            if (y < 0) scroll_by(-kLineStep);
-            else if (y > rc.bottom) scroll_by(kLineStep);
+            if (y < 0) scroll_by_dips(-kLineStep);
+            else if (y > rc.bottom) scroll_by_dips(kLineStep);
             D2D1_POINT_2F p = to_doc(lp);
             view_.set_selection(view_.anchor(), view_.hit_test(p.x, p.y));
             InvalidateRect(hwnd_, nullptr, FALSE);
+        } else {
+            int e = over_toc(lp) ? toc_.entry_at(pixels_to_dips(GET_Y_LPARAM(lp))) : -1;
+            if (toc_.set_hover(e)) InvalidateRect(hwnd_, nullptr, FALSE);
+            if (!tracking_leave_) {
+                TRACKMOUSEEVENT tme = {sizeof(tme), TME_LEAVE, hwnd_, 0};
+                tracking_leave_ = TrackMouseEvent(&tme) != FALSE;
+            }
         }
+        return 0;
+
+    case WM_MOUSELEAVE:
+        tracking_leave_ = false;
+        if (toc_.set_hover(-1)) InvalidateRect(hwnd_, nullptr, FALSE);
         return 0;
 
     case WM_LBUTTONUP:
@@ -623,24 +1329,29 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             POINT pt;
             GetCursorPos(&pt);
             ScreenToClient(hwnd_, &pt);
-            D2D1_POINT_2F p = to_doc(MAKELPARAM(pt.x, pt.y));
+            LPARAM clp = MAKELPARAM(pt.x, pt.y);
             LPCWSTR cursor = IDC_ARROW;
-            if (view_.link_at(p.x, p.y, nullptr)) cursor = IDC_HAND;
-            else if (view_.over_text(p.x, p.y)) cursor = IDC_IBEAM;
+            if (over_toc(clp)) {
+                if (toc_.entry_at(pixels_to_dips(pt.y)) >= 0) cursor = IDC_HAND;
+            } else {
+                D2D1_POINT_2F p = to_doc(clp);
+                if (view_.link_at(p.x, p.y, nullptr)) cursor = IDC_HAND;
+                else if (view_.over_text(p.x, p.y)) cursor = IDC_IBEAM;
+            }
             SetCursor(LoadCursorW(nullptr, cursor));
             return TRUE;
         }
         break;
 
     case WM_KEYDOWN: {
-        float page = std::max(kLineStep, view_height() - 2 * kLineStep);
+        float page = std::max(kLineStep, client_height() - 2 * kLineStep);
         bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
         switch (wp) {
-        case VK_UP: scroll_by(-kLineStep * 2); return 0;
-        case VK_DOWN: scroll_by(kLineStep * 2); return 0;
-        case VK_PRIOR: scroll_by(-page); return 0;
-        case VK_NEXT: scroll_by(page); return 0;
-        case VK_SPACE: scroll_by(shift ? -page : page); return 0;
+        case VK_UP: scroll_by_dips(-kLineStep * 2); return 0;
+        case VK_DOWN: scroll_by_dips(kLineStep * 2); return 0;
+        case VK_PRIOR: scroll_by_dips(-page); return 0;
+        case VK_NEXT: scroll_by_dips(page); return 0;
+        case VK_SPACE: scroll_by_dips(shift ? -page : page); return 0;
         case VK_HOME: scroll_to(0); return 0;
         case VK_END: scroll_to(view_.content_height()); return 0;
         case VK_ESCAPE:
@@ -652,22 +1363,78 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_DESTROY:
+        save_settings(settings_);
         PostQuitMessage(0);
         return 0;
     }
     return DefWindowProcW(hwnd_, msg, wp, lp);
 }
 
+HMENU App::build_menu() {
+    HMENU menu = CreateMenu();
+
+    HMENU file = CreatePopupMenu();
+    recent_menu_ = CreatePopupMenu();
+    AppendMenuW(file, MF_STRING, IDM_OPEN, L"&Open...\tCtrl+O");
+    AppendMenuW(file, MF_POPUP, reinterpret_cast<UINT_PTR>(recent_menu_), L"Open &Recent");
+    AppendMenuW(file, MF_STRING, IDM_RELOAD, L"Re&load\tF5");
+    AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(file, MF_STRING, IDM_EXIT, L"E&xit\tAlt+F4");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(file), L"&File");
+
+    HMENU edit = CreatePopupMenu();
+    AppendMenuW(edit, MF_STRING, IDM_COPY, L"&Copy\tCtrl+C");
+    AppendMenuW(edit, MF_STRING, IDM_SELECT_ALL, L"Select &All\tCtrl+A");
+    AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(edit, MF_STRING, IDM_FIND, L"&Find...\tCtrl+F");
+    AppendMenuW(edit, MF_STRING, IDM_FIND_NEXT, L"Find &Next\tF3");
+    AppendMenuW(edit, MF_STRING, IDM_FIND_PREV, L"Find &Previous\tShift+F3");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"&Edit");
+
+    HMENU view = CreatePopupMenu();
+    theme_menu_ = CreatePopupMenu();
+    AppendMenuW(view, MF_STRING, IDM_TOC, L"&Table of Contents\tCtrl+Shift+O");
+    AppendMenuW(view, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(view, MF_STRING, IDM_ZOOM_IN, L"Zoom &In\tCtrl++");
+    AppendMenuW(view, MF_STRING, IDM_ZOOM_OUT, L"Zoom &Out\tCtrl+-");
+    AppendMenuW(view, MF_STRING, IDM_ZOOM_RESET, L"&Reset Zoom\tCtrl+0");
+    AppendMenuW(view, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(theme_menu_, MF_STRING, IDM_THEME_SYSTEM, L"Follow &System");
+    AppendMenuW(theme_menu_, MF_STRING, IDM_THEME_LIGHT, L"&Light");
+    AppendMenuW(theme_menu_, MF_STRING, IDM_THEME_DARK, L"&Dark");
+    AppendMenuW(view, MF_POPUP, reinterpret_cast<UINT_PTR>(theme_menu_), L"T&heme");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(view), L"&View");
+
+    HMENU go = CreatePopupMenu();
+    AppendMenuW(go, MF_STRING, IDM_BACK, L"&Back\tAlt+Left");
+    AppendMenuW(go, MF_STRING, IDM_FORWARD, L"&Forward\tAlt+Right");
+    AppendMenuW(go, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(go, MF_STRING, IDM_NEXT_HEADING, L"&Next Heading\tCtrl+Down");
+    AppendMenuW(go, MF_STRING, IDM_PREV_HEADING, L"&Previous Heading\tCtrl+Up");
+    AppendMenuW(go, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(go, MF_STRING, IDM_TOP, L"&Top\tHome");
+    AppendMenuW(go, MF_STRING, IDM_BOTTOM, L"B&ottom\tEnd");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(go), L"&Go");
+
+    HMENU help = CreatePopupMenu();
+    AppendMenuW(help, MF_STRING, IDM_SHORTCUTS, L"&Keyboard Shortcuts\tF1");
+    AppendMenuW(help, MF_STRING, IDM_ABOUT, L"&About ReadMD");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(help), L"&Help");
+    return menu;
+}
+
 bool App::init(HINSTANCE instance, int show) {
     bool ok = SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, d2d_.GetAddressOf())) &&
               SUCCEEDED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
                                             reinterpret_cast<IUnknown**>(dwrite_.GetAddressOf()))) &&
-              view_.init(d2d_.Get(), dwrite_.Get());
+              view_.init(d2d_.Get(), dwrite_.Get()) && toc_.init(dwrite_.Get());
     if (!ok) {
         MessageBoxW(nullptr, L"Direct2D/DirectWrite is not available on this system.", kAppName,
                     MB_OK | MB_ICONERROR);
         return false;
     }
+    settings_ = load_settings();
+    zoom_ = static_cast<float>(settings_.zoom) / 100.0f;
 
     WNDCLASSEXW wc = {};
     wc.cbSize = sizeof(wc);
@@ -679,61 +1446,77 @@ bool App::init(HINSTANCE instance, int show) {
     wc.lpszClassName = kWindowClass;
     if (!RegisterClassExW(&wc)) return false;
 
-    HMENU menu = CreateMenu();
-    HMENU file = CreatePopupMenu();
-    AppendMenuW(file, MF_STRING, IDM_OPEN, L"&Open...\tCtrl+O");
-    AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(file, MF_STRING, IDM_EXIT, L"E&xit");
-    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(file), L"&File");
-    HMENU edit = CreatePopupMenu();
-    AppendMenuW(edit, MF_STRING, IDM_COPY, L"&Copy\tCtrl+C");
-    AppendMenuW(edit, MF_STRING, IDM_SELECT_ALL, L"Select &All\tCtrl+A");
-    AppendMenuW(edit, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(edit, MF_STRING, IDM_FIND, L"&Find...\tCtrl+F");
-    AppendMenuW(edit, MF_STRING, IDM_FIND_NEXT, L"Find &Next\tF3");
-    AppendMenuW(edit, MF_STRING, IDM_FIND_PREV, L"Find &Previous\tShift+F3");
-    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(edit), L"&Edit");
-    HMENU help = CreatePopupMenu();
-    AppendMenuW(help, MF_STRING, IDM_ABOUT, L"&About ReadMD");
-    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(help), L"&Help");
-
     ACCEL accels[] = {
         {FCONTROL | FVIRTKEY, 'O', IDM_OPEN},
+        {FVIRTKEY, VK_F5, IDM_RELOAD},
+        {FCONTROL | FVIRTKEY, 'R', IDM_RELOAD},
         {FCONTROL | FVIRTKEY, 'C', IDM_COPY},
         {FCONTROL | FVIRTKEY, VK_INSERT, IDM_COPY},
         {FCONTROL | FVIRTKEY, 'A', IDM_SELECT_ALL},
         {FCONTROL | FVIRTKEY, 'F', IDM_FIND},
         {FVIRTKEY, VK_F3, IDM_FIND_NEXT},
         {FSHIFT | FVIRTKEY, VK_F3, IDM_FIND_PREV},
+        {FCONTROL | FSHIFT | FVIRTKEY, 'O', IDM_TOC},
+        {FCONTROL | FVIRTKEY, VK_OEM_PLUS, IDM_ZOOM_IN},
+        {FCONTROL | FSHIFT | FVIRTKEY, VK_OEM_PLUS, IDM_ZOOM_IN},
+        {FCONTROL | FVIRTKEY, VK_ADD, IDM_ZOOM_IN},
+        {FCONTROL | FVIRTKEY, VK_OEM_MINUS, IDM_ZOOM_OUT},
+        {FCONTROL | FVIRTKEY, VK_SUBTRACT, IDM_ZOOM_OUT},
+        {FCONTROL | FVIRTKEY, '0', IDM_ZOOM_RESET},
+        {FCONTROL | FVIRTKEY, VK_NUMPAD0, IDM_ZOOM_RESET},
+        {FALT | FVIRTKEY, VK_LEFT, IDM_BACK},
+        {FVIRTKEY, VK_BACK, IDM_BACK},
+        {FVIRTKEY, VK_BROWSER_BACK, IDM_BACK},
+        {FALT | FVIRTKEY, VK_RIGHT, IDM_FORWARD},
+        {FVIRTKEY, VK_BROWSER_FORWARD, IDM_FORWARD},
+        {FCONTROL | FVIRTKEY, VK_DOWN, IDM_NEXT_HEADING},
+        {FCONTROL | FVIRTKEY, VK_UP, IDM_PREV_HEADING},
+        {FCONTROL | FVIRTKEY, VK_HOME, IDM_TOP},
+        {FCONTROL | FVIRTKEY, VK_END, IDM_BOTTOM},
+        {FVIRTKEY, VK_F1, IDM_SHORTCUTS},
     };
     find_msg_ = RegisterWindowMessageW(FINDMSGSTRINGW);
     accel_ = CreateAcceleratorTableW(accels, static_cast<int>(sizeof(accels) / sizeof(accels[0])));
 
-    // Initial size scales with the system DPI (the app is DPI-aware).
-    HDC screen = GetDC(nullptr);
-    int dpi = GetDeviceCaps(screen, LOGPIXELSX);
-    ReleaseDC(nullptr, screen);
-    int w = MulDiv(1000, dpi, 96), h = MulDiv(760, dpi, 96);
+    // Initial size scales with the system DPI; WM_DPICHANGED adjusts it
+    // when the window moves to a monitor with another scale.
+    UINT dpi = system_dpi();
+    int w = MulDiv(1000, static_cast<int>(dpi), 96), h = MulDiv(760, static_cast<int>(dpi), 96);
 
-    hwnd_ = CreateWindowExW(0, kWindowClass, kAppName, WS_OVERLAPPEDWINDOW | WS_VSCROLL,
-                            CW_USEDEFAULT, CW_USEDEFAULT, w, h, nullptr, menu, instance, this);
+    hwnd_ = CreateWindowExW(WS_EX_ACCEPTFILES, kWindowClass, kAppName, WS_OVERLAPPEDWINDOW | WS_VSCROLL,
+                            CW_USEDEFAULT, CW_USEDEFAULT, w, h, nullptr, build_menu(), instance, this);
     if (!hwnd_) return false;
+    apply_theme();
     ShowWindow(hwnd_, show);
     UpdateWindow(hwnd_);
     return true;
 }
 
+// The message loop also waits for changes in the open file's folder.
 int App::run() {
-    MSG msg;
-    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        if (find_dlg_ && IsDialogMessageW(find_dlg_, &msg)) continue;
-        if (!TranslateAcceleratorW(hwnd_, accel_, &msg)) {
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+    for (;;) {
+        HANDLE watch = watch_.h;
+        DWORD count = watch != INVALID_HANDLE_VALUE ? 1 : 0;
+        DWORD r = MsgWaitForMultipleObjectsEx(count, count ? &watch : nullptr, INFINITE, QS_ALLINPUT,
+                                              MWMO_INPUTAVAILABLE);
+        if (count && r == WAIT_OBJECT_0) {
+            if (!FindNextChangeNotification(watch)) watch_.reset();
+            SetTimer(hwnd_, kReloadTimer, kReloadDelayMs, nullptr);  // restarts on each change
+            continue;
+        }
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                if (accel_) DestroyAcceleratorTable(accel_);
+                return static_cast<int>(msg.wParam);
+            }
+            if (find_dlg_ && IsDialogMessageW(find_dlg_, &msg)) continue;
+            if (!TranslateAcceleratorW(hwnd_, accel_, &msg)) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
         }
     }
-    if (accel_) DestroyAcceleratorTable(accel_);
-    return static_cast<int>(msg.wParam);
 }
 
 }  // namespace
@@ -747,7 +1530,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             int argc = 0;
             LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
             if (argv) {
-                if (argc > 1) app.open_file(argv[1]);
+                if (argc > 1) app.open_file(argv[1], OpenMode::User);
                 LocalFree(argv);
             }
             rc = app.run();
