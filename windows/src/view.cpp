@@ -710,7 +710,7 @@ void DocumentView::paint(ID2D1RenderTarget* rt, float scroll, float view_height)
     }
 }
 
-TextPos DocumentView::hit_test(float x, float y) const {
+TextPos DocumentView::hit_test(float x, float y, bool char_under) const {
     TextPos best;
     float best_dy = 1e30f, best_dx = 1e30f;
     for (std::size_t i = 0; i < items_.size(); ++i) {
@@ -729,7 +729,8 @@ TextPos DocumentView::hit_test(float x, float y) const {
     BOOL trailing = FALSE, inside = FALSE;
     DWRITE_HIT_TEST_METRICS m = {};
     if (SUCCEEDED(it.layout->HitTestPoint(x - it.x, y - it.y, &trailing, &inside, &m)))
-        best.offset = std::min(static_cast<UINT32>(it.text.size()), m.textPosition + (trailing ? m.length : 0));
+        best.offset = std::min(static_cast<UINT32>(it.text.size()),
+                               m.textPosition + ((trailing && !char_under) ? m.length : 0));
     return best;
 }
 
@@ -819,6 +820,30 @@ bool whole_word_at(const std::wstring& text, std::size_t pos, std::size_t len) {
 }
 
 }  // namespace
+
+void DocumentView::select_word(TextPos p) {
+    if (!p.valid() || p.item >= static_cast<int>(items_.size())) return;
+    const std::wstring& t = items_[static_cast<std::size_t>(p.item)].text;
+    if (t.empty()) return;
+    std::size_t i = std::min<std::size_t>(p.offset, t.size() - 1);
+    // Select a run of the same kind: word characters, spaces, or a single
+    // punctuation mark.
+    auto kind = [](wchar_t c) { return is_word_char(c) ? 0 : (c == L' ' || c == L'\t' || c == 0xA0) ? 1 : 2; };
+    int k = kind(t[i]);
+    std::size_t a = i, b = i + 1;
+    if (k != 2) {
+        while (a > 0 && kind(t[a - 1]) == k) --a;
+        while (b < t.size() && kind(t[b]) == k) ++b;
+    }
+    anchor_ = {p.item, static_cast<UINT32>(a)};
+    focus_ = {p.item, static_cast<UINT32>(b)};
+}
+
+void DocumentView::select_paragraph(TextPos p) {
+    if (!p.valid() || p.item >= static_cast<int>(items_.size())) return;
+    anchor_ = {p.item, 0};
+    focus_ = {p.item, static_cast<UINT32>(items_[static_cast<std::size_t>(p.item)].text.size())};
+}
 
 bool DocumentView::find(const std::wstring& needle_in, bool forward, bool match_case, bool whole_word,
                         int start_item) {

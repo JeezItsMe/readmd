@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -147,6 +148,10 @@ private:
     DWORD find_flags_ = FR_DOWN;
 
     std::string context_href_;  // link under the right-click, if any
+
+    // Double-click selects a word; a third click soon after selects the paragraph.
+    DWORD dblclick_time_ = 0;
+    POINT dblclick_pt_ = {};
 };
 
 bool App::create_render_target() {
@@ -547,6 +552,16 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         selecting_ = false;
         down_pt_ = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         D2D1_POINT_2F p = to_doc(lp);
+        int tx = GET_X_LPARAM(lp) - dblclick_pt_.x, ty = GET_Y_LPARAM(lp) - dblclick_pt_.y;
+        if (dblclick_time_ && GetMessageTime() - static_cast<LONG>(dblclick_time_) <=
+                                  static_cast<LONG>(GetDoubleClickTime()) &&
+            std::abs(tx) <= GetSystemMetrics(SM_CXDOUBLECLK) && std::abs(ty) <= GetSystemMetrics(SM_CYDOUBLECLK)) {
+            dblclick_time_ = 0;  // triple click
+            view_.select_paragraph(view_.hit_test(p.x, p.y, true));
+            selecting_ = true;   // keep the selection on mouse up
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return 0;
+        }
         TextPos pos = view_.hit_test(p.x, p.y);
         if ((wp & MK_SHIFT) && view_.anchor().valid()) {
             view_.set_selection(view_.anchor(), pos);
@@ -554,6 +569,17 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         } else {
             view_.set_selection(pos, pos);
         }
+        InvalidateRect(hwnd_, nullptr, FALSE);
+        return 0;
+    }
+
+    case WM_LBUTTONDBLCLK: {
+        SetFocus(hwnd_);
+        D2D1_POINT_2F p = to_doc(lp);
+        view_.select_word(view_.hit_test(p.x, p.y, true));
+        dblclick_time_ = static_cast<DWORD>(GetMessageTime());
+        dblclick_pt_ = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+        mouse_down_ = false;  // no drag from a double-click
         InvalidateRect(hwnd_, nullptr, FALSE);
         return 0;
     }
@@ -645,7 +671,7 @@ bool App::init(HINSTANCE instance, int show) {
 
     WNDCLASSEXW wc = {};
     wc.cbSize = sizeof(wc);
-    wc.style = CS_HREDRAW | CS_VREDRAW;
+    wc.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
     wc.lpfnWndProc = wnd_proc;
     wc.hInstance = instance;
     wc.hIcon = LoadIconW(nullptr, IDI_APPLICATION);

@@ -51,7 +51,7 @@ Code done 2026-12-07. Seen working in Windows Sandbox: inline styles, links (web
 - [x] Code blocks (monospace box)
 - [x] Tables
 - [x] Images (PNG, JPEG, GIF, ICO; SVG later) through WIC, local files only; remote images show alt text
-- [x] **Text selection and copy:** mouse drag, Shift+click, Ctrl+A, Ctrl+C; right-click menu (Copy, Select All, Find, Open/Copy link)
+- [x] **Text selection and copy:** mouse drag, double-click selects a word, triple-click a paragraph, Shift+click, Ctrl+A, Ctrl+C; right-click menu (Copy, Select All, Find, Open/Copy link)
 
 ## Milestone 3: reader features
 - [ ] Light, dark and follow-system themes

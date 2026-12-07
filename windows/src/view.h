@@ -54,7 +54,9 @@ public:
     void paint(ID2D1RenderTarget* rt, float scroll, float view_height);
 
     // Hit testing, in document coordinates.
-    TextPos hit_test(float x, float y) const;           // nearest caret position
+    // Nearest caret position. With char_under, the offset is the character
+    // under the point instead of the nearest gap between characters.
+    TextPos hit_test(float x, float y, bool char_under = false) const;
     bool link_at(float x, float y, std::string* href) const;
     bool over_text(float x, float y) const;
 
@@ -63,6 +65,8 @@ public:
     void clear_selection() { anchor_ = focus_ = TextPos(); }
     bool has_selection() const { return anchor_.valid() && focus_.valid() && !(anchor_ == focus_); }
     void select_all();
+    void select_word(TextPos p);       // the word (or space run) containing p.offset
+    void select_paragraph(TextPos p);  // the whole text item (paragraph, cell, ...)
     std::wstring selected_text() const;
     TextPos anchor() const { return anchor_; }
 
