@@ -57,8 +57,7 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 
 ### Branding
 - [x] App icon chosen (2026-12-07): white page with a monospace ".md" on a blue tile (`#3451d1`). Master file: `branding/icon.svg`; other drafts in `branding/icon-options/`. Every platform's icons are made from the master.
-- [x] Logo chosen (2026-12-07): `branding/logo.svg`, the icon's page beside "Read" over "MD" in Cascadia Mono, on a wide blue tile. App icons and favicons use only the icon, never the logo. Drafts in `branding/logo-options/`.
-- [ ] Rebuild the logo letters from the open-source (SIL OFL) Cascadia release instead of the copy installed with Windows, so the license is clean.
+- [x] Logo chosen (2026-12-07): `branding/logo.svg`, the icon's page beside "Read" over "MD" on a wide blue tile. Typeface Red Hat Mono (SIL Open Font License): "MD" Bold, "Read" Medium shrunk to the same width. Letters are outlines, so no font is needed. App icons and favicons use only the icon, never the logo. Drafts in `branding/logo-options/`.
 - [ ] Icon sets for every platform. At 16 px the ".md" is too small to read; if needed, use `branding/icon-options/f-mono-md.svg` (big ".md" on the tile) for the smallest sizes.
 - [ ] Colors and typography for the website and store listings
 - [ ] One-line and one-paragraph descriptions, reused everywhere
