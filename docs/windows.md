@@ -43,20 +43,21 @@ Tested 2026-12-07 in Windows Sandbox (Windows 11). Smart App Control on the dev 
 - [x] Scrolling (mouse wheel, scrollbar, keyboard)
 
 ## Milestone 2: full Markdown rendering
-- [ ] Bold, italic, strikethrough, inline code
-- [ ] Links: click to open in the browser; relative `.md` links open in ReadMD
-- [ ] Lists (nested, numbered, task lists with checkboxes)
-- [ ] Blockquotes, horizontal rules
-- [ ] Code blocks (monospace box)
-- [ ] Tables
-- [ ] Images (PNG, JPEG, GIF, SVG later) through WIC, local files only by default
-- [ ] **Text selection and copy:** a big item, since we draw text ourselves
+Code done 2026-12-07. Seen working in Windows Sandbox: inline styles, links (web, `#anchor`, refusing non-Markdown files), local images with alt-text fallback, tables, selection highlight. **Still to hand-test:** nested lists/quotes, task checkboxes, note/warning boxes, pasting copied text, relative `.md` links, and the table column fix. Layout currently lives in `windows/src/view.cpp`; moving it into the platform-neutral core is a core checklist item.
+- [x] Bold, italic, strikethrough, inline code
+- [x] Links: click to open in the browser; relative `.md` links open in ReadMD; `#heading` links scroll; other local files and schemes are refused
+- [x] Lists (nested, numbered, task lists with checkboxes)
+- [x] Blockquotes, horizontal rules (plus GitHub `[!NOTE]`-style boxes, drawn as quotes)
+- [x] Code blocks (monospace box)
+- [x] Tables
+- [x] Images (PNG, JPEG, GIF, ICO; SVG later) through WIC, local files only; remote images show alt text
+- [x] **Text selection and copy:** mouse drag, Shift+click, Ctrl+A, Ctrl+C; right-click menu (Copy, Select All, Find, Open/Copy link)
 
 ## Milestone 3: reader features
 - [ ] Light, dark and follow-system themes
 - [ ] Zoom (Ctrl + / Ctrl − / Ctrl+wheel), remembered between sessions
 - [ ] Table of contents sidebar
-- [ ] Find in document (Ctrl+F)
+- [x] Find in document (Ctrl+F, F3, Shift+F3; standard Windows Find dialog). Still to hand-test
 - [ ] Open recent files
 - [ ] Drag and drop a file onto the window
 - [ ] Auto-reload when the file changes on disk

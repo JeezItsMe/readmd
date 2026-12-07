@@ -18,8 +18,8 @@ Used by every app. Windows and Linux link it directly. Swift and Kotlin call it 
 - [x] C++ rules written down: C++17, no exceptions, no RTTI, RAII, standard library containers (see "C++ rules" above)
 
 ## Parsing
-- [ ] Wrap md4c: Markdown text → our own document tree (blocks + inline spans)
-- [ ] GitHub extensions: tables, task lists, strikethrough, autolinks
+- [x] Wrap md4c: Markdown text → our own document tree (blocks + inline spans)
+- [x] GitHub extensions: tables, task lists, strikethrough, autolinks (plus footnotes and `[!NOTE]` admonitions)
 - [ ] UTF-8 input; detect and handle a UTF-8 BOM, UTF-16 files and invalid bytes
 - [ ] Raw HTML in Markdown: decide what to do (show as text, or support a safe subset)
 - [ ] Front matter (`---` YAML at the top): hide it or show it as a box

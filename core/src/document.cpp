@@ -10,52 +10,6 @@
 namespace readmd {
 namespace {
 
-struct ListState {
-    bool ordered = false;
-    unsigned next_number = 1;
-};
-
-struct Builder {
-    Document* doc = nullptr;
-    long current = -1;                 // index of the open leaf block, or -1
-    std::vector<ListState> lists;      // open lists, innermost last
-    std::string pending_prefix;        // list marker for the next block
-    int quote_depth = 0;
-
-    int indent() const { return static_cast<int>(lists.size()) + quote_depth; }
-
-    Block& open(BlockKind kind, int level) {
-        doc->blocks.emplace_back();
-        Block& b = doc->blocks.back();
-        b.kind = kind;
-        b.level = level;
-        b.indent = indent();
-        b.text = pending_prefix;
-        pending_prefix.clear();
-        current = static_cast<long>(doc->blocks.size()) - 1;
-        return b;
-    }
-
-    void close() {
-        if (current < 0) return;
-        Block& b = doc->blocks[static_cast<std::size_t>(current)];
-        std::string& t = b.text;
-        if (b.kind == BlockKind::Code) {
-            if (!t.empty() && t.back() == '\n') t.pop_back();
-        } else {
-            // Trim trailing spaces/newlines left by soft breaks.
-            while (!t.empty() && (t.back() == ' ' || t.back() == '\n')) t.pop_back();
-        }
-        current = -1;
-    }
-
-    void append(const char* s, std::size_t n) {
-        // Tight list items and table cells have text without a paragraph.
-        if (current < 0) open(BlockKind::Paragraph, 0);
-        doc->blocks[static_cast<std::size_t>(current)].text.append(s, n);
-    }
-};
-
 void append_utf8(std::string& out, unsigned cp) {
     if (cp == 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) cp = 0xFFFD;
     if (cp < 0x80) {
@@ -75,77 +29,306 @@ void append_utf8(std::string& out, unsigned cp) {
     }
 }
 
-// Decodes numeric entities and the common named ones. Unknown named
-// entities are kept as written (a full table comes later).
-void append_entity(Builder& b, const char* s, std::size_t n) {
-    std::string decoded;
+// Decodes numeric entities and common named ones. Unknown named entities
+// are kept as written (a full table comes later).
+std::string decode_entity(const char* s, std::size_t n) {
+    std::string out;
     if (n >= 4 && s[1] == '#') {
         bool hex = (s[2] == 'x' || s[2] == 'X');
         std::string digits(s + (hex ? 3 : 2), s + n - 1);
         unsigned long cp = std::strtoul(digits.c_str(), nullptr, hex ? 16 : 10);
-        append_utf8(decoded, cp > 0x10FFFF ? 0xFFFD : static_cast<unsigned>(cp));
-    } else {
-        struct Named { const char* name; unsigned cp; };
-        static const Named kNamed[] = {
-            {"&amp;", '&'}, {"&lt;", '<'}, {"&gt;", '>'}, {"&quot;", '"'},
-            {"&apos;", '\''}, {"&nbsp;", 0xA0}, {"&copy;", 0xA9},
-            {"&reg;", 0xAE}, {"&mdash;", 0x2014}, {"&ndash;", 0x2013},
-            {"&hellip;", 0x2026}, {"&trade;", 0x2122},
-        };
-        for (const Named& e : kNamed) {
-            if (std::strlen(e.name) == n && std::memcmp(e.name, s, n) == 0) {
-                append_utf8(decoded, e.cp);
-                break;
+        append_utf8(out, cp > 0x10FFFF ? 0xFFFD : static_cast<unsigned>(cp));
+        return out;
+    }
+    struct Named { const char* name; unsigned cp; };
+    static const Named kNamed[] = {
+        {"&amp;", '&'}, {"&lt;", '<'}, {"&gt;", '>'}, {"&quot;", '"'},
+        {"&apos;", '\''}, {"&nbsp;", 0xA0}, {"&copy;", 0xA9},
+        {"&reg;", 0xAE}, {"&mdash;", 0x2014}, {"&ndash;", 0x2013},
+        {"&hellip;", 0x2026}, {"&trade;", 0x2122}, {"&larr;", 0x2190},
+        {"&rarr;", 0x2192}, {"&times;", 0xD7}, {"&deg;", 0xB0},
+        {"&euro;", 0x20AC}, {"&laquo;", 0xAB}, {"&raquo;", 0xBB},
+    };
+    for (const Named& e : kNamed) {
+        if (std::strlen(e.name) == n && std::memcmp(e.name, s, n) == 0) {
+            append_utf8(out, e.cp);
+            return out;
+        }
+    }
+    out.assign(s, n);
+    return out;
+}
+
+std::string attribute_text(const MD_ATTRIBUTE& a) {
+    std::string out;
+    if (!a.text) return out;
+    if (!a.substr_offsets) return std::string(a.text, a.size);
+    for (int i = 0; a.substr_offsets[i] < a.size; ++i) {
+        MD_OFFSET b = a.substr_offsets[i], e = a.substr_offsets[i + 1];
+        switch (a.substr_types[i]) {
+        case MD_TEXT_ENTITY: out += decode_entity(a.text + b, e - b); break;
+        case MD_TEXT_NULLCHAR: out += "\xEF\xBF\xBD"; break;
+        default: out.append(a.text + b, e - b); break;
+        }
+    }
+    return out;
+}
+
+struct ListState {
+    bool ordered = false;
+    bool tight = false;
+    unsigned next_number = 1;
+    char delimiter = '.';
+};
+
+struct Builder {
+    Document* doc = nullptr;
+
+    // Where text goes: a block's content, or a table cell.
+    long block = -1;       // open leaf block (Heading/Paragraph/Code)
+    long table = -1;       // open table block
+    bool in_cell = false;
+
+    std::vector<ListState> lists;
+    std::vector<int> containers;   // see Block::containers
+    int next_id = 1;
+    ListMarker pending_marker;     // for the first block of the current item
+
+    // Inline style state.
+    int bold = 0, italic = 0, strike = 0, code = 0, superscript = 0;
+    std::vector<int> link_stack;   // indexes into doc->links
+    std::vector<int> image_stack;
+    std::vector<std::uint32_t> image_start;  // text offset where each open image began
+
+    bool tight() const { return !lists.empty() && lists.back().tight; }
+
+    Block& open(BlockKind kind, int level) {
+        doc->blocks.emplace_back();
+        Block& b = doc->blocks.back();
+        b.kind = kind;
+        b.level = level;
+        b.containers = containers;
+        b.tight = tight();
+        b.marker = pending_marker;
+        pending_marker = ListMarker();
+        return b;
+    }
+
+    void open_leaf(BlockKind kind, int level) {
+        close_leaf();
+        open(kind, level);
+        block = static_cast<long>(doc->blocks.size()) - 1;
+    }
+
+    void close_leaf() {
+        if (block < 0) return;
+        Block& b = doc->blocks[static_cast<std::size_t>(block)];
+        std::string& t = b.content.text;
+        std::size_t keep = t.size();
+        if (b.kind == BlockKind::Code) {
+            if (keep && t[keep - 1] == '\n') --keep;
+        } else {
+            while (keep && (t[keep - 1] == ' ' || t[keep - 1] == '\n')) --keep;
+        }
+        t.resize(keep);
+        std::vector<Span>& spans = b.content.spans;
+        while (!spans.empty() && (spans.back().start > keep ||
+                                  (spans.back().start == keep && spans.back().end > keep)))
+            spans.pop_back();
+        if (!spans.empty() && spans.back().end > keep) spans.back().end = static_cast<std::uint32_t>(keep);
+        block = -1;
+    }
+
+    Inline* target() {
+        if (in_cell && table >= 0) {
+            Table& t = doc->blocks[static_cast<std::size_t>(table)].table;
+            if (!t.rows.empty() && !t.rows.back().cells.empty()) return &t.rows.back().cells.back();
+            return nullptr;
+        }
+        if (block < 0) open_leaf(BlockKind::Paragraph, 0);  // tight list items
+        return &doc->blocks[static_cast<std::size_t>(block)].content;
+    }
+
+    unsigned flags() const {
+        unsigned f = 0;
+        if (bold) f |= kBold;
+        if (italic) f |= kItalic;
+        if (strike) f |= kStrike;
+        if (code) f |= kCode;
+        if (superscript) f |= kSuperscript;
+        if (!link_stack.empty()) f |= kLink;
+        if (!image_stack.empty()) f |= kImage;
+        return f;
+    }
+
+    int link() const { return link_stack.empty() ? -1 : link_stack.back(); }
+    int image() const { return image_stack.empty() ? -1 : image_stack.back(); }
+
+    void append(const char* s, std::size_t n) {
+        if (n == 0) return;
+        Inline* in = target();
+        if (!in) return;
+        auto start = static_cast<std::uint32_t>(in->text.size());
+        in->text.append(s, n);
+        auto end = static_cast<std::uint32_t>(in->text.size());
+        unsigned f = flags();
+        if (f == 0) return;
+        int l = link(), im = image();
+        if (!in->spans.empty()) {
+            Span& last = in->spans.back();
+            if (last.end == start && last.flags == f && last.link == l && last.image == im) {
+                last.end = end;
+                return;
             }
         }
-        if (decoded.empty()) decoded.assign(s, n);
+        Span sp;
+        sp.start = start;
+        sp.end = end;
+        sp.flags = f;
+        sp.link = l;
+        sp.image = im;
+        in->spans.push_back(sp);
     }
-    b.append(decoded.data(), decoded.size());
+
+    void append(const std::string& s) { append(s.data(), s.size()); }
+
+    int add_link(const std::string& target_text) {
+        doc->links.push_back(target_text);
+        return static_cast<int>(doc->links.size()) - 1;
+    }
+};
+
+const char* admonition_title(const std::string& type) {
+    if (type == "note") return "Note";
+    if (type == "tip") return "Tip";
+    if (type == "important") return "Important";
+    if (type == "warning") return "Warning";
+    if (type == "caution") return "Caution";
+    return nullptr;
 }
 
 int on_enter_block(MD_BLOCKTYPE type, void* detail, void* userdata) {
     Builder& b = *static_cast<Builder*>(userdata);
     switch (type) {
     case MD_BLOCK_H:
-        b.close();
-        b.open(BlockKind::Heading, static_cast<int>(static_cast<MD_BLOCK_H_DETAIL*>(detail)->level));
+        b.open_leaf(BlockKind::Heading, static_cast<int>(static_cast<MD_BLOCK_H_DETAIL*>(detail)->level));
         break;
     case MD_BLOCK_P:
-    case MD_BLOCK_TH:
-    case MD_BLOCK_TD:
-        b.close();
-        b.open(BlockKind::Paragraph, 0);
+        b.open_leaf(BlockKind::Paragraph, 0);
         break;
-    case MD_BLOCK_CODE:
+    case MD_BLOCK_CODE: {
+        b.open_leaf(BlockKind::Code, 0);
+        auto* d = static_cast<MD_BLOCK_CODE_DETAIL*>(detail);
+        b.doc->blocks.back().info = attribute_text(d->lang);
+        break;
+    }
     case MD_BLOCK_HTML:
-        b.close();
-        b.open(BlockKind::Code, 0);
+        b.open_leaf(BlockKind::Code, 0);
+        break;
+    case MD_BLOCK_HR:
+        b.close_leaf();
+        b.open(BlockKind::Rule, 0);
         break;
     case MD_BLOCK_QUOTE:
-        b.close();
-        ++b.quote_depth;
+        b.close_leaf();
+        b.containers.push_back(b.next_id++);
         break;
+    case MD_BLOCK_ADMONITION: {
+        b.close_leaf();
+        b.containers.push_back(b.next_id++);
+        std::string kind = attribute_text(static_cast<MD_BLOCK_ADMONITION_DETAIL*>(detail)->type);
+        const char* title = admonition_title(kind);
+        b.open_leaf(BlockKind::Paragraph, 0);
+        ++b.bold;
+        b.append(title ? std::string(title) : kind);
+        --b.bold;
+        b.close_leaf();
+        break;
+    }
     case MD_BLOCK_UL:
     case MD_BLOCK_OL: {
-        b.close();
+        b.close_leaf();
         ListState ls;
         ls.ordered = (type == MD_BLOCK_OL);
-        if (ls.ordered) ls.next_number = static_cast<MD_BLOCK_OL_DETAIL*>(detail)->start;
+        if (ls.ordered) {
+            auto* d = static_cast<MD_BLOCK_OL_DETAIL*>(detail);
+            ls.next_number = d->start;
+            ls.tight = d->is_tight != 0;
+            ls.delimiter = d->mark_delimiter;
+        } else {
+            ls.tight = static_cast<MD_BLOCK_UL_DETAIL*>(detail)->is_tight != 0;
+        }
         b.lists.push_back(ls);
         break;
     }
     case MD_BLOCK_LI: {
-        b.close();
+        b.close_leaf();
+        b.containers.push_back(-(b.next_id++));
         auto* li = static_cast<MD_BLOCK_LI_DETAIL*>(detail);
-        std::string prefix;
-        if (li->is_task) {
-            prefix = (li->task_mark == ' ') ? "\xE2\x98\x90 " : "\xE2\x98\x91 ";  // ☐ / ☑
-        } else if (!b.lists.empty() && b.lists.back().ordered) {
-            prefix = std::to_string(b.lists.back().next_number++) + ". ";
-        } else {
-            prefix = "\xE2\x80\xA2 ";  // •
+        ListMarker m;
+        m.present = true;
+        if (!b.lists.empty()) {
+            ListState& ls = b.lists.back();
+            m.ordered = ls.ordered;
+            m.delimiter = ls.delimiter;
+            if (ls.ordered) m.number = ls.next_number++;
         }
-        b.pending_prefix = prefix;
+        if (li->is_task) m.task = (li->task_mark == ' ') ? 0 : 1;
+        b.pending_marker = m;
+        break;
+    }
+    case MD_BLOCK_TABLE: {
+        b.close_leaf();
+        b.open(BlockKind::Table, 0);
+        b.table = static_cast<long>(b.doc->blocks.size()) - 1;
+        auto* d = static_cast<MD_BLOCK_TABLE_DETAIL*>(detail);
+        b.doc->blocks.back().table.align.assign(d->col_count, Align::Default);
+        break;
+    }
+    case MD_BLOCK_TR:
+        if (b.table >= 0) {
+            TableRow row;
+            row.header = false;
+            b.doc->blocks[static_cast<std::size_t>(b.table)].table.rows.push_back(row);
+        }
+        break;
+    case MD_BLOCK_THEAD:
+    case MD_BLOCK_TBODY:
+        break;
+    case MD_BLOCK_TH:
+    case MD_BLOCK_TD:
+        if (b.table >= 0) {
+            Table& t = b.doc->blocks[static_cast<std::size_t>(b.table)].table;
+            if (t.rows.empty()) t.rows.emplace_back();
+            TableRow& row = t.rows.back();
+            if (type == MD_BLOCK_TH) row.header = true;
+            std::size_t col = row.cells.size();
+            if (col < t.align.size()) {
+                switch (static_cast<MD_BLOCK_TD_DETAIL*>(detail)->align) {
+                case MD_ALIGN_LEFT: t.align[col] = Align::Left; break;
+                case MD_ALIGN_CENTER: t.align[col] = Align::Center; break;
+                case MD_ALIGN_RIGHT: t.align[col] = Align::Right; break;
+                default: break;
+                }
+            }
+            row.cells.emplace_back();
+            b.in_cell = true;
+        }
+        break;
+    case MD_BLOCK_FOOTNOTE_DEF_SECTION: {
+        b.close_leaf();
+        b.open(BlockKind::Rule, 0);
+        break;
+    }
+    case MD_BLOCK_FOOTNOTE_DEF: {
+        b.close_leaf();
+        b.containers.push_back(-(b.next_id++));
+        ListMarker m;
+        m.present = true;
+        m.ordered = true;
+        m.number = static_cast<MD_BLOCK_FOOTNOTE_DEF_DETAIL*>(detail)->id;
+        m.delimiter = '.';
+        b.pending_marker = m;
         break;
     }
     default:
@@ -158,25 +341,36 @@ int on_leave_block(MD_BLOCKTYPE type, void* /*detail*/, void* userdata) {
     Builder& b = *static_cast<Builder*>(userdata);
     switch (type) {
     case MD_BLOCK_QUOTE:
-        b.close();
-        if (b.quote_depth > 0) --b.quote_depth;
+    case MD_BLOCK_ADMONITION:
+        b.close_leaf();
+        if (!b.containers.empty()) b.containers.pop_back();
         break;
     case MD_BLOCK_UL:
     case MD_BLOCK_OL:
-        b.close();
+        b.close_leaf();
         if (!b.lists.empty()) b.lists.pop_back();
         break;
     case MD_BLOCK_LI:
-        b.close();
-        b.pending_prefix.clear();
+    case MD_BLOCK_FOOTNOTE_DEF:
+        b.close_leaf();
+        // An empty item still shows its marker.
+        if (b.pending_marker.present) b.open(BlockKind::Paragraph, 0);
+        b.pending_marker = ListMarker();
+        if (!b.containers.empty()) b.containers.pop_back();
+        break;
+    case MD_BLOCK_TH:
+    case MD_BLOCK_TD:
+        b.in_cell = false;
+        break;
+    case MD_BLOCK_TABLE:
+        b.table = -1;
+        b.in_cell = false;
         break;
     case MD_BLOCK_H:
     case MD_BLOCK_P:
     case MD_BLOCK_CODE:
     case MD_BLOCK_HTML:
-    case MD_BLOCK_TH:
-    case MD_BLOCK_TD:
-        b.close();
+        b.close_leaf();
         break;
     default:
         break;
@@ -184,27 +378,72 @@ int on_leave_block(MD_BLOCKTYPE type, void* /*detail*/, void* userdata) {
     return 0;
 }
 
-int on_enter_span(MD_SPANTYPE, void*, void*) { return 0; }
-int on_leave_span(MD_SPANTYPE, void*, void*) { return 0; }
+int on_enter_span(MD_SPANTYPE type, void* detail, void* userdata) {
+    Builder& b = *static_cast<Builder*>(userdata);
+    switch (type) {
+    case MD_SPAN_EM: ++b.italic; break;
+    case MD_SPAN_STRONG: ++b.bold; break;
+    case MD_SPAN_DEL: ++b.strike; break;
+    case MD_SPAN_CODE: ++b.code; break;
+    case MD_SPAN_A:
+        b.link_stack.push_back(b.add_link(attribute_text(static_cast<MD_SPAN_A_DETAIL*>(detail)->href)));
+        break;
+    case MD_SPAN_IMG: {
+        Inline* in = b.target();
+        b.image_start.push_back(in ? static_cast<std::uint32_t>(in->text.size()) : 0);
+        b.image_stack.push_back(b.add_link(attribute_text(static_cast<MD_SPAN_IMG_DETAIL*>(detail)->src)));
+        break;
+    }
+    case MD_SPAN_FOOTNOTE_REF: {
+        auto* d = static_cast<MD_SPAN_FOOTNOTE_REF_DETAIL*>(detail);
+        ++b.superscript;
+        b.append("[" + std::to_string(d->id) + "]");
+        --b.superscript;
+        break;
+    }
+    default:
+        break;
+    }
+    return 0;
+}
+
+int on_leave_span(MD_SPANTYPE type, void* /*detail*/, void* userdata) {
+    Builder& b = *static_cast<Builder*>(userdata);
+    switch (type) {
+    case MD_SPAN_EM: if (b.italic) --b.italic; break;
+    case MD_SPAN_STRONG: if (b.bold) --b.bold; break;
+    case MD_SPAN_DEL: if (b.strike) --b.strike; break;
+    case MD_SPAN_CODE: if (b.code) --b.code; break;
+    case MD_SPAN_A: if (!b.link_stack.empty()) b.link_stack.pop_back(); break;
+    case MD_SPAN_IMG: {
+        if (b.image_stack.empty()) break;
+        Inline* in = b.target();
+        if (in && in->text.size() == b.image_start.back()) {
+            // Empty alt text: keep the image as an empty span.
+            Span sp;
+            sp.start = sp.end = static_cast<std::uint32_t>(in->text.size());
+            sp.flags = b.flags();
+            sp.link = b.link();
+            sp.image = b.image();
+            in->spans.push_back(sp);
+        }
+        b.image_stack.pop_back();
+        b.image_start.pop_back();
+        break;
+    }
+    default: break;
+    }
+    return 0;
+}
 
 int on_text(MD_TEXTTYPE type, const MD_CHAR* text, MD_SIZE size, void* userdata) {
     Builder& b = *static_cast<Builder*>(userdata);
     switch (type) {
-    case MD_TEXT_NULLCHAR:
-        b.append("\xEF\xBF\xBD", 3);  // U+FFFD
-        break;
-    case MD_TEXT_BR:
-        b.append("\n", 1);
-        break;
-    case MD_TEXT_SOFTBR:
-        b.append(" ", 1);
-        break;
-    case MD_TEXT_ENTITY:
-        append_entity(b, text, size);
-        break;
-    default:
-        b.append(text, size);
-        break;
+    case MD_TEXT_NULLCHAR: b.append("\xEF\xBF\xBD", 3); break;
+    case MD_TEXT_BR: b.append("\n", 1); break;
+    case MD_TEXT_SOFTBR: b.append(" ", 1); break;
+    case MD_TEXT_ENTITY: b.append(decode_entity(text, size)); break;
+    default: b.append(text, size); break;
     }
     return 0;
 }
@@ -213,6 +452,7 @@ int on_text(MD_TEXTTYPE type, const MD_CHAR* text, MD_SIZE size, void* userdata)
 
 bool parse_markdown(const char* text, std::size_t size, Document& out) {
     out.blocks.clear();
+    out.links.clear();
     if (size >= 3 && static_cast<unsigned char>(text[0]) == 0xEF &&
         static_cast<unsigned char>(text[1]) == 0xBB &&
         static_cast<unsigned char>(text[2]) == 0xBF) {
@@ -222,6 +462,7 @@ bool parse_markdown(const char* text, std::size_t size, Document& out) {
 
     Builder b;
     b.doc = &out;
+
     MD_PARSER parser = {};
     parser.abi_version = 0;
     parser.flags = MD_DIALECT_GITHUB;
@@ -232,8 +473,24 @@ bool parse_markdown(const char* text, std::size_t size, Document& out) {
     parser.text = on_text;
 
     int rc = md_parse(text, static_cast<MD_SIZE>(size), &parser, &b);
-    b.close();
+    b.close_leaf();
     return rc == 0;
+}
+
+std::string heading_slug(const std::string& text) {
+    std::string out;
+    for (unsigned char c : text) {
+        if (c >= 'A' && c <= 'Z') {
+            out += static_cast<char>(c - 'A' + 'a');
+        } else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_') {
+            out += static_cast<char>(c);
+        } else if (c == ' ') {
+            out += '-';
+        } else if (c >= 0x80) {
+            out += static_cast<char>(c);  // keep non-ASCII letters as GitHub does
+        }
+    }
+    return out;
 }
 
 }  // namespace readmd
