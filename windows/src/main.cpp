@@ -69,6 +69,8 @@ constexpr float kTocMinWindow = 560.0f;  // narrower windows hide the sidebar
 constexpr int kMaxRecent = 10;
 constexpr int kMaxHistory = 100;
 constexpr UINT_PTR kReloadTimer = 1;
+constexpr UINT_PTR kZoomBadgeTimer = 2;
+constexpr UINT kZoomBadgeMs = 1500;  // how long the zoom percentage stays up
 constexpr UINT kReloadDelayMs = 300;  // editors often write a file in steps
 constexpr UINT kWmDpiChanged = 0x02E0;  // WM_DPICHANGED (Windows 8.1+)
 
@@ -451,6 +453,8 @@ private:
     void toggle_toc();
     bool on_gesture(LPARAM lp);  // false: pass to DefWindowProc
     void show_shortcuts();
+    void paint_zoom_badge(float right, float bottom);
+    void show_zoom_badge();
 
     HWND hwnd_ = nullptr;
     HACCEL accel_ = nullptr;
@@ -459,6 +463,8 @@ private:
 
     ComPtr<ID2D1Factory> d2d_;
     ComPtr<IDWriteFactory> dwrite_;
+    ComPtr<IDWriteTextFormat> badge_format_;
+    bool zoom_badge_ = false;  // the zoom percentage is showing
     ComPtr<ID2D1HwndRenderTarget> rt_;
     DocumentView view_;
     TocView toc_;
@@ -584,6 +590,7 @@ void App::paint() {
     view_.paint(rt_.Get(), tw, zoom_, scroll_, doc_view_width(), doc_view_height());
     rt_->SetTransform(D2D1::Matrix3x2F::Identity());
     rt_->PopAxisAlignedClip();
+    if (zoom_badge_) paint_zoom_badge(w, h);
     if (rt_->EndDraw() == D2DERR_RECREATE_TARGET) {
         discard_render_target();
         InvalidateRect(hwnd_, nullptr, FALSE);
@@ -750,7 +757,34 @@ void App::set_zoom(int percent, bool save) {
         update_scrollbar();
         InvalidateRect(hwnd_, nullptr, FALSE);
     }
+    show_zoom_badge();
     if (save) save_dword(L"Zoom", static_cast<DWORD>(settings_.zoom));
+}
+
+// Shows the zoom percentage for a moment after every zoom change.
+void App::show_zoom_badge() {
+    zoom_badge_ = true;
+    SetTimer(hwnd_, kZoomBadgeTimer, kZoomBadgeMs, nullptr);  // restarts while zooming
+    InvalidateRect(hwnd_, nullptr, FALSE);
+}
+
+// A small rounded label at the bottom right of the window, at UI size.
+void App::paint_zoom_badge(float right, float bottom) {
+    if (!badge_format_ || !view_.brush(kText)) return;
+    std::wstring text = std::to_wstring(settings_.zoom) + L"%";
+    ComPtr<IDWriteTextLayout> layout;
+    if (FAILED(dwrite_->CreateTextLayout(text.c_str(), static_cast<UINT32>(text.size()), badge_format_.Get(), 200.0f,
+                                         50.0f, layout.GetAddressOf())))
+        return;
+    DWRITE_TEXT_METRICS m = {};
+    layout->GetMetrics(&m);
+    constexpr float kPadX = 12, kPadY = 6, kMargin = 16;
+    float w = std::ceil(m.width) + 2 * kPadX, h = std::ceil(m.height) + 2 * kPadY;
+    D2D1_RECT_F r = D2D1::RectF(right - kMargin - w, bottom - kMargin - h, right - kMargin, bottom - kMargin);
+    D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(r, 6, 6);
+    rt_->FillRoundedRectangle(rr, view_.brush(kSidebar));
+    rt_->DrawRoundedRectangle(rr, view_.brush(kRule), 1.0f);
+    rt_->DrawTextLayout(D2D1::Point2F(r.left + kPadX, r.top + kPadY), layout.Get(), view_.brush(kText));
 }
 
 void App::step_zoom(int direction) {
@@ -1228,6 +1262,12 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             on_file_changed();
             return 0;
         }
+        if (wp == kZoomBadgeTimer) {
+            KillTimer(hwnd_, kZoomBadgeTimer);
+            zoom_badge_ = false;
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return 0;
+        }
         break;
 
     case WM_SETTINGCHANGE:
@@ -1539,6 +1579,9 @@ bool App::init(HINSTANCE instance, int show) {
               SUCCEEDED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
                                             reinterpret_cast<IUnknown**>(dwrite_.GetAddressOf()))) &&
               view_.init(d2d_.Get(), dwrite_.Get()) && toc_.init(dwrite_.Get());
+    if (ok)
+        dwrite_->CreateTextFormat(L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL,
+                                  DWRITE_FONT_STRETCH_NORMAL, 14.0f, L"", badge_format_.GetAddressOf());
     if (!ok) {
         MessageBoxW(nullptr, L"Direct2D/DirectWrite is not available on this system.", kAppName,
                     MB_OK | MB_ICONERROR);

@@ -6,12 +6,12 @@ A free, open-source, super lightweight Markdown reader. One native app per platf
 
 ## Status
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 | Part | State | Checklist |
 |---|---|---|
 | Shared core (C++17 + md4c) | Parsing done: blocks, inline styles, tables, task lists, footnotes, note boxes. Layout still lives in the Windows app. | [docs/core.md](docs/core.md) |
-| Windows (Win32 + Direct2D/DirectWrite, Windows 7–11) | Milestones 1–2 done: full Markdown rendering, links, images, tables, selection, copy, right-click menu, Find. Milestone 3 code done, not yet hand-tested: themes, zoom, table of contents, recent files, drag and drop, auto-reload, per-monitor DPI, shortcuts with Back/Forward, touch, multiple windows (no tabs). | [docs/windows.md](docs/windows.md) |
+| Windows (Win32 + Direct2D/DirectWrite, Windows 7–11) | Milestones 1–2 done: full Markdown rendering, links, images, tables, selection, copy, right-click menu, Find. Milestone 3 done and tested in Windows Sandbox (touch and multi-monitor DPI still untested): themes, zoom, table of contents, recent files, drag and drop, auto-reload, per-monitor DPI, shortcuts with Back/Forward, touch, multiple windows (no tabs). | [docs/windows.md](docs/windows.md) |
 | Website | Coming-soon page built, not yet hosted. | [docs/website.md](docs/website.md) |
 | Android | Not started. | [docs/android.md](docs/android.md) |
 | macOS, iOS, Linux | Not started. | — |

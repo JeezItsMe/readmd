@@ -54,9 +54,9 @@ Code done 2026-12-07. Seen working in Windows Sandbox: inline styles, links (web
 - [x] **Text selection and copy:** mouse drag, double-click selects a word, triple-click a paragraph, Shift+click, Ctrl+A, Ctrl+C; right-click menu (Copy, Select All, Find, Open/Copy link)
 
 ## Milestone 3: reader features
-Code done 2026-12-07 (except print). Builds clean, and every import exists on Windows 7. **Nothing below is hand-tested yet** except Find; test in Windows Sandbox (see Build). Settings live in `HKCU\Software\ReadMD` (`Zoom`, `Theme`, `TableOfContents`, `Recent`), with no files next to the exe.
+Code done 2026-12-07 (except print). Builds clean, and every import exists on Windows 7. **Hand-tested 2026-12-08 in Windows Sandbox (Windows 11), all working:** themes, zoom (remembered), contents sidebar, next/previous heading, links with Back/Forward, new windows (Ctrl+N, middle-click, opening several files), theme following across windows, recent files, drag and drop, auto-reload and Reload, the F1 list. **Still to test:** touch (needs a touch screen), per-monitor DPI (needs two monitors with different scaling), the zoom percentage label (added after the test), Windows 7/8. Settings live in `HKCU\Software\ReadMD` (`Zoom`, `Theme`, `TableOfContents`, `Recent`), with no files next to the exe.
 - [x] Light, dark and follow-system themes (View → Theme). Follow-system reads the Windows 10/11 app mode and switches live; Windows 7/8 stay light. Dark title bar and scrollbar on Windows 10 1809+. The menu bar and the Find dialog stay light (Windows has no documented dark menus)
-- [x] Zoom 50–300% (Ctrl + / Ctrl − / Ctrl+0, Ctrl+wheel, touchpad pinch), remembered between sessions
+- [x] Zoom 50–300% (Ctrl + / Ctrl − / Ctrl+0, Ctrl+wheel, touchpad pinch), remembered between sessions. The percentage shows at the bottom right for 1.5 s after each change
 - [x] Table of contents sidebar (View → Table of Contents, Ctrl+Shift+O): headings 1–4, click to jump, highlights the current section, scrolls with the wheel. Hidden when the window is narrower than 560 DIPs. Remembered between sessions
 - [x] Find in document (Ctrl+F, F3, Shift+F3; standard Windows Find dialog). Still to hand-test
 - [x] Open recent files (File → Open Recent, last 10, Clear list). Missing files drop off the list when clicked
