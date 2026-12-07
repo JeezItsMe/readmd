@@ -24,7 +24,7 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 - [x] Favicon and social preview image (Open Graph) so shared links look good
 - [x] No trackers, no Google Fonts, no external scripts (system fonts only, so nothing is loaded from anywhere)
 - [x] Security headers (`_headers`)
-- [x] Light and dark mode, works on phones, 404 page
+- [x] Light theme only (no dark mode, by choice), works on phones, 404 page
 
 The logo and preview image are placeholders until the Branding to-dos in [PROJECT.md](PROJECT.md) are done.
 
@@ -40,7 +40,7 @@ The logo and preview image are placeholders until the Branding to-dos in [PROJEC
 
 ## Quality
 - [ ] Works well on phones
-- [ ] Light and dark mode
+- [ ] Light theme only (decided 2026-12-07: no dark mode)
 - [ ] Fast: tiny pages, compressed images
 - [ ] Basic SEO: titles, descriptions, `sitemap.xml`, `robots.txt`
 - [ ] Accessibility: alt text, contrast, keyboard navigation
