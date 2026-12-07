@@ -837,6 +837,8 @@ void App::show_context_menu(LPARAM lp) {
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (view_.has_document() ? 0 : MF_GRAYED), IDM_FIND, L"&Find...\tCtrl+F");
     AppendMenuW(menu, MF_STRING | (view_.has_document() ? 0 : MF_GRAYED), IDM_FIND_NEXT, L"Find &Next\tF3");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING | (view_.has_document() ? 0 : MF_GRAYED), IDM_RELOAD, L"&Reload\tF5");
     TrackPopupMenu(menu, TPM_RIGHTBUTTON, screen.x, screen.y, 0, hwnd_, nullptr);
     DestroyMenu(menu);
 }

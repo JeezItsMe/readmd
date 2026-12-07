@@ -61,7 +61,7 @@ Code done 2026-12-07 (except the tabs decision and print). Builds clean, and eve
 - [x] Find in document (Ctrl+F, F3, Shift+F3; standard Windows Find dialog). Still to hand-test
 - [x] Open recent files (File → Open Recent, last 10, Clear list). Missing files drop off the list when clicked
 - [x] Drag and drop a file onto the window
-- [x] Auto-reload when the file changes on disk (watches the folder, so editors that save by renaming work too; keeps the scroll position). F5 / Ctrl+R reloads by hand
+- [x] Auto-reload when the file changes on disk (watches the folder, so editors that save by renaming work too; keeps the scroll position). F5, Ctrl+R, File → Reload and the right-click menu force a reload for cases the watcher misses (network shares, synced folders, WSL paths)
 - [x] High-DPI and multi-monitor support: per-monitor v2 on Windows 10 1703+, per-monitor on 8.1, system DPI on 7/8 (manifest + `WM_DPICHANGED`; DPI APIs loaded at run time)
 - [x] Keyboard shortcuts for everything (Help → Keyboard Shortcuts, F1). Back/Forward after following links (Alt+Left/Right, Backspace, mouse side buttons), next/previous heading (Ctrl+Down/Up)
 - [x] Touch screens: one-finger pan with inertia, pinch to zoom (`WM_GESTURE`, Windows 7+); tap clicks links, press-and-hold opens the right-click menu. Untested on real touch hardware
