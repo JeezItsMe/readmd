@@ -26,7 +26,7 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 - [x] Security headers (`_headers`)
 - [x] Light theme only (no dark mode, by choice), works on phones, 404 page
 
-The favicon, iPhone icon and preview image are made from `branding/icon.svg` (see Branding in [PROJECT.md](PROJECT.md)).
+The favicon and iPhone icon are made from `branding/icon.svg`; the header logo and preview image use `branding/logo.svg` (see Branding in [PROJECT.md](PROJECT.md)).
 
 ## Phase 2: Launch site
 - [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever)

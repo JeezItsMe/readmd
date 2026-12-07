@@ -46,10 +46,8 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 /* Brand */
-.brand { display: flex; align-items: center; gap: 0.75rem; }
-.mark { width: 3rem; height: 3rem; border-radius: 0.7rem; }
-.wordmark { font-size: 1.75rem; font-weight: 650; letter-spacing: -0.02em; }
-.wordmark b { color: var(--accent); font-weight: 750; }
+.brand { display: flex; }
+.logo { display: block; width: auto; height: 4.5rem; }
 
 .status {
   display: inline-flex;
