@@ -1,0 +1,9 @@
+# Build output (see docs/windows.md)
+build/
+
+# Editor and OS clutter
+.vs/
+.vscode/
+*.user
+Thumbs.db
+.DS_Store
