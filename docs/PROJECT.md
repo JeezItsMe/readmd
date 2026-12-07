@@ -1,0 +1,66 @@
+# ReadMD
+
+A free, open-source, super lightweight Markdown reader for desktop and mobile. Website: https://readmd.org
+
+This file holds the settled decisions and the project-wide to-dos. Each platform has its own checklist:
+[core](core.md) · [website](website.md) · [windows](windows.md) · [android](android.md). Linux, macOS and iOS get theirs when they start.
+
+---
+
+## Decisions (2026-12-07)
+
+**Name and domain.** The name is ReadMD, styled exactly like that, and the domain is readmd.org. Similar names exist (the commercial "Read.md" app, and iPriyadarshi/ReadMD on Android). We keep the name anyway and aim to do it better.
+
+**One native app per platform.** No frameworks (Tauri, Electron, Flutter) and no webview. Zero runtime dependencies, like Notepad: ReadMD draws Markdown itself with each OS's own drawing APIs. Why: the apps must keep working and stay buildable even if third-party projects disappear.
+
+**Languages.**
+| Part | Language |
+|---|---|
+| Shared core (parsing, layout, search, TOC) | C++17 |
+| Windows | C++17 + Win32 + Direct2D/DirectWrite |
+| Linux | C++17 + GTK 4 (C API) |
+| macOS / iOS | Swift, calling the core through a plain C interface |
+| Android | Kotlin, calling the core through JNI |
+
+- C++ rules: no exceptions, no RTTI, standard library containers, automatic cleanup with RAII.
+- Parser: [md4c](https://github.com/mity/md4c) (MIT), our own copy in `core/third_party/md4c`. It must pass the CommonMark and GFM spec tests and be fuzzed.
+- Ruled out: Pascal (existing parsers are deprecated or incomplete), C# and F# (need .NET), Rust and Go (need Windows 10+).
+
+**Windows.** Supports 7 SP1, 8, 8.1, 10 and 11, as a single `ReadMD.exe`. Distributed as a custom C++ `ReadMD-Setup.exe`, a portable zip and the Microsoft Store, with `.msi` and winget later.
+
+**Code signing.** Every file we ship is signed through SignPath Foundation. No unsigned releases: Windows 11 Smart App Control blocks them outright, as we saw with Tinta's unsigned exe. Until SignPath approves the project, the Store build (signed by Microsoft) is the safe way to distribute.
+
+**License.** GPL-3.0 (`LICENSE`) plus an App Store exception (`LICENSE-EXCEPTION.md`, an additional permission under GPL v3 section 7). Nobody can make a closed-source copy, and the app can still ship on the Apple, Microsoft and Google stores. Contributions come in under the same terms. md4c's MIT license is compatible. The ReadMD name and domain aren't covered by the license.
+
+**Repo.** One repo for every platform (`core/`, `windows/`, `linux/`, `apple/`, `android/`, `website/`): `JeezItsMe/readmd`, **private until ReadMD is ready**. Then it becomes public, possibly with the early history squashed first.
+
+**Reference.** [Tinta](https://github.com/oipoistar/tinta) (MIT) uses the same Windows stack. ReadMD stands out with Windows 7/8 support, native apps on every platform, and staying a pure, small reader.
+
+---
+
+## Project to-dos
+
+### Done
+- [x] Name, domain, decisions, license, private repo (2026-12-07)
+
+### Repo
+- [ ] `README.md` for the repo: what ReadMD is, status, link to readmd.org
+- [ ] `.gitattributes` (line endings) and `.editorconfig`
+
+### Accounts
+- [ ] **Find the publisher account you already opened:** which store, which email, and is identity verification done?
+- [ ] Microsoft Partner Center (individual registration is currently free; check first)
+- [ ] Google Play Console ($25 one-time)
+- [ ] Apple Developer Program ($99/year), when the Mac/iOS apps start
+- [ ] SignPath Foundation: apply once the repo is public and has a first release
+- [ ] `hello@readmd.org` (Cloudflare Email Routing to your inbox)
+
+### Branding
+- [ ] Logo and app icon (readable at 16 px), with icon sets for every platform
+- [ ] Colors and typography for the website and store listings
+- [ ] One-line and one-paragraph descriptions, reused everywhere
+
+### Going public
+- [ ] Decide whether to squash early history
+- [ ] `CONTRIBUTING.md`, `SECURITY.md`, issue templates and labels
+- [ ] Flip the repo to public and pin it on your profile
