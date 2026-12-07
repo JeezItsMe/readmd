@@ -50,7 +50,7 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 ### Accounts
 - [x] **Publisher name: "Rays Studio"** (2026-12-08), the same on every store so it can cover future apps too. The app itself is listed as "ReadMD".
 - [x] Microsoft Store developer account (individual, via storedeveloper.microsoft.com): identity verified (2026-12-08)
-- [ ] Microsoft Store: set the publisher display name to "Rays Studio" and reserve the app name "ReadMD"
+- [x] Microsoft Store: publisher display name "Rays Studio" set, and the app name **"ReadMD" reserved as an MSIX product** (2026-12-08). The `.exe`/`.msi` downloads are a separate channel (readmd.org / GitHub), not a Store product.
 - [x] Google Play Console account created as "Rays Studio" (2026-12-08)
 - [ ] Google Play: finish identity verification and plan the app ID (e.g. `org.readmd.app`)
 - [ ] Apple Developer Program ($99/year), when the Mac/iOS apps start
