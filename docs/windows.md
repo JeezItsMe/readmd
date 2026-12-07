@@ -54,7 +54,7 @@ Code done 2026-12-07. Seen working in Windows Sandbox: inline styles, links (web
 - [x] **Text selection and copy:** mouse drag, double-click selects a word, triple-click a paragraph, Shift+click, Ctrl+A, Ctrl+C; right-click menu (Copy, Select All, Find, Open/Copy link)
 
 ## Milestone 3: reader features
-Code done 2026-12-07 (except the tabs decision and print). Builds clean, and every import exists on Windows 7. **Nothing below is hand-tested yet** except Find; test in Windows Sandbox (see Build). Settings live in `HKCU\Software\ReadMD` (`Zoom`, `Theme`, `TableOfContents`, `Recent`), with no files next to the exe.
+Code done 2026-12-07 (except print). Builds clean, and every import exists on Windows 7. **Nothing below is hand-tested yet** except Find; test in Windows Sandbox (see Build). Settings live in `HKCU\Software\ReadMD` (`Zoom`, `Theme`, `TableOfContents`, `Recent`), with no files next to the exe.
 - [x] Light, dark and follow-system themes (View → Theme). Follow-system reads the Windows 10/11 app mode and switches live; Windows 7/8 stay light. Dark title bar and scrollbar on Windows 10 1809+. The menu bar and the Find dialog stay light (Windows has no documented dark menus)
 - [x] Zoom 50–300% (Ctrl + / Ctrl − / Ctrl+0, Ctrl+wheel, touchpad pinch), remembered between sessions
 - [x] Table of contents sidebar (View → Table of Contents, Ctrl+Shift+O): headings 1–4, click to jump, highlights the current section, scrolls with the wheel. Hidden when the window is narrower than 560 DIPs. Remembered between sessions
@@ -65,7 +65,7 @@ Code done 2026-12-07 (except the tabs decision and print). Builds clean, and eve
 - [x] High-DPI and multi-monitor support: per-monitor v2 on Windows 10 1703+, per-monitor on 8.1, system DPI on 7/8 (manifest + `WM_DPICHANGED`; DPI APIs loaded at run time)
 - [x] Keyboard shortcuts for everything (Help → Keyboard Shortcuts, F1). Back/Forward after following links (Alt+Left/Right, Backspace, mouse side buttons), next/previous heading (Ctrl+Down/Up)
 - [x] Touch screens: one-finger pan with inertia, pinch to zoom (`WM_GESTURE`, Windows 7+); tap clicks links, press-and-hold opens the right-click menu. Untested on real touch hardware
-- [ ] Decide: tabs, multiple windows, or one file at a time
+- [x] Decide: tabs, multiple windows, or one file at a time. **Decided 2026-12-07: multiple windows, as many as you like, no tabs.** Each window is its own process (as when Explorer opens several files), so one window can't take the others down. File → New Window (Ctrl+N); File → Open with several files, or dropping several, opens the first here and each of the others in its own window; middle-click, Ctrl+click or right-click → "Open link in new window" on a `.md` link. Settings are written one value at a time so windows don't overwrite each other, the recent list is shared, and a theme change reaches every open window
 - [ ] Print (later)
 
 ## Milestone 4: Windows 7/8 support
@@ -77,6 +77,7 @@ Code done 2026-12-07 (except the tabs decision and print). Builds clean, and eve
 - [ ] Startup time under 100 ms
 - [ ] Never crashes on bad or huge files (core fuzzing + manual tests)
 - [ ] Screen reader support (UI Automation)
+- [ ] Multiple languages for the app's own text (menus, messages, dialogs): move every string into one table, pick the language from Windows, decide which languages to start with and how translations are contributed, and check right-to-left languages (Arabic, Hebrew) for both the UI and documents
 - [ ] Memory and handle leak check
 
 ## Milestone 6: installer (our own, C++)

@@ -31,6 +31,8 @@ constexpr wchar_t kSettingsKey[] = L"Software\\ReadMD";
 
 enum CommandId : UINT {
     IDM_OPEN = 100,
+    IDM_NEW_WINDOW,
+    IDM_OPEN_LINK_NEW_WINDOW,
     IDM_RELOAD,
     IDM_CLEAR_RECENT,
     IDM_EXIT,
@@ -271,6 +273,38 @@ std::wstring short_path(const std::wstring& p) {
     return p.substr(0, head) + L"...\\" + name;
 }
 
+// ---- Windows ----
+//
+// Every window is its own ReadMD process (as when Explorer opens several
+// files): simple, and one window can't take the others down with it.
+
+// Starts a new ReadMD window, empty or showing path (scrolled to #fragment).
+bool launch_window(const std::wstring& path, const std::string& fragment) {
+    wchar_t exe[MAX_PATH * 4];
+    DWORD n = GetModuleFileNameW(nullptr, exe, static_cast<DWORD>(sizeof(exe) / sizeof(exe[0])));
+    if (n == 0 || n >= sizeof(exe) / sizeof(exe[0])) return false;
+    std::wstring cmd = L"\"" + std::wstring(exe, n) + L"\"";
+    if (!path.empty()) {
+        cmd += L" \"" + path + L"\"";
+        if (!fragment.empty()) cmd += L" \"#" + widen(fragment) + L"\"";
+    }
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = {};
+    if (!CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) return false;
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return true;
+}
+
+std::string narrow(const std::wstring& w) {
+    if (w.empty()) return std::string();
+    int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(static_cast<std::size_t>(std::max(n, 0)), '\0');
+    if (n > 0) WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), &out[0], n, nullptr, nullptr);
+    return out;
+}
+
 // ---- Settings (HKCU\Software\ReadMD) ----
 
 struct Settings {
@@ -313,17 +347,23 @@ Settings load_settings() {
     return s;
 }
 
-void save_settings(const Settings& s) {
+// Each window is its own process, so settings are written one value at a
+// time, when they change: a window never overwrites another's changes.
+void save_dword(const wchar_t* name, DWORD value) {
     RegKey key;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, kSettingsKey, 0, nullptr, 0, KEY_WRITE, nullptr, &key.h, nullptr) !=
         ERROR_SUCCESS)
         return;
-    DWORD zoom = static_cast<DWORD>(s.zoom), theme = static_cast<DWORD>(s.theme), toc = s.toc ? 1u : 0u;
-    RegSetValueExW(key.h, L"Zoom", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&zoom), sizeof(zoom));
-    RegSetValueExW(key.h, L"Theme", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&theme), sizeof(theme));
-    RegSetValueExW(key.h, L"TableOfContents", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&toc), sizeof(toc));
+    RegSetValueExW(key.h, name, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&value), sizeof(value));
+}
+
+void save_recent(const std::vector<std::wstring>& recent) {
+    RegKey key;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kSettingsKey, 0, nullptr, 0, KEY_WRITE, nullptr, &key.h, nullptr) !=
+        ERROR_SUCCESS)
+        return;
     std::wstring multi;
-    for (const std::wstring& r : s.recent) {
+    for (const std::wstring& r : recent) {
         multi += r;
         multi += L'\0';
     }
@@ -346,6 +386,10 @@ public:
     bool init(HINSTANCE instance, int show);
     int run();
     bool open_file(const std::wstring& path, OpenMode mode);
+    void show_anchor(const std::string& fragment) {
+        relayout_if_needed();
+        scroll_to_anchor(fragment);
+    }
 
 private:
     struct Visit {
@@ -361,6 +405,7 @@ private:
     void discard_render_target();
     void paint();
     void show_open_dialog();
+    void open_files(const std::vector<std::wstring>& files);
 
     // Geometry. Window sizes are in DIPs; document sizes in document units
     // (DIPs divided by the zoom).
@@ -388,7 +433,8 @@ private:
     void on_find_message(const FINDREPLACEW& fr);
     void find_again(bool forward);
     void scroll_into_view(TextPos p);
-    void activate_link(const std::string& href);
+    void activate_link(const std::string& href, bool new_window = false);
+    void broadcast_settings();
     void scroll_to_anchor(const std::string& fragment);
     void jump_heading(bool next);
 
@@ -439,6 +485,7 @@ private:
     int zoom_start_percent_ = 100;
 
     // Find (the standard Windows Find dialog, modeless).
+    UINT settings_msg_ = 0;  // another window changed a shared setting
     UINT find_msg_ = 0;
     HWND find_dlg_ = nullptr;
     FINDREPLACEW fr_ = {};
@@ -644,11 +691,12 @@ void App::go_history(bool back) {
 }
 
 void App::add_recent(const std::wstring& path) {
+    settings_.recent = load_settings().recent;  // other windows may have added files
     auto& r = settings_.recent;
     r.erase(std::remove_if(r.begin(), r.end(), [&](const std::wstring& p) { return same_path(p, path); }), r.end());
     r.insert(r.begin(), path);
     if (static_cast<int>(r.size()) > kMaxRecent) r.resize(kMaxRecent);
-    save_settings(settings_);
+    save_recent(r);
 }
 
 void App::on_file_changed() {
@@ -668,8 +716,26 @@ void App::show_open_dialog() {
                       L"All files (*.*)\0*.*\0";
     ofn.lpstrFile = file;
     ofn.nMaxFile = static_cast<DWORD>(sizeof(file) / sizeof(file[0]));
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_EXPLORER | OFN_HIDEREADONLY;
-    if (GetOpenFileNameW(&ofn)) open_file(file, OpenMode::User);
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_EXPLORER | OFN_HIDEREADONLY | OFN_ALLOWMULTISELECT;
+    if (!GetOpenFileNameW(&ofn)) return;
+    // One file: "C:\dir\a.md\0\0". Several: "C:\dir\0a.md\0b.md\0\0".
+    std::vector<std::wstring> files;
+    const wchar_t* first = file;
+    const wchar_t* p = first + wcslen(first) + 1;
+    if (*p == 0) {
+        files.emplace_back(first);
+    } else {
+        for (; *p; p += wcslen(p) + 1) files.push_back(std::wstring(first) + L"\\" + p);
+    }
+    open_files(files);
+}
+
+// The first file opens in this window, each of the others in a new window.
+void App::open_files(const std::vector<std::wstring>& files) {
+    for (std::size_t i = 0; i < files.size(); ++i) {
+        if (i == 0) open_file(files[i], OpenMode::User);
+        else launch_window(full_path(files[i]), std::string());
+    }
 }
 
 void App::set_zoom(int percent, bool save) {
@@ -684,7 +750,7 @@ void App::set_zoom(int percent, bool save) {
         update_scrollbar();
         InvalidateRect(hwnd_, nullptr, FALSE);
     }
-    if (save) save_settings(settings_);
+    if (save) save_dword(L"Zoom", static_cast<DWORD>(settings_.zoom));
 }
 
 void App::step_zoom(int direction) {
@@ -714,13 +780,21 @@ void App::apply_theme() {
 
 void App::set_theme(int theme) {
     settings_.theme = theme;
-    save_settings(settings_);
+    save_dword(L"Theme", static_cast<DWORD>(theme));
     apply_theme();
+    broadcast_settings();
+}
+
+// Tells the other ReadMD windows to re-read the theme.
+void App::broadcast_settings() {
+    HWND other = nullptr;
+    while ((other = FindWindowExW(nullptr, other, kWindowClass, nullptr)) != nullptr)
+        if (other != hwnd_) PostMessageW(other, settings_msg_, 0, 0);
 }
 
 void App::toggle_toc() {
     settings_.toc = !settings_.toc;
-    save_settings(settings_);
+    save_dword(L"TableOfContents", settings_.toc ? 1u : 0u);
     if (client_width() < kTocMinWindow && settings_.toc)
         MessageBoxW(hwnd_, L"The window is too narrow for the table of contents. Make it wider to see it.",
                     kAppName, MB_OK | MB_ICONINFORMATION);
@@ -824,6 +898,8 @@ void App::show_context_menu(LPARAM lp) {
     HMENU menu = CreatePopupMenu();
     if (!context_href_.empty()) {
         AppendMenuW(menu, MF_STRING, IDM_OPEN_LINK, L"&Open link");
+        if (url_scheme(context_href_).empty())
+            AppendMenuW(menu, MF_STRING, IDM_OPEN_LINK_NEW_WINDOW, L"Open link in &new window");
         AppendMenuW(menu, MF_STRING, IDM_COPY_LINK, L"Copy link &address");
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     }
@@ -868,8 +944,12 @@ void App::scroll_to_anchor(const std::string& fragment) {
 
 // Web and mail links open in the default browser or mail app. Relative
 // links to Markdown files open in ReadMD. Nothing else is launched.
-void App::activate_link(const std::string& href) {
+void App::activate_link(const std::string& href, bool new_window) {
     if (href.empty()) return;
+    if (href[0] == '#' && new_window) {
+        launch_window(path_, href.substr(1));
+        return;
+    }
     if (href[0] == '#') {
         push_history();
         scroll_to_anchor(href.substr(1));
@@ -902,6 +982,10 @@ void App::activate_link(const std::string& href) {
     if (!is_markdown_path(path)) {
         std::wstring msg = L"ReadMD only follows links to Markdown files.\n\n" + path;
         MessageBoxW(hwnd_, msg.c_str(), kAppName, MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    if (new_window) {
+        launch_window(path, fragment);
         return;
     }
     if (same_path(path, path_)) {
@@ -948,7 +1032,8 @@ bool App::on_gesture(LPARAM lp) {
 
 void App::show_shortcuts() {
     MessageBoxW(hwnd_,
-                L"Ctrl+O\tOpen a file\n"
+                L"Ctrl+O\tOpen files (each extra file gets its own window)\n"
+                L"Ctrl+N\tNew window\n"
                 L"F5, Ctrl+R\tReload\n"
                 L"Alt+F, R\tOpen a recent file\n"
                 L"\n"
@@ -963,6 +1048,7 @@ void App::show_shortcuts() {
                 L"\n"
                 L"Alt+Left, Backspace\tBack\n"
                 L"Alt+Right\tForward\n"
+                L"Middle-click, Ctrl+click\tOpen a link in a new window\n"
                 L"Ctrl+Down, Ctrl+Up\tNext, previous heading\n"
                 L"Up, Down, Space, PgUp, PgDn\tScroll\n"
                 L"Home, End\tTop, bottom\n"
@@ -989,6 +1075,12 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         on_find_message(*reinterpret_cast<const FINDREPLACEW*>(lp));
         return 0;
     }
+    if (settings_msg_ != 0 && msg == settings_msg_) {
+        DWORD theme = load_settings().theme;
+        settings_.theme = static_cast<int>(theme);
+        apply_theme();
+        return 0;
+    }
     switch (msg) {
     case WM_CREATE: {
         DragAcceptFiles(hwnd_, TRUE);
@@ -1013,18 +1105,23 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             if (i < settings_.recent.size()) {
                 std::wstring p = settings_.recent[i];
                 if (!open_file(p, OpenMode::User)) {
-                    settings_.recent.erase(settings_.recent.begin() + static_cast<std::ptrdiff_t>(i));
-                    save_settings(settings_);
+                    auto& r = settings_.recent;
+                    r = load_settings().recent;
+                    r.erase(std::remove_if(r.begin(), r.end(), [&](const std::wstring& x) { return same_path(x, p); }),
+                            r.end());
+                    save_recent(r);
                 }
             }
             return 0;
         }
         switch (id) {
         case IDM_OPEN: show_open_dialog(); return 0;
+        case IDM_NEW_WINDOW: launch_window(std::wstring(), std::string()); return 0;
+        case IDM_OPEN_LINK_NEW_WINDOW: activate_link(context_href_, true); return 0;
         case IDM_RELOAD: if (!path_.empty()) open_file(path_, OpenMode::Reload); return 0;
         case IDM_CLEAR_RECENT:
             settings_.recent.clear();
-            save_settings(settings_);
+            save_recent(settings_.recent);
             return 0;
         case IDM_EXIT: DestroyWindow(hwnd_); return 0;
         case IDM_COPY: copy_selection(); return 0;
@@ -1062,6 +1159,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
     case WM_INITMENUPOPUP: {
         HMENU popup = reinterpret_cast<HMENU>(wp);
         if (popup == recent_menu_) {
+            settings_.recent = load_settings().recent;  // other windows may have changed it
             while (GetMenuItemCount(recent_menu_) > 0) DeleteMenu(recent_menu_, 0, MF_BYPOSITION);
             for (std::size_t i = 0; i < settings_.recent.size(); ++i) {
                 std::wstring label = (i < 9 ? L"&" + std::to_wstring(i + 1) : std::wstring(L"1&0")) + L"  " +
@@ -1106,17 +1204,20 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_DROPFILES: {
         HDROP drop = reinterpret_cast<HDROP>(wp);
-        UINT len = DragQueryFileW(drop, 0, nullptr, 0);
-        std::wstring file;
-        if (len > 0 && len < 32768) {
-            file.resize(len + 1);
-            DragQueryFileW(drop, 0, &file[0], len + 1);
+        UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+        std::vector<std::wstring> files;
+        for (UINT i = 0; i < count && i < 64; ++i) {
+            UINT len = DragQueryFileW(drop, i, nullptr, 0);
+            if (len == 0 || len >= 32768) continue;
+            std::wstring file(len + 1, L' ');
+            DragQueryFileW(drop, i, &file[0], len + 1);
             file.resize(len);
+            files.push_back(file);
         }
         DragFinish(drop);
-        if (!file.empty()) {
+        if (!files.empty()) {
             SetForegroundWindow(hwnd_);
-            open_file(file, OpenMode::User);
+            open_files(files);
         }
         return 0;
     }
@@ -1317,10 +1418,18 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
                 InvalidateRect(hwnd_, nullptr, FALSE);
                 D2D1_POINT_2F p = to_doc(lp);
                 std::string href;
-                if (view_.link_at(p.x, p.y, &href)) activate_link(href);
+                if (view_.link_at(p.x, p.y, &href)) activate_link(href, (wp & MK_CONTROL) != 0);
             }
         }
         return 0;
+
+    case WM_MBUTTONUP: {  // middle-click a link: open it in a new window
+        if (over_toc(lp)) return 0;
+        D2D1_POINT_2F p = to_doc(lp);
+        std::string href;
+        if (view_.link_at(p.x, p.y, &href)) activate_link(href, true);
+        return 0;
+    }
 
     case WM_CAPTURECHANGED:
         mouse_down_ = false;
@@ -1365,7 +1474,6 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
     }
 
     case WM_DESTROY:
-        save_settings(settings_);
         PostQuitMessage(0);
         return 0;
     }
@@ -1377,6 +1485,7 @@ HMENU App::build_menu() {
 
     HMENU file = CreatePopupMenu();
     recent_menu_ = CreatePopupMenu();
+    AppendMenuW(file, MF_STRING, IDM_NEW_WINDOW, L"&New Window\tCtrl+N");
     AppendMenuW(file, MF_STRING, IDM_OPEN, L"&Open...\tCtrl+O");
     AppendMenuW(file, MF_POPUP, reinterpret_cast<UINT_PTR>(recent_menu_), L"Open &Recent");
     AppendMenuW(file, MF_STRING, IDM_RELOAD, L"Re&load\tF5");
@@ -1450,6 +1559,7 @@ bool App::init(HINSTANCE instance, int show) {
 
     ACCEL accels[] = {
         {FCONTROL | FVIRTKEY, 'O', IDM_OPEN},
+        {FCONTROL | FVIRTKEY, 'N', IDM_NEW_WINDOW},
         {FVIRTKEY, VK_F5, IDM_RELOAD},
         {FCONTROL | FVIRTKEY, 'R', IDM_RELOAD},
         {FCONTROL | FVIRTKEY, 'C', IDM_COPY},
@@ -1478,6 +1588,7 @@ bool App::init(HINSTANCE instance, int show) {
         {FVIRTKEY, VK_F1, IDM_SHORTCUTS},
     };
     find_msg_ = RegisterWindowMessageW(FINDMSGSTRINGW);
+    settings_msg_ = RegisterWindowMessageW(L"ReadMD.SettingsChanged");
     accel_ = CreateAcceleratorTableW(accels, static_cast<int>(sizeof(accels) / sizeof(accels[0])));
 
     // Initial size scales with the system DPI; WM_DPICHANGED adjusts it
@@ -1532,7 +1643,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             int argc = 0;
             LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
             if (argv) {
-                if (argc > 1) app.open_file(argv[1], OpenMode::User);
+                if (argc > 1 && app.open_file(argv[1], OpenMode::User) && argc > 2 && argv[2][0] == L'#')
+                    app.show_anchor(narrow(argv[2] + 1));
                 LocalFree(argv);
             }
             rc = app.run();
