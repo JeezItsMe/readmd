@@ -57,7 +57,7 @@ Build settings (in `windows/CMakeLists.txt` and `core/CMakeLists.txt`): C++17, `
 - [x] Confirm the compiler can build a Windows 7-compatible `.exe` with the C runtime linked in (static CRT, OS/subsystem version 6.00, imports only system DLLs, no post-Windows 7 kernel32 calls; still to run on the Windows 7 VM)
 - [x] Turn on Hyper-V on the dev PC (already on; the owner is in the "Hyper-V Administrators" group so Claude sessions can manage VMs)
 - [x] Get a Windows 7 SP1 64-bit ISO (no official source left: an unofficial July 2015 Ultimate SP1 x64 build from the owner's own drive, used only inside the offline VM)
-- [x] Windows 7 SP1 VM `Win7` (2026-12-09) with checkpoint "SP1 clean" and a transfer ISO; still to do: the "Platform Update" checkpoint (the 2015 ISO probably includes KB2670838, check with `wmic qfe`)
+- [x] Windows 7 SP1 VM `Win7` (2026-12-09) with checkpoint "SP1 clean" and a transfer ISO; other checkpoints: "Platform Update installed + ReadMD files" (baseline) and "Platform Update removed (KB2670838 uninstalled)"
 - [ ] Windows 8.1 VM (plus Windows 10 for a non-Sandbox check)
 - [x] `windows/` folder with a CMake build that uses `core/`
 
@@ -95,9 +95,9 @@ Code done 2026-12-07 (except print). Builds clean, and every import exists on Wi
 - [ ] Print (later)
 
 ## Milestone 4: Windows 7/8 support
-Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK keyboard), both the x64 and x86 `ReadMD.exe`. **Working:** starts with no errors, headings, inline styles, nested and task lists, quotes and note boxes, code, tables, Unicode (Cyrillic, Greek, CJK, Arabic), PNG/JPEG/GIF images (missing and remote show alt text), auto-reload, word select, select all and copy, in-page and relative `.md` links, Alt+Left back, zoom with the % label, contents sidebar, Find, Ctrl+N, File → Open, middle-click to a new window. **Still to test on Windows 7:** 125% and 150% display scaling, Open Recent, drag and drop, right-click menu, F5 reload, theme (should stay light), mouse side buttons, the Platform Update case, touch.
+Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK keyboard), both the x64 and x86 `ReadMD.exe`. **Working:** starts with no errors, headings, inline styles, nested and task lists, quotes and note boxes, code, tables, Unicode (Cyrillic, Greek, CJK, Arabic), PNG/JPEG/GIF images (missing and remote show alt text), auto-reload, word select, select all and copy, in-page and relative `.md` links, Alt+Left back, zoom with the % label, contents sidebar, Find, Ctrl+N, File → Open, middle-click to a new window. Also passed: Open Recent, drag and drop, right-click menu, F5 reload, themes (Follow System stays light), mouse side buttons and wheel, 125% and 150% display scaling, refusal of non-Markdown links, web links open the default browser, and the same checks again with the Platform Update uninstalled. **Full test-by-test results, who ran them and the failures that were found and fixed are in [testing.md](testing.md).** **Still to test:** touch (needs a touch screen) and Windows 8.1 (no image yet).
 - [x] Test on Windows 7 SP1 (main features, x64 and x86): all pass, see above
-- [ ] Test on Windows 7 SP1 with and without the Platform Update (Platform Update status of the VM not checked yet)
+- [x] Test on Windows 7 SP1 with and without the Platform Update (the 2015 image included it; tested with it, then uninstalled KB2670838 and tested again: both pass)
 - [x] Fix: the window opened taller than a 1024x768 work area, hiding its bottom (and the zoom % label) under the taskbar; the initial size and position are now kept inside the work area (`fit_to_work_area`, re-checked in the Windows 7 VM 2026-12-09)
 - [x] Fix: an empty window (Ctrl+N) showed an empty "CONTENTS" panel; the panel now appears only once a file is open (re-checked in the VM; the "stray blue marker" first reported was the window behind, not a bug)
 - [ ] Decide on a GDI fallback if Direct2D isn't available
