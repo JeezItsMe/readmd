@@ -55,9 +55,9 @@ Build settings (in `windows/CMakeLists.txt` and `core/CMakeLists.txt`): C++17, `
 ## Setup
 - [x] Install Visual Studio 2022 Build Tools (the C++ part) and CMake (2026-12-07: MSVC 14.44, Windows SDK 10.0.26100, bundled CMake 3.31)
 - [x] Confirm the compiler can build a Windows 7-compatible `.exe` with the C runtime linked in (static CRT, OS/subsystem version 6.00, imports only system DLLs, no post-Windows 7 kernel32 calls; still to run on the Windows 7 VM)
-- [ ] Turn on Hyper-V on the dev PC
-- [ ] Get a Windows 7 SP1 64-bit ISO (Visual Studio subscription or a disc you own)
-- [ ] Windows 7 SP1 VM with checkpoints "SP1 clean" and "Platform Update", plus a transfer disk (see Testing on Windows 7 and 8.1 above)
+- [x] Turn on Hyper-V on the dev PC (already on; the owner is in the "Hyper-V Administrators" group so Claude sessions can manage VMs)
+- [x] Get a Windows 7 SP1 64-bit ISO (no official source left: an unofficial July 2015 Ultimate SP1 x64 build from the owner's own drive, used only inside the offline VM)
+- [x] Windows 7 SP1 VM `Win7` (2026-12-09) with checkpoint "SP1 clean" and a transfer ISO; still to do: the "Platform Update" checkpoint (the 2015 ISO probably includes KB2670838, check with `wmic qfe`)
 - [ ] Windows 8.1 VM (plus Windows 10 for a non-Sandbox check)
 - [x] `windows/` folder with a CMake build that uses `core/`
 
@@ -95,7 +95,11 @@ Code done 2026-12-07 (except print). Builds clean, and every import exists on Wi
 - [ ] Print (later)
 
 ## Milestone 4: Windows 7/8 support
-- [ ] Test on Windows 7 SP1 with and without the Platform Update
+Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK keyboard), both the x64 and x86 `ReadMD.exe`. **Working:** starts with no errors, headings, inline styles, nested and task lists, quotes and note boxes, code, tables, Unicode (Cyrillic, Greek, CJK, Arabic), PNG/JPEG/GIF images (missing and remote show alt text), auto-reload, word select, select all and copy, in-page and relative `.md` links, Alt+Left back, zoom with the % label, contents sidebar, Find, Ctrl+N, File → Open, middle-click to a new window. **Still to test on Windows 7:** 125% and 150% display scaling, Open Recent, drag and drop, right-click menu, F5 reload, theme (should stay light), mouse side buttons, the Platform Update case, touch.
+- [x] Test on Windows 7 SP1 (main features, x64 and x86): all pass, see above
+- [ ] Test on Windows 7 SP1 with and without the Platform Update (Platform Update status of the VM not checked yet)
+- [ ] Fix: the window opens taller than a 1024x768 work area, so its bottom (and the zoom % label) is hidden under the taskbar until maximized; cap the initial window size to the work area
+- [ ] Fix: a new empty window (Ctrl+N) shows a "CONTENTS" panel with a stray blue marker when no document is open
 - [ ] Decide on a GDI fallback if Direct2D isn't available
 - [ ] Test on Windows 8.1
 
