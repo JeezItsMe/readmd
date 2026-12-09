@@ -98,8 +98,8 @@ Code done 2026-12-07 (except print). Builds clean, and every import exists on Wi
 Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK keyboard), both the x64 and x86 `ReadMD.exe`. **Working:** starts with no errors, headings, inline styles, nested and task lists, quotes and note boxes, code, tables, Unicode (Cyrillic, Greek, CJK, Arabic), PNG/JPEG/GIF images (missing and remote show alt text), auto-reload, word select, select all and copy, in-page and relative `.md` links, Alt+Left back, zoom with the % label, contents sidebar, Find, Ctrl+N, File → Open, middle-click to a new window. **Still to test on Windows 7:** 125% and 150% display scaling, Open Recent, drag and drop, right-click menu, F5 reload, theme (should stay light), mouse side buttons, the Platform Update case, touch.
 - [x] Test on Windows 7 SP1 (main features, x64 and x86): all pass, see above
 - [ ] Test on Windows 7 SP1 with and without the Platform Update (Platform Update status of the VM not checked yet)
-- [ ] Fix: the window opens taller than a 1024x768 work area, so its bottom (and the zoom % label) is hidden under the taskbar until maximized; cap the initial window size to the work area
-- [ ] Fix: a new empty window (Ctrl+N) shows a "CONTENTS" panel with a stray blue marker when no document is open
+- [x] Fix: the window opened taller than a 1024x768 work area, hiding its bottom (and the zoom % label) under the taskbar; the initial size and position are now kept inside the work area (`fit_to_work_area`, re-checked in the Windows 7 VM 2026-12-09)
+- [x] Fix: an empty window (Ctrl+N) showed an empty "CONTENTS" panel; the panel now appears only once a file is open (re-checked in the VM; the "stray blue marker" first reported was the window behind, not a bug)
 - [ ] Decide on a GDI fallback if Direct2D isn't available
 - [ ] Test on Windows 8.1
 

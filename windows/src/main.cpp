@@ -450,6 +450,7 @@ private:
     void step_zoom(int direction);
     void set_theme(int theme);
     void apply_theme();
+    void fit_to_work_area();
     void toggle_toc();
     bool on_gesture(LPARAM lp);  // false: pass to DefWindowProc
     void show_shortcuts();
@@ -549,7 +550,8 @@ float App::client_height() const {
 }
 
 float App::toc_width() const {
-    return (settings_.toc && client_width() >= kTocMinWindow) ? kTocWidth : 0.0f;
+    // No panel until a file is open: an empty "CONTENTS" list says nothing.
+    return (settings_.toc && view_.has_document() && client_width() >= kTocMinWindow) ? kTocWidth : 0.0f;
 }
 
 D2D1_POINT_2F App::to_doc(LPARAM lp) const {
@@ -799,6 +801,23 @@ void App::step_zoom(int direction) {
         next = 100;
     }
     set_zoom(next, true);
+}
+
+// The default size is made for a large screen. On a small one (1024x768,
+// or a cascaded second window) keep the whole window inside the work area,
+// so the bottom edge and the zoom label are not hidden under the taskbar.
+void App::fit_to_work_area() {
+    MONITORINFO mi = {};
+    mi.cbSize = sizeof(mi);
+    if (!GetMonitorInfoW(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &mi)) return;
+    RECT r;
+    if (!GetWindowRect(hwnd_, &r)) return;
+    const RECT& wa = mi.rcWork;
+    int w = std::min<int>(r.right - r.left, wa.right - wa.left);
+    int h = std::min<int>(r.bottom - r.top, wa.bottom - wa.top);
+    int x = std::max<int>(wa.left, std::min<int>(r.left, wa.right - w));
+    int y = std::max<int>(wa.top, std::min<int>(r.top, wa.bottom - h));
+    SetWindowPos(hwnd_, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 void App::apply_theme() {
@@ -1642,6 +1661,7 @@ bool App::init(HINSTANCE instance, int show) {
     hwnd_ = CreateWindowExW(WS_EX_ACCEPTFILES, kWindowClass, kAppName, WS_OVERLAPPEDWINDOW | WS_VSCROLL,
                             CW_USEDEFAULT, CW_USEDEFAULT, w, h, nullptr, build_menu(), instance, this);
     if (!hwnd_) return false;
+    fit_to_work_area();
     apply_theme();
     ShowWindow(hwnd_, show);
     UpdateWindow(hwnd_);
