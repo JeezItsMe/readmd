@@ -95,8 +95,9 @@ struct Document {
     std::vector<std::string> links;  // link targets and image sources, UTF-8
 };
 
-// Parses UTF-8 Markdown (a leading UTF-8 BOM is skipped) with GitHub
-// extensions. Returns false only if md4c fails (out of memory).
+// Parses Markdown with GitHub extensions. The input is UTF-8 (a leading BOM
+// is skipped), or UTF-16 of either byte order starting with its BOM.
+// Returns false only if md4c fails (out of memory).
 bool parse_markdown(const char* text, std::size_t size, Document& out);
 
 // GitHub-style heading anchor ("My Title!" -> "my-title"), for "#..." links.
