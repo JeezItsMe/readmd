@@ -62,3 +62,40 @@ jobs:
             build/windows-${{ matrix.name }}/Release/ReadMD.exe
             build/windows-${{ matrix.name }}/Release/ReadMD.exe.sha256
           if-no-files-found: error
+
+  # ReadMD-Setup.exe: one installer holding both builds, with its own icon.
+  setup:
+    name: Windows installer
+    needs: build
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ReadMD-windows-x64
+          path: apps/x64
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ReadMD-windows-x86
+          path: apps/x86
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake -S windows/setup -B build/setup -G "Visual Studio 17 2022" -A Win32 "-DREADMD_X64=$PWD/apps/x64/ReadMD.exe" "-DREADMD_X86=$PWD/apps/x86/ReadMD.exe"
+          if ($LASTEXITCODE) { throw "configure failed" }
+          cmake --build build/setup --config Release
+          if ($LASTEXITCODE) { throw "build failed" }
+          $dir = "build/setup/Release"
+          (Get-FileHash "$dir/ReadMD-Setup.exe" -Algorithm SHA256).Hash.ToLower() + "  ReadMD-Setup.exe" | Out-File -Encoding ascii "$dir/ReadMD-Setup.exe.sha256"
+          Get-Content "$dir/ReadMD-Setup.exe.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReadMD-Setup
+          path: |
+            build/setup/Release/ReadMD-Setup.exe
+            build/setup/Release/ReadMD-Setup.exe.sha256
+          if-no-files-found: error
