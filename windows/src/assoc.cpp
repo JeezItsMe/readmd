@@ -18,10 +18,21 @@ constexpr wchar_t kProgId[] = L"ReadMD.Markdown";
 constexpr wchar_t kAppRegName[] = L"ReadMD";
 const wchar_t* const kExtensions[] = {L".md", L".markdown", L".mdown", L".mkd", L".mkdn"};
 
-// Writes a string value under HKCU, creating the key. name null = (Default).
-bool set_value(const std::wstring& key, const wchar_t* name, const std::wstring& value) {
+// The registry hive, and the access flag that keeps a 32-bit installer in the
+// same (64-bit) view as the app for all-users installs.
+struct Hive {
+    HKEY root;
+    REGSAM view;
+};
+
+Hive hive(bool all_users) {
+    return all_users ? Hive{HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY} : Hive{HKEY_CURRENT_USER, 0};
+}
+
+// Writes a string value, creating the key. name null = (Default).
+bool set_value(Hive hv, const std::wstring& key, const wchar_t* name, const std::wstring& value) {
     HKEY h = nullptr;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &h, nullptr) !=
+    if (RegCreateKeyExW(hv.root, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE | hv.view, nullptr, &h, nullptr) !=
         ERROR_SUCCESS)
         return false;
     LONG r = RegSetValueExW(h, name, 0, REG_SZ, reinterpret_cast<const BYTE*>(value.c_str()),
@@ -30,10 +41,20 @@ bool set_value(const std::wstring& key, const wchar_t* name, const std::wstring&
     return r == ERROR_SUCCESS;
 }
 
-void delete_value(const std::wstring& key, const wchar_t* name) {
+void delete_value(Hive hv, const std::wstring& key, const wchar_t* name) {
     HKEY h = nullptr;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, KEY_SET_VALUE, &h) != ERROR_SUCCESS) return;
+    if (RegOpenKeyExW(hv.root, key.c_str(), 0, KEY_SET_VALUE | hv.view, &h) != ERROR_SUCCESS) return;
     RegDeleteValueW(h, name);
+    RegCloseKey(h);
+}
+
+// Deletes a key and everything under it.
+void delete_tree(Hive hv, const std::wstring& parent, const wchar_t* child) {
+    HKEY h = nullptr;
+    if (RegOpenKeyExW(hv.root, parent.c_str(), 0, DELETE | KEY_ENUMERATE_SUB_KEYS | KEY_QUERY_VALUE | KEY_SET_VALUE | hv.view,
+                      &h) != ERROR_SUCCESS)
+        return;
+    RegDeleteTreeW(h, child);
     RegCloseKey(h);
 }
 
@@ -45,8 +66,9 @@ std::wstring exe_path() {
 
 }  // namespace
 
-bool register_file_types() {
-    const std::wstring exe = exe_path();
+bool register_file_types(const std::wstring& exe_file, bool all_users) {
+    const Hive hv = hive(all_users);
+    const std::wstring exe = exe_file.empty() ? exe_path() : exe_file;
     if (exe.empty()) return false;
     const std::wstring quoted = L"\"" + exe + L"\"";
     const std::wstring open = quoted + L" \"%1\"";
@@ -56,33 +78,34 @@ bool register_file_types() {
     const std::wstring app = classes + L"Applications\\ReadMD.exe";
     const std::wstring caps = L"Software\\ReadMD\\Capabilities";
 
-    bool ok = set_value(progid, nullptr, L"Markdown Document") &&
-              set_value(progid + L"\\DefaultIcon", nullptr, file_icon) &&
-              set_value(progid + L"\\shell\\open\\command", nullptr, open) &&
+    bool ok = set_value(hv, progid, nullptr, L"Markdown Document") &&
+              set_value(hv, progid + L"\\DefaultIcon", nullptr, file_icon) &&
+              set_value(hv, progid + L"\\shell\\open\\command", nullptr, open) &&
               // Used when someone picks ReadMD.exe by hand in "Open with".
-              set_value(app, L"FriendlyAppName", L"ReadMD") &&
-              set_value(app + L"\\DefaultIcon", nullptr, file_icon) &&
-              set_value(app + L"\\shell\\open\\command", nullptr, open) &&
-              set_value(caps, L"ApplicationName", L"ReadMD") &&
-              set_value(caps, L"ApplicationDescription", L"A free, lightweight Markdown reader.") &&
-              set_value(caps, L"ApplicationIcon", quoted + L",0");
+              set_value(hv, app, L"FriendlyAppName", L"ReadMD") &&
+              set_value(hv, app + L"\\DefaultIcon", nullptr, file_icon) &&
+              set_value(hv, app + L"\\shell\\open\\command", nullptr, open) &&
+              set_value(hv, caps, L"ApplicationName", L"ReadMD") &&
+              set_value(hv, caps, L"ApplicationDescription", L"A free, lightweight Markdown reader.") &&
+              set_value(hv, caps, L"ApplicationIcon", quoted + L",0");
     for (const wchar_t* ext : kExtensions) {
-        ok = ok && set_value(app + L"\\SupportedTypes", ext, L"") &&
-             set_value(caps + L"\\FileAssociations", ext, kProgId) &&
-             set_value(classes + ext + L"\\OpenWithProgids", kProgId, L"");
+        ok = ok && set_value(hv, app + L"\\SupportedTypes", ext, L"") &&
+             set_value(hv, caps + L"\\FileAssociations", ext, kProgId) &&
+             set_value(hv, classes + ext + L"\\OpenWithProgids", kProgId, L"");
     }
-    ok = ok && set_value(L"Software\\RegisteredApplications", kAppRegName, caps);
+    ok = ok && set_value(hv, L"Software\\RegisteredApplications", kAppRegName, caps);
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);  // refresh icons
     return ok;
 }
 
-void unregister_file_types() {
+void unregister_file_types(bool all_users) {
+    const Hive hv = hive(all_users);
     const std::wstring classes = L"Software\\Classes\\";
-    RegDeleteTreeW(HKEY_CURRENT_USER, (classes + kProgId).c_str());
-    RegDeleteTreeW(HKEY_CURRENT_USER, (classes + L"Applications\\ReadMD.exe").c_str());
-    RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\ReadMD\\Capabilities");
-    for (const wchar_t* ext : kExtensions) delete_value(classes + ext + L"\\OpenWithProgids", kProgId);
-    delete_value(L"Software\\RegisteredApplications", kAppRegName);
+    delete_tree(hv, L"Software\\Classes", kProgId);
+    delete_tree(hv, L"Software\\Classes\\Applications", L"ReadMD.exe");
+    delete_tree(hv, L"Software\\ReadMD", L"Capabilities");
+    for (const wchar_t* ext : kExtensions) delete_value(hv, classes + ext + L"\\OpenWithProgids", kProgId);
+    delete_value(hv, L"Software\\RegisteredApplications", kAppRegName);
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
 }
 

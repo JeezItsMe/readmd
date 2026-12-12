@@ -1,0 +1,31 @@
+// Resources of ReadMD-Setup.exe. Icon 1 is what Explorer shows for the file.
+1 ICON "@SETUP_ICON@"
+
+101 RCDATA "@READMD_X64_PATH@"
+102 RCDATA "@READMD_X86_PATH@"
+
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Rays Studio"
+            VALUE "FileDescription", "ReadMD Setup"
+            VALUE "FileVersion", "0.1.0.0"
+            VALUE "InternalName", "ReadMD-Setup"
+            VALUE "LegalCopyright", "Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception."
+            VALUE "OriginalFilename", "ReadMD-Setup.exe"
+            VALUE "ProductName", "ReadMD"
+            VALUE "ProductVersion", "0.1.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
