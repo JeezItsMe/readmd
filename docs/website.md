@@ -4,7 +4,7 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 
 ## Setup
 - [ ] Choose hosting. Cloudflare Pages is suggested: you already use it, it's free, and it can deploy from this private repo.
-- [ ] Point readmd.org's DNS at Cloudflare (change nameservers at the registrar)
+- [x] Point readmd.org's DNS at Cloudflare (change nameservers at the registrar) (checked 2026-12-12; no site or email records yet)
 - [ ] Connect the Pages project: production branch `main`, output folder `website/`, no build step
 - [ ] HTTPS on, redirect `www.readmd.org` → `readmd.org`
 - [ ] Email routing: `hello@readmd.org` → your inbox
@@ -29,18 +29,18 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 The favicon and iPhone icon are made from `branding/icon.svg`; the header logo and preview image use `branding/logo.svg` (see Branding in [PROJECT.md](PROJECT.md)).
 
 ## Phase 2: Launch site
-- [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever)
-- [ ] Download page: one button per platform, file sizes and checksums
-- [ ] **Privacy policy (required by every app store):** ReadMD collects nothing
-- [ ] Support / contact page
-- [ ] Changelog / release notes
-- [ ] Simple user guide: opening files, shortcuts, themes
-- [ ] License page (GPL-3.0 + App Store exception) and link to source code
+- [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever). Built 2026-12-12; only the screenshots are missing
+- [ ] Download page: one button per platform, file sizes and checksums. Built with every platform marked "Coming soon"; buttons, sizes and checksums come with the first release
+- [x] **Privacy policy (required by every app store):** ReadMD collects nothing
+- [x] Support / contact page (needs `hello@readmd.org` email routing before going live)
+- [x] Changelog / release notes
+- [x] Simple user guide: opening files, shortcuts, themes (Windows app; shortcuts copied from its F1 list)
+- [ ] License page (GPL-3.0 + App Store exception) and link to source code. Page built; add the source link when the repo goes public
 - [ ] Store badges (Microsoft Store, Google Play, F-Droid)
 
 ## Quality
-- [ ] Works well on phones
-- [ ] Light theme only (decided 2026-12-07: no dark mode)
-- [ ] Fast: tiny pages, compressed images
-- [ ] Basic SEO: titles, descriptions, `sitemap.xml`, `robots.txt`
-- [ ] Accessibility: alt text, contrast, keyboard navigation
+- [x] Works well on phones
+- [x] Light theme only (decided 2026-12-07: no dark mode)
+- [x] Fast: tiny pages, compressed images
+- [x] Basic SEO: titles, descriptions, `sitemap.xml`, `robots.txt`
+- [x] Accessibility: alt text, contrast, keyboard navigation, skip link

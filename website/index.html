@@ -4,36 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ReadMD: a tiny, fast Markdown reader (coming soon)</title>
-  <meta name="description" content="ReadMD is a free, open-source Markdown reader that opens instantly and stays out of your way. Coming soon to Windows, Android, Mac, iOS and Linux.">
+  <meta name="description" content="ReadMD is a free, open-source Markdown reader. Coming soon to Windows, Android, iPhone, Mac and Linux.">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f7f6f2">
-  <link rel="canonical" href="https://readmd.org/">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css">
-
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ReadMD">
   <meta property="og:url" content="https://readmd.org/">
-  <meta property="og:title" content="ReadMD: a tiny, fast Markdown reader">
-  <meta property="og:description" content="Free and open source. Coming soon to Windows, Android, Mac, iOS and Linux.">
+  <meta property="og:title" content="ReadMD: a tiny, fast Markdown reader (coming soon)">
+  <meta property="og:description" content="ReadMD is a free, open-source Markdown reader. Coming soon to Windows, Android, iPhone, Mac and Linux.">
   <meta property="og:image" content="https://readmd.org/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="ReadMD: a tiny, fast Markdown reader. Coming soon.">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://readmd.org/">
 </head>
 <body>
-  <main class="wrap">
-    <header class="brand">
-      <img class="logo" src="/logo.svg" alt="ReadMD" width="113" height="72">
-    </header>
-
-    <p class="status"><span class="dot" aria-hidden="true"></span>Coming soon</p>
-
-    <h1>A tiny, fast Markdown reader.</h1>
-    <p class="lede">Open a <code>.md</code> file and just read it. ReadMD is a small native app with no web engine inside, so it starts instantly and works offline.</p>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="home" href="/" aria-current="page"><img src="/logo.svg" alt="ReadMD home" width="79" height="50"></a>
+    <nav aria-label="Main"><a href="/download">Download</a><a href="/guide">Guide</a><a href="/support">Support</a></nav>
+  </header>
+  <main id="main">
+<section class="hero">
+      <p class="status"><span class="dot" aria-hidden="true"></span>Coming soon</p>
+      <h1>A tiny, fast Markdown reader.</h1>
+      <p class="lede">Open a <code>.md</code> file and just read it. ReadMD is a small native app with no web engine inside, built to start instantly and work offline.</p>
+      <p><a class="button" href="#platforms">See where it's coming</a></p>
+    </section>
 
     <figure class="demo" aria-hidden="true">
       <div class="pane source">
@@ -51,24 +53,64 @@
       </div>
     </figure>
 
-    <section class="platforms" aria-labelledby="platforms-title">
-      <h2 id="platforms-title">Coming to</h2>
-      <ul>
-        <li>Windows</li>
-        <li>Android</li>
-        <li>Mac</li>
-        <li>iOS</li>
-        <li>Linux</li>
+    <section aria-labelledby="why">
+      <h2 id="why">Why ReadMD</h2>
+      <ul class="features">
+        <li><h3>Small and native</h3><p>Each platform gets its own app, drawn with that system's own tools. No browser engine and nothing extra to install.</p></li>
+        <li><h3>Made for reading</h3><p>Headings, lists, task lists, tables, code blocks, quotes, note boxes, images and links, laid out cleanly.</p></li>
+        <li><h3>Easy to get around</h3><p>A table of contents, find in document, recent files, and zoom that is remembered.</p></li>
+        <li><h3>Light or dark</h3><p>The apps follow your system theme, or you pick one.</p></li>
+        <li><h3>Private by design</h3><p>No account, no ads, no tracking. Your files never leave your device.</p></li>
+        <li><h3>Free and open source</h3><p>Licensed under GPL-3.0. Free to use, study, change and share.</p></li>
       </ul>
     </section>
 
-    <p class="foss"><span class="badge">Free and open source</span> No ads, no tracking, no account. Licensed under <span class="nowrap">GPL-3.0</span>.</p>
+    <section aria-labelledby="platforms">
+      <h2 id="platforms">Get ReadMD</h2>
+      <p class="sub">Nothing is released yet. Here is what's coming.</p>
+      <ul class="cards">
+      <li class="card" id="windows">
+        <p class="kind">Direct download</p>
+        <h3>Windows</h3>
+        <p>Installer or portable zip. Windows 7 SP1, 8, 8.1, 10 and 11.</p>
+        <span class="soon">Coming soon</span>
+      </li>
+      <li class="card" id="store">
+        <p class="kind">Windows</p>
+        <h3>Microsoft Store</h3>
+        <p>Install and update through the Store.</p>
+        <span class="soon">Coming soon</span>
+      </li>
+      <li class="card" id="android">
+        <p class="kind">Google Play</p>
+        <h3>Android</h3>
+        <p>Phones and tablets, Android 8.0 and later.</p>
+        <span class="soon">Coming soon</span>
+      </li>
+      <li class="card" id="ios">
+        <p class="kind">App Store</p>
+        <h3>iPhone and iPad</h3>
+        <p>The same reader, built for iOS.</p>
+        <span class="soon">Coming soon</span>
+      </li>
+      <li class="card" id="macos">
+        <p class="kind">macOS</p>
+        <h3>Mac</h3>
+        <p>A native Mac app.</p>
+        <span class="soon">Coming soon</span>
+      </li>
+      <li class="card" id="linux">
+        <p class="kind">Desktop</p>
+        <h3>Linux</h3>
+        <p>A native GTK app.</p>
+        <span class="soon">Coming soon</span>
+      </li>
+    </ul>
+    </section>
   </main>
-
   <footer class="foot">
-    <span>© 2026 ReadMD</span>
-    <span aria-hidden="true">·</span>
-    <span>readmd.org</span>
+    <nav aria-label="Footer"><a href="/download">Download</a><a href="/guide">User guide</a><a href="/changelog">Release notes</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/license">License</a></nav>
+    <p>© 2026 Rays Studio · readmd.org</p>
   </footer>
 </body>
 </html>
