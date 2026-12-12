@@ -1,0 +1,32 @@
+// Icons and version information for ReadMD.exe.
+// Icon 1 is the app (Explorer shows the lowest ID for the exe itself);
+// icon 2 is for Markdown files (registered as "ReadMD.exe,-2" in assoc.cpp).
+1 ICON "../res/readmd.ico"
+2 ICON "../res/mdfile.ico"
+
+// Windows shows FileDescription as the app's name in "Open with".
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Rays Studio"
+            VALUE "FileDescription", "ReadMD"
+            VALUE "FileVersion", "0.1.0.0"
+            VALUE "InternalName", "ReadMD"
+            VALUE "LegalCopyright", "Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception."
+            VALUE "OriginalFilename", "ReadMD.exe"
+            VALUE "ProductName", "ReadMD"
+            VALUE "ProductVersion", "0.1.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

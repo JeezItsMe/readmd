@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 
+#include "assoc.h"
 #include "readmd/document.h"
 #include "view.h"
 
@@ -35,6 +36,7 @@ enum CommandId : UINT {
     IDM_OPEN_LINK_NEW_WINDOW,
     IDM_RELOAD,
     IDM_CLEAR_RECENT,
+    IDM_SET_DEFAULT,
     IDM_EXIT,
     IDM_COPY,
     IDM_SELECT_ALL,
@@ -454,6 +456,7 @@ private:
     void toggle_toc();
     bool on_gesture(LPARAM lp);  // false: pass to DefWindowProc
     void show_shortcuts();
+    void make_default_app();
     void paint_zoom_badge(float right, float bottom);
     void show_zoom_badge();
 
@@ -1083,6 +1086,32 @@ bool App::on_gesture(LPARAM lp) {
     return true;
 }
 
+// File > Make ReadMD the default. Registers ReadMD as a choice for .md
+// files, then lets the user pick it: Windows 8+ allows nothing else.
+void App::make_default_app() {
+    if (!register_file_types()) {
+        MessageBoxW(hwnd_, L"Could not register ReadMD for Markdown files.", kAppName, MB_OK | MB_ICONERROR);
+        return;
+    }
+    if (is_default_markdown_app()) {
+        MessageBoxW(hwnd_, L"ReadMD already opens .md files.", kAppName, MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    if (default_apps_in_settings()) {
+        if (MessageBoxW(hwnd_,
+                        L"Windows asks you to make this choice yourself.\n\n"
+                        L"In the Settings window that opens, pick .md (search for it if needed) and choose ReadMD. "
+                        L"Or right-click any .md file, then Open with > Choose another app > ReadMD > Always.",
+                        kAppName, MB_OKCANCEL | MB_ICONINFORMATION) != IDOK)
+            return;
+    }
+    if (!show_default_apps(hwnd_))
+        MessageBoxW(hwnd_,
+                    L"Could not open the Windows settings.\n\nRight-click any .md file, then Open with > Choose "
+                    L"default program > ReadMD.",
+                    kAppName, MB_OK | MB_ICONINFORMATION);
+}
+
 void App::show_shortcuts() {
     MessageBoxW(hwnd_,
                 L"Ctrl+O\tOpen files (each extra file gets its own window)\n"
@@ -1201,6 +1230,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         case IDM_TOP: scroll_to(0); return 0;
         case IDM_BOTTOM: scroll_to(view_.content_height()); return 0;
         case IDM_SHORTCUTS: show_shortcuts(); return 0;
+        case IDM_SET_DEFAULT: make_default_app(); return 0;
         case IDM_ABOUT:
             MessageBoxW(hwnd_, L"ReadMD\nA free, lightweight Markdown reader.\nhttps://readmd.org",
                         L"About ReadMD", MB_OK | MB_ICONINFORMATION);
@@ -1549,6 +1579,8 @@ HMENU App::build_menu() {
     AppendMenuW(file, MF_POPUP, reinterpret_cast<UINT_PTR>(recent_menu_), L"Open &Recent");
     AppendMenuW(file, MF_STRING, IDM_RELOAD, L"Re&load\tF5");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(file, MF_STRING, IDM_SET_DEFAULT, L"Make ReadMD the &default for .md files...");
+    AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, IDM_EXIT, L"E&xit\tAlt+F4");
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(file), L"&File");
 
@@ -1614,7 +1646,10 @@ bool App::init(HINSTANCE instance, int show) {
     wc.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
     wc.lpfnWndProc = wnd_proc;
     wc.hInstance = instance;
-    wc.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1));  // resource 1 in readmd.rc
+    wc.hIconSm = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(1), IMAGE_ICON,
+                                               GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON),
+                                               LR_DEFAULTCOLOR));
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.lpszClassName = kWindowClass;
     if (!RegisterClassExW(&wc)) return false;

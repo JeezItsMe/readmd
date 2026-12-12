@@ -22,9 +22,12 @@ add_executable(ReadMD WIN32
     src/main.cpp
     src/view.cpp
     src/view.h
+    src/assoc.cpp
+    src/assoc.h
+    src/readmd.rc
     src/app.manifest
 )
-target_link_libraries(ReadMD PRIVATE readmd_core d2d1 dwrite windowscodecs comdlg32 shell32 user32 gdi32 ole32 advapi32)
+target_link_libraries(ReadMD PRIVATE readmd_core d2d1 dwrite windowscodecs comdlg32 shell32 user32 gdi32 ole32 advapi32 uuid)
 target_compile_features(ReadMD PRIVATE cxx_std_17)
 set_target_properties(ReadMD PROPERTIES CXX_EXTENSIONS OFF)
 

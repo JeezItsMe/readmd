@@ -114,7 +114,8 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [ ] Custom-designed `ReadMD-Setup.exe` with a one-click install
 - [ ] Choose per-user or all-users install
 - [ ] Start Menu shortcut, optional desktop shortcut
-- [ ] Register `.md` / `.markdown` to open with ReadMD
+- [ ] Register `.md` / `.markdown` to open with ReadMD. The app side is written (`windows/src/assoc.cpp`, File > "Make ReadMD the default for .md files..."): it registers for the current user only, no admin rights, and Windows 8+ then makes the user pick ReadMD in its own dialog. Not yet tried on any machine. The installer should call the same registration (and `unregister_file_types()` on uninstall). If the portable exe is moved afterwards, the menu item has to be used again.
+- [x] Icons (2026-12-12), drawn by `windows/res/make-icons.ps1`: `readmd.ico` (app), `mdfile.ico` (`.md` files opened by ReadMD), `setup.ico` (installer: Windows 95 style pixel computer and CD, our own drawing; to be used when `ReadMD-Setup.exe` exists)
 - [ ] Uninstaller + Add/Remove Programs entry
 - [ ] Upgrades over an older version cleanly
 - [ ] Silent install flags (`/S`) for IT admins
