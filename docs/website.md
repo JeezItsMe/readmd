@@ -29,7 +29,7 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 The favicon and iPhone icon are made from `branding/icon.svg`; the header logo and preview image use `branding/logo.svg` (see Branding in [PROJECT.md](PROJECT.md)).
 
 ## Phase 2: Launch site
-- [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever). Built 2026-12-12; only the screenshots are missing
+- [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever). Built 2026-12-12; screenshots are on the user guide, not yet on the home page
 - [ ] Download page: one button per platform, file sizes and checksums. Built with every platform marked "Coming soon"; buttons, sizes and checksums come with the first release
 - [x] **Privacy policy (required by every app store):** ReadMD collects nothing
 - [x] Support / contact page (needs `hello@readmd.org` email routing before going live)
