@@ -10,11 +10,11 @@ Used by every app. Windows and Linux link it directly. Swift and Kotlin call it 
 - RAII for every resource (files, handles, COM objects, memory). No bare `new`/`delete`.
 - Standard library containers (`std::vector`, `std::string`). Text is UTF-8 inside the core.
 - These flags are `PUBLIC` on the `readmd_core` CMake target, so every app that links the core gets them.
-- Third-party code lives in `core/third_party/`, unmodified, with a `VERSION` note per library.
+- Third-party code lives in `core/third_party/`, unmodified, with a `VERSION.txt` note per library.
 
 ## Setup
 - [x] `core/` folder with a CMake build
-- [x] Copy md4c into `core/third_party/md4c` (pin the version and record it in a `VERSION` note): v0.6.0
+- [x] Copy md4c into `core/third_party/md4c` (pin the version and record it in a `VERSION.txt` note): v0.6.0
 - [x] C++ rules written down: C++17, no exceptions, no RTTI, RAII, standard library containers (see "C++ rules" above)
 
 ## Parsing

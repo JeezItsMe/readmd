@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">ReadMD</string>
+  <string name="open_file">Open a file</string>
+  <string name="cannot_open">Could not open this file</string>
+</resources>

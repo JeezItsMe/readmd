@@ -1,40 +1,92 @@
 # Android app checklist
 
-Kotlin + native Android drawing (no WebView). Calls the shared C++ core through JNI.
+Kotlin + Android's own views (no WebView, no Jetpack Compose). Calls the shared C++ core through JNI.
 
-## Accounts
-- [ ] **Find your Google Play Console account** (you think you opened one): which email, and is identity verification done?
-- [ ] Note: new **personal** Play accounts must run a closed test with **at least 12 testers for 14 days** before publishing to everyone. Line up testers early.
-- [ ] F-Droid: free, open-source app store, a natural fit for GPL. Plan for its build rules (no Google libraries).
+**Goal:** the snappiest reader: tap a file, read it, close it.
+
+## Speed rules
+- No third-party or support libraries; unused code stripped from release builds
+- One screen, straight to the document: no splash screen of our own, accounts, ads or analytics
+- Draw the first screenful first, lay out the rest in the background
+- Nothing left running after closing
+
+## Decisions
+- [x] Oldest Android supported: 8.0
+- [ ] App ID, permanent once published (proposed: `org.readmd.app`)
+- [x] Line layout in Kotlin, using Android's text engine; the core does parsing, contents and find
 
 ## Setup
-- [ ] Install Android Studio + NDK + CMake
-- [ ] Choose the minimum Android version (e.g. Android 8.0, as PilcrowMD uses)
-- [ ] `android/` folder: Kotlin app + JNI bridge to `core/`
+- [x] Android Studio, SDK and emulator installed
+- [x] Install the NDK and CMake
+- [x] Install the SDK platform Google Play requires (Android 16, API 36)
+- [x] `android/` folder: Gradle project, Kotlin app, `.gitignore` entries
+- [x] JNI bridge to `core/`
+- [ ] A real phone for testing (USB debugging on)
 
 ## Milestone 1: first pixels
-- [ ] Open a `.md` file from the Files app (Storage Access Framework)
-- [ ] "Open with ReadMD" from other apps (file and share intents)
-- [ ] Parse with the core, draw headings and paragraphs natively
+- [x] Open a `.md` file from inside the app (system file picker)
+- [x] "Open with ReadMD" and "Share to ReadMD" from other apps
+- [x] Parse with the core, draw headings and paragraphs (other elements show as plain text)
 - [ ] Smooth scrolling
+- [ ] Measure the time from tap to text on screen
 
-## Milestone 2: full rendering and reader features
-- [ ] Every Markdown element the core supports (same list as Windows)
+## Milestone 2: full rendering
+- [ ] Bold, italic, strikethrough, inline code
+- [ ] Lists and task lists
+- [ ] Block quotes and note boxes
+- [ ] Code blocks (sideways scrolling)
+- [ ] Tables (sideways scrolling for wide ones)
+- [ ] Images (local files may need folder access; decide what to do with web images)
+- [ ] Links: web links open in the browser, `#heading` links jump, links to other `.md` files
+- [ ] Footnotes and horizontal rules
+
+## Milestone 3: reader features
 - [ ] Text selection and copy
 - [ ] Light, dark and follow-system themes
-- [ ] Font size / pinch zoom
-- [ ] Table of contents, find in document
+- [ ] Text size and pinch zoom
+- [ ] Table of contents
+- [ ] Find in document
 - [ ] Recent files
-- [ ] Tablets and landscape
+- [ ] Keep the reading position on rotation and app switching
+- [ ] Back gesture, and content that fits around the system bars and camera cutout
+- [ ] Tablets, foldables and landscape
 
 ## Quality
-- [ ] No internet permission (privacy promise)
-- [ ] Works on low-end phones
-- [ ] TalkBack (screen reader) support
+- [x] No internet permission (privacy promise)
+- [ ] Fast and light on low-end phones
+- [ ] Huge files stay responsive
+- [ ] UTF-8, UTF-16 and broken text files don't crash it
+- [ ] TalkBack (screen reader) support and large system fonts
+- [x] Native code works on phones with 16 KB memory pages
+- [ ] Test on the oldest and newest supported Android
+- [ ] Automatic builds on GitHub
+
+## Accounts
+- [x] Google Play Console account created as "Rays Studio" (2026-12-08)
+- [ ] Finish Google Play identity verification
+- [ ] Check Google's developer verification rules for APKs installed outside Play
+- [ ] Line up at least 12 testers (new personal Play accounts need them for 14 days)
 
 ## Release
+- [ ] App icon in Android's formats (from `branding/icon.svg`)
 - [ ] App signing key, stored safely and backed up
-- [ ] Play listing: icon, screenshots, description, privacy policy URL, Data safety form ("no data collected")
-- [ ] Closed test with 12+ testers for 14 days → production
-- [ ] F-Droid submission
+- [ ] Privacy policy page on readmd.org
+- [ ] Play listing: description, screenshots, feature graphic, Data safety form ("no data collected"), content rating
+- [ ] Closed test with 12+ testers for 14 days, then production
 - [ ] APK on GitHub Releases
+- [ ] F-Droid submission (no Google libraries)
+- [ ] Update the README Status table and website
+
+## Build
+
+Needs Android Studio's SDK with platform 36, NDK 29.0.14206865 and CMake 3.31.6, plus Java 17. From `android/`:
+
+```powershell
+.\gradlew assembleDebug
+```
+
+The app is `android/app/build/outputs/apk/debug/app-debug.apk`. `assembleRelease` makes the small, unsigned release build.
+
+## Tested so far (2026-12-12)
+
+Android 16 emulator only, not a real phone and not Android 8.0: open from the file picker, open and share by intent, a 2 MB file, scrolling, dark theme, rotation (keeps the place), Bangla, Arabic and emoji.

@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(readmd_core LANGUAGES C CXX)
 
-# md4c, our pinned copy (see third_party/md4c/VERSION).
+# md4c, our pinned copy (see third_party/md4c/VERSION.txt).
 add_library(md4c STATIC third_party/md4c/md4c.c)
 target_include_directories(md4c PUBLIC third_party/md4c)
 target_compile_definitions(md4c PRIVATE MD4C_USE_UTF8)
