@@ -13,7 +13,7 @@ Last updated: 2026-12-12
 | Shared core (C++17 + md4c) | Parsing done: blocks, inline styles, tables, task lists, footnotes, note boxes. Layout still lives in the Windows app. | [docs/core.md](docs/core.md) |
 | Windows (Win32 + Direct2D/DirectWrite, Windows 7–11) | Milestones 1–2 done: full Markdown rendering, links, images, tables, selection, copy, right-click menu, Find. Milestone 3 done and tested in Windows Sandbox (touch and multi-monitor DPI still untested): themes, zoom, table of contents, recent files, drag and drop, auto-reload, per-monitor DPI, shortcuts with Back/Forward, touch, multiple windows (no tabs). Hand-tested on Windows 7 SP1 (x64 and x86, in a VM, 2026-12-09, with and without the Platform Update, at 100%, 125% and 150% scaling): everything passes after two small fixes; touch and Windows 8.1 still untested. Test report: [docs/testing.md](docs/testing.md). Builds automatically on GitHub (x64 and x86), ready for SignPath later. | [docs/windows.md](docs/windows.md) |
 | Website | Coming-soon page built, not yet hosted. | [docs/website.md](docs/website.md) |
-| Android | First version runs: opens files (picker, "Open with", Share), draws headings and paragraphs natively, follows the system light/dark theme. Other elements show as plain text for now. Tested on an emulator only. | [docs/android.md](docs/android.md) |
+| Android | Reader works: home with recent files, styled text, top bar, contents, find, selection, settings, light and dark. Colours and sizes come from the core. Tables, images and sideways scrolling for wide tables and code. Tested on an emulator only. | [docs/android.md](docs/android.md) |
 | macOS, iOS, Linux | Not started. | — |
 
 Decisions and project-wide to-dos: [docs/PROJECT.md](docs/PROJECT.md).
@@ -42,4 +42,4 @@ The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistrib
 
 ## License
 
-GPL-3.0 ([LICENSE](LICENSE)) with an App Store exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). md4c is MIT. The ReadMD name and domain aren't covered by the license.
+GPL-3.0 ([LICENSE](LICENSE)) with an App Store exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). md4c is MIT. The Red Hat fonts are under the SIL Open Font License (core/fonts/OFL.txt). The ReadMD name and domain aren't covered by the license.

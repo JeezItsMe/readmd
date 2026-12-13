@@ -13,7 +13,7 @@ Kotlin + Android's own views (no WebView, no Jetpack Compose). Calls the shared 
 ## Decisions
 - [x] Oldest Android supported: 8.0
 - [ ] App ID, permanent once published (proposed: `org.readmd.app`)
-- [x] Line layout in Kotlin, using Android's text engine; the core does parsing, contents and find
+- [x] Line layout in Kotlin, using Android's text engine; the core does parsing and the design values (find and contents are in Kotlin, which compares all languages correctly)
 
 ## Setup
 - [x] Android Studio, SDK and emulator installed
@@ -26,28 +26,33 @@ Kotlin + Android's own views (no WebView, no Jetpack Compose). Calls the shared 
 ## Milestone 1: first pixels
 - [x] Open a `.md` file from inside the app (system file picker)
 - [x] "Open with ReadMD" and "Share to ReadMD" from other apps
-- [x] Parse with the core, draw headings and paragraphs (other elements show as plain text)
+- [x] Parse with the core, draw headings and paragraphs
 - [ ] Smooth scrolling
 - [ ] Measure the time from tap to text on screen
 
 ## Milestone 2: full rendering
-- [ ] Bold, italic, strikethrough, inline code
+- [x] Bold, italic, strikethrough, inline code
 - [ ] Lists and task lists
 - [ ] Block quotes and note boxes
-- [ ] Code blocks (sideways scrolling)
-- [ ] Tables (sideways scrolling for wide ones)
-- [ ] Images (local files may need folder access; decide what to do with web images)
+- [x] Code blocks (sideways scrolling)
+- [x] Tables (sideways scrolling for wide ones)
+- [x] Images: `data:` pictures, and files next to the document after the reader picks the folder. Web pictures are not fetched (no internet permission); a tap opens them in the browser
+- [ ] Images: SVG (Android has no built-in reader); animated GIFs show the first frame
 - [ ] Links: web links open in the browser, `#heading` links jump, links to other `.md` files
 - [ ] Footnotes and horizontal rules
 
 ## Milestone 3: reader features
-- [ ] Text selection and copy
-- [ ] Light, dark and follow-system themes
-- [ ] Text size and pinch zoom
-- [ ] Table of contents
-- [ ] Find in document
-- [ ] Recent files
-- [ ] Keep the reading position on rotation and app switching
+- [ ] Decide: should menus, buttons and settings use the phone's own font, keeping Red Hat for the document text only (as on Windows)?
+- [x] Reader bar while a page is open: find, contents, text size, settings
+- [x] Settings screen (theme, text size, font, keep screen on, clear recent files, about)
+- [x] Home page with recent files
+- [x] Text selection, copy, select all and share
+- [x] Light, dark and follow-system themes
+- [ ] Text size and pinch zoom (pinch built, needs testing on a real device)
+- [x] Table of contents
+- [x] Find in document: highlight matches, next and previous
+- [x] Recent files
+- [x] Keep the reading position on rotation and app switching
 - [ ] Back gesture, and content that fits around the system bars and camera cutout
 - [ ] Tablets, foldables and landscape
 
@@ -89,4 +94,4 @@ The app is `android/app/build/outputs/apk/debug/app-debug.apk`. `assembleRelease
 
 ## Tested so far (2026-12-12)
 
-Android 16 emulator only, not a real phone and not Android 8.0: open from the file picker, open and share by intent, a 2 MB file, scrolling, dark theme, rotation (keeps the place), Bangla, Arabic and emoji.
+Android 16 emulator only, not a real phone and not Android 8.0: home page and recent files, open from the file picker, open and share by intent, a 2 MB file (first build), bold and other inline styles, selection with handles, find, contents, settings (theme, text size, font), saved reading place, rotation (first build), Bangla, Arabic and emoji. Added 13/12/2026: tables (alignment, wide, 8,000 rows), code scrolling, find and selection inside a table, pictures (`data:`, web placeholder, next to the file after choosing the folder), dark mode, a 2 MB file. Not tested: pictures in a file opened from another app, pictures from cloud storage, pinch zoom, copy and share of a selection, links opening a browser, keep screen on.

@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Same palette as the Windows app. -->
+<!-- Copies of core theme values, needed before any code runs. -->
 <resources>
-  <color name="text">#1F2328</color>
   <color name="background">#FFFFFF</color>
-  <color name="code_background">#F3F4F6</color>
-  <color name="rule">#D1D9E0</color>
+  <color name="background_dark">#0D1117</color>
   <color name="brand">#3451D1</color>
+  <color name="brand_dark">#6F86F0</color>
 </resources>

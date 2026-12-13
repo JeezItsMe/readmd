@@ -30,6 +30,8 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 
 **Code signing.** Every file we ship is signed through SignPath Foundation. No unsigned releases: Windows 11 Smart App Control blocks them outright, as we saw with Tinta's unsigned exe. Until SignPath approves the project, the Store build (signed by Microsoft) is the safe way to distribute.
 
+**One design system.** Colours, text sizes and spacing live in the core (`core/include/readmd/theme.h`) so every app looks the same. The document text uses the same fonts everywhere, from `core/fonts/`: Red Hat Text, and Red Hat Mono for code. On Windows, menus, dialogs and other window parts keep the native Windows font.
+
 **License.** GPL-3.0 (`LICENSE`) plus an App Store exception (`LICENSE-EXCEPTION.md`, an additional permission under GPL v3 section 7). Nobody can make a closed-source copy, and the app can still ship on the Apple, Microsoft and Google stores. Contributions come in under the same terms. md4c's MIT license is compatible. The ReadMD name and domain aren't covered by the license.
 
 **Repo.** One repo for every platform (`core/`, `windows/`, `linux/`, `apple/`, `android/`, `website/`): `JeezItsMe/readmd`, **private until ReadMD is ready**. Then it becomes public, possibly with the early history squashed first.

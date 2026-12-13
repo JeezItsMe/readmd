@@ -15,6 +15,7 @@ endif()
 add_library(readmd_core STATIC
     src/document.cpp
     include/readmd/document.h
+    include/readmd/theme.h
 )
 target_include_directories(readmd_core PUBLIC include)
 target_link_libraries(readmd_core PRIVATE md4c)

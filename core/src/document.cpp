@@ -128,7 +128,10 @@ struct Builder {
         if (b.kind == BlockKind::Code) {
             if (keep && t[keep - 1] == '\n') --keep;
         } else {
-            while (keep && (t[keep - 1] == ' ' || t[keep - 1] == '\n')) --keep;
+            // Not past a picture with no description: it sits between characters.
+            const Span* last = b.content.spans.empty() ? nullptr : &b.content.spans.back();
+            const std::size_t least = last && (last->flags & kImage) && last->start == last->end ? last->end : 0;
+            while (keep > least && (t[keep - 1] == ' ' || t[keep - 1] == '\n')) --keep;
         }
         t.resize(keep);
         std::vector<Span>& spans = b.content.spans;
