@@ -117,18 +117,21 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [ ] Memory and handle leak check
 
 ## Milestone 6: installer (our own, C++)
-- [ ] Custom-designed `ReadMD-Setup.exe` with a one-click install
-- [ ] Choose per-user or all-users install
-- [ ] Start Menu shortcut, optional desktop shortcut
-- [ ] Register `.md` / `.markdown` to open with ReadMD
-- [ ] Uninstaller + Add/Remove Programs entry
-- [ ] Upgrades over an older version cleanly
-- [ ] Silent install flags (`/S`) for IT admins
+- [x] `ReadMD-Setup.exe` with a one-click install (2026-12-12, `windows/setup`): one 32-bit file holding the x64 and x86 apps, its own icon, silent `/S`. Build it with `windows\build-setup.ps1` (result: `build\setup\Release\ReadMD-Setup.exe`); GitHub Actions builds it too
+- [ ] A more designed look for the setup window
+- [x] Choose per-user or all-users install
+- [x] Start Menu shortcut, optional desktop shortcut
+- [x] Register `.md` / `.markdown` to open with ReadMD (the installer and File > "Make ReadMD the default for .md files..." share `windows/src/assoc.cpp`). On Windows 11 24H2 `.md` files took the ReadMD icon straight after install. If a user already chose another app, Windows 8+ makes them switch it themselves.
+- [x] Icons (2026-12-12), drawn by `windows/res/make-icons.ps1`: `readmd.ico` (app), `mdfile.ico` (`.md` files opened by ReadMD), `setup.ico` (installer: Windows 95 style pixel computer and CD, our own drawing; used by `ReadMD-Setup.exe`)
+- [x] Uninstaller + Add/Remove Programs entry
+- [x] Upgrades over an installed copy (refused while ReadMD is open); not yet tried from an older version number
+- [x] Silent install flags for IT admins: `/S`, `/allusers`, `/desktop`, `/noassoc`; `Uninstall.exe /uninstall /S`
 - [ ] Portable build: `ReadMD-Portable.zip`
 
 ## Milestone 7: release
 - [x] Automatic Windows builds on GitHub Actions (x64 + x86, dependency and Windows 7 checks, artifacts with SHA-256), needed before applying to SignPath Foundation (2026-12-08)
 - [ ] Before applying to SignPath Foundation: make the repo public, turn on two-factor sign-in on GitHub (and later SignPath) for everyone who approves signing, publish a code signing policy with the required attribution (e.g. on readmd.org)
+- [ ] Test the installer on Windows 7 and 10, and the administrator prompt for an everyone install from a normal account
 - [ ] **Every shipped `.exe` is signed** (SignPath; no unsigned releases): add the SignPath signing step to the GitHub workflow
 - [ ] GitHub Releases with checksums
 - [ ] Microsoft Store: MSIX package, listing, screenshots, privacy policy URL (readmd.org)
