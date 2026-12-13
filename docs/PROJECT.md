@@ -66,6 +66,13 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 - [ ] Colors and typography for the website and store listings
 - [ ] One-line and one-paragraph descriptions, reused everywhere
 
+### Crash reports and feedback (every app)
+Windows first: [Milestone 8](windows.md#milestone-8-crash-reports-and-feedback). The other apps follow the same rules.
+- [ ] Every app collects its own crash reports and sends them only with the user's consent, never with document content
+- [ ] Every app has menu entries for Send Feedback (comments and suggestions) and Report a Problem
+- [ ] One place receives reports and feedback from all apps (to be decided)
+- [ ] The privacy policy covers both
+
 ### Going public
 - [ ] Decide whether to squash early history
 - [ ] `CONTRIBUTING.md`, `SECURITY.md`, issue templates and labels

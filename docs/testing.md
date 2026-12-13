@@ -1,9 +1,9 @@
 # ReadMD test report (user acceptance testing)
 
-The record of what was tested, on what, by whom and with what result. Failures are kept in the table, with the fix, so the history stays honest. New test runs are added as new sections at the bottom of the Windows 7 section, or as new sections for other platforms. The to-do list stays in [windows.md](windows.md) and the other platform checklists.
+The record of what was tested, on what, by whom and with what result. Failures are kept in the table, with the fix, so the history stays honest. Each new test run is added as a new section at the bottom. The to-do list stays in [windows.md](windows.md) and the other platform checklists.
 
 **Result words:** **PASSED**, **FAILED** (a real problem, listed under "Failures found and fixed"), **NOT RUN** (with the reason).
-**Performed by** means who ran the test. **Verified by** means who has checked the result themselves. Verification is still empty on purpose until the project owner has looked.
+**Performed by** means who ran the test. **Verified by** means who has checked the result themselves. The owner fills it in, or asks for it to be filled in, after looking at the run.
 
 ## Run W7-2026-12-09: Windows 7 (x64 and x86)
 
@@ -11,7 +11,7 @@ The record of what was tested, on what, by whom and with what result. Failures a
 |---|---|
 | **Date** | 2026-12-09 |
 | **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5), driving the virtual machine through Hyper-V keyboard, mouse and screenshot control, with the project owner watching and giving instructions |
-| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Verified by** | Emrul Kayes Raceme (project owner), 13 December 2026 |
 | **Machine** | Hyper-V virtual machine on a Windows 11 PC. No GPU, no network, 1024×768, UK keyboard layout |
 | **Windows** | Windows 7 Ultimate with Service Pack 1, build 6.1.7601, 64-bit. Installed from an unofficial July 2015 image that Microsoft did not publish; used only inside this offline VM |
 | **Platform Update** | KB2670838 was installed (it came with the image), so the main run was done with it. Test W7-36 repeated the start-up and drawing checks after uninstalling it |
@@ -77,3 +77,368 @@ The record of what was tested, on what, by whom and with what result. Failures a
 - The Windows 7 image is unofficial and was used only in an offline VM. A run on a real Windows 7 PC, or on an official image, would be stronger evidence.
 - The virtual machine has no real graphics card (Direct2D draws in software), no touch screen, and one monitor. Multi-monitor scaling is not covered.
 - The Windows 11 tests of Milestones 1 to 3 (Windows Sandbox) are recorded as ticks in [windows.md](windows.md) and are not repeated here.
+
+### Documentation check of run W7 (2026-12-12)
+
+Run W7 is fully recorded above: 40 entries (W7-01 to W7-40), of which 2 failed, were fixed and passed on re-test, and 2 were not run (touch, Windows 8.1). It matches the Milestone 4 notes in [windows.md](windows.md). Nothing was added to or changed in its results.
+
+Checks that run W11 below added and run W7 does **not** record, so they are still open on Windows 7: triple-click and Shift+click selection, F3 to the next match, the link right-click menu, Ctrl+click, dropping several files, `#anchor` on the command line, clearing the recent list, the F1 and About boxes, settings remembered after restart, a narrow window, non-ASCII file names, empty, random-byte, deeply nested, UTF-16 and very large files.
+
+## Run W11-2026-12-12: Windows 11 (x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-12 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5), driving the app with a PowerShell script inside Windows Sandbox (simulated keyboard and mouse, window messages, screenshots) |
+| **Verified by** | Emrul Kayes Raceme (project owner), 13 December 2026 |
+| **Machine** | Windows Sandbox on a Windows 11 Pro PC (build 26300, Intel UHD 620, one screen, Smart App Control on, which is why the tests run in the Sandbox). No network |
+| **Windows** | Sandbox build 26100.10248, 24H2 (its registry calls itself "Windows 10 Enterprise"; build 26100 is Windows 11). 1518×814, 125% scaling |
+| **Builds tested** | Commit `96bedbf`, built locally, unsigned. x64 SHA-256 `D80E622C58C2B04496FBB1C0E9CFE846392F91EBCEB34FAE1AC6B37A9F08F777`; x86 SHA-256 `D77A01E44C85F792451DCB6FB14A9FB42C532790CC0A98049627841944CDF488` |
+| **Test files** | The `ReadMD-tests` files of run W7, plus generated files: empty, 1 MB of random bytes, deeply nested markup, UTF-16, 100 KB to 10 MB documents, a non-ASCII folder and file name |
+| **Evidence** | Screenshots taken during the run. They are not stored in the repository |
+
+### Results
+
+IDs 01 to 39 match the same IDs in run W7. "All on x64" unless the row says otherwise.
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| W11-01 | x64 `ReadMD.exe` starts with no error | **PASSED** | |
+| W11-02 | x86 `ReadMD.exe` starts with no error | **PASSED** | Confirmed running as a 32-bit process |
+| W11-03 | Headings, bold, italic, strikethrough, inline code | **PASSED** | |
+| W11-04 | Nested lists, numbered lists, task checkboxes | **PASSED** | |
+| W11-05 | Quotes, nested quotes, Note and Warning boxes | **PASSED** | |
+| W11-06 | Code blocks (monospace, long line) | **PASSED** | |
+| W11-07 | Tables (alignment, column widths) | **PASSED** | |
+| W11-08 | Unicode: accents, Cyrillic, Greek, Japanese, Korean, Arabic | **PASSED** | |
+| W11-09 | Local images: PNG, JPEG, GIF | **PASSED** | |
+| W11-10 | Missing and remote images show alt text | **PASSED** | |
+| W11-11 | Ctrl+O dialog opens a file | **PASSED** | |
+| W11-12 | Open Recent opens a recent file | **PASSED** | Menu command sent to the window; the submenu was not clicked through |
+| W11-13 | Drag and drop a file | **PASSED** | Simulated drop message, not a real drag from Explorer |
+| W11-14 | Auto-reload when the file changes (scroll position kept) | **PASSED** | |
+| W11-15 | F5 reload | **NOT RUN** | F5 was pressed, but auto-reload had already loaded the change, so it proved nothing |
+| W11-16 | `#anchor` link scrolls | **PASSED** | |
+| W11-17 | Relative `.md` link opens in ReadMD | **PASSED** | x64 and x86 |
+| W11-18 | Back (Alt+Left, Backspace) and Forward (Alt+Right) | **PASSED** | Alt+Left on x64 and x86 |
+| W11-19 | Mouse side buttons: Back and Forward | **PASSED** | |
+| W11-20 | Middle-click a link opens a new window | **PASSED** | |
+| W11-21 | Ctrl+N opens a new window | **PASSED** | |
+| W11-22 | Ctrl+Down jumps to the next heading | **PASSED** | Ctrl+Up not tried |
+| W11-23 | Mouse-wheel scrolling | **PASSED** | |
+| W11-24 | Double-click selects a word | **PASSED** | |
+| W11-25 | Select all and copy (including non-Latin text) | **PASSED** | Clipboard contents checked; not pasted into Notepad |
+| W11-26 | Right-click menu | **PASSED** | Menu and link menu shown; only the link entries were chosen from it |
+| W11-27 | Zoom (Ctrl +, Ctrl+wheel, Ctrl+0) and the % label | **PASSED** | |
+| W11-28 | Contents sidebar: show/hide, click to jump, current section highlighted | **PASSED** | |
+| W11-29 | Find (Ctrl+F) finds and highlights a word | **PASSED** | |
+| W11-30 | Themes: Follow System switches live to dark and back; Dark and Light switch all windows | **PASSED** | System theme changed through the registry, not the Settings app |
+| W11-31 | The window fits inside the work area | **PASSED** | |
+| W11-32 | An empty window looks right | **PASSED** | |
+| W11-33 | Display scaling 125% | **PASSED** | |
+| W11-34 | Display scaling 100% and 150% | **NOT RUN** | The Sandbox follows the PC's scaling |
+| W11-37 | A link to a non-Markdown file is refused with a message | **PASSED** | |
+| W11-38 | A web link opens the default browser | **PASSED** | Edge opened `readmd.org`; offline |
+| W11-39 | Touch screen gestures | **NOT RUN** | No touch hardware |
+| W11-40 | Per-monitor DPI on two screens | **NOT RUN** | One screen only |
+| W11-41 | Triple-click selects a paragraph; Shift+click extends a selection | **PASSED** | |
+| W11-42 | F3 goes to the next match | **PASSED** | |
+| W11-43 | Shift+F3 goes to the previous match | **NOT RUN** | Only tried on a word that occurs once, which proves nothing |
+| W11-44 | Ctrl+click and "Open link in new window" | **PASSED** | |
+| W11-45 | "Copy link address" | **PASSED** | Copies the address as written in the file (`second.md`) |
+| W11-46 | Dropping two files opens the second in its own window | **PASSED** | Simulated drop message |
+| W11-47 | `ReadMD.exe file.md #anchor` opens at the heading | **PASSED** | |
+| W11-48 | Missing file shows a message; a missing recent file leaves the list | **PASSED** | |
+| W11-49 | Clear the recent list | **PASSED** | |
+| W11-50 | Zoom and theme remembered after restart | **PASSED** | |
+| W11-51 | F1 shortcut list and About box | **PASSED** | See observation O-4 |
+| W11-52 | A narrow window hides the contents sidebar | **PASSED** | |
+| W11-53 | File → Exit closes the window | **PASSED** | |
+| W11-54 | Non-ASCII folder and file name | **PASSED** | |
+| W11-55 | Empty file | **PASSED** | |
+| W11-56 | 1 MB of random bytes named `.md` | **PASSED** | x64 and x86 stay up; about 11 s to open |
+| W11-57 | 5000-deep quote, bracket and emphasis markup | **PASSED** | |
+| W11-58 | UTF-16 file (what Windows PowerShell 5.1 `>` writes) | **FAILED** | See W11-F1 |
+| W11-59 | 10 MB document, x64 | **PASSED** | Opens, but slowly and with 1.4 GB of memory, see O-1 |
+| W11-60 | 10 MB document, x86 | **FAILED** | Crashes, see W11-F2 |
+| W11-61 | Both builds need only Windows system DLLs and are marked for Windows 7 (subsystem 6.00) | **PASSED** | |
+
+### Failures found (status in the Fix and Re-test columns)
+
+| ID | What went wrong | Found | Likely cause (not confirmed) | Fix | Re-test |
+|---|---|---|---|---|---|
+| W11-F1 (test W11-58) | A UTF-16 little-endian file with a byte-order mark shows as unreadable characters with gaps between letters | 2026-12-12, x64 | The core skips only the UTF-8 byte-order mark (`core/src/document.cpp`); nothing converts UTF-16 | Fixed on `claude/windows-big-files`, not yet committed | PASSED on Windows 11, BIG-10 (not re-run on Windows 10) |
+| W11-F2 (test W11-60) | The x86 build closes by itself while opening a 10 MB document. Exception `0xC0000409` in `ReadMD.exe`, reproduced twice | 2026-12-12, x86 | Runs out of 32-bit address space (x64 needs 1.4 GB for the same file) and aborts, as exceptions are off | Only the visible part is laid out (same branch) | Measuring tool only (BIG-02, BIG-05); x86 app not yet run |
+
+### Observations (not counted as failures)
+
+| ID | Observation |
+|---|---|
+| O-1 | x64 open time and memory by document size: 100 KB 0.5 s / 49 MB; 1 MB 1.3 s / 176 MB; 3 MB 3.2 s / 454 MB; 10 MB about 14 s / 1.4 GB |
+| O-2 | Start-up measured about 0.5 s (5 runs, 485 to 520 ms, process start until the window is ready, in the Sandbox). The Milestone 5 target is under 100 ms; measure on real hardware before judging |
+| O-3 | The exe has no icon and no version information: the title bar shows the generic icon and the crash log says version 0.0.0.0 |
+| O-4 | The columns in the F1 shortcut list don't line up |
+| O-5 | Copied text leaves out list bullets, numbers and task checkboxes |
+| O-6 | The About box shows no version number |
+
+### Problems during the run and retries
+
+These were mistakes in the test script or setup, not in ReadMD. Each step was repeated.
+
+| # | What happened | What was done | Outcome on retry |
+|---|---|---|---|
+| 1 | The helper that waits for the Sandbox gave up too early and reported a timeout | Fixed its wait loop | The screenshots had been taken; later steps ran normally |
+| 2 | First launch: "file not found" (the builds had been copied one folder deeper) | Moved them | Started |
+| 3 | The non-Markdown link test clicked beside the link (the window had opened offset) | Moved the window to a fixed place | Refusal message shown (W11-37) |
+| 4 | The mouse-wheel helper stopped with a type error | Fixed the helper | Scrolled (W11-23) |
+| 5 | The auto-reload step got "access denied": the copied test files were read-only | Cleared the read-only flag | Reloaded (W11-14) |
+| 6 | x86 link and web link clicks did nothing: clicked before the window had moved into place | Added a delay | Both worked (W11-17, W11-38) |
+| 7 | The x86 large-file step stopped with a script error, because ReadMD had already exited | Ran it again, recording the exit code | Crash confirmed (W11-60) |
+
+### Limits of this run
+
+- Run by an AI assistant with simulated input, not by a person at the keyboard.
+- Windows Sandbox is a virtual machine: no touch screen, one screen, one scaling level.
+- The builds are unsigned and were not run directly on the PC (Smart App Control blocks them).
+
+## Run W10-2026-12-12: Windows 10 (x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-12 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5), driving the app with a PowerShell script inside a Hyper-V virtual machine (simulated keyboard and mouse, window messages, screenshots) |
+| **Verified by** | Emrul Kayes Raceme (project owner), 13 December 2026 |
+| **Machine** | Hyper-V generation 2 virtual machine `Win10` on the Windows 11 test PC: 4 processors, 1.5 to 4 GB of memory, no graphics card, no network |
+| **Windows** | Windows 10 Pro 22H2, build 19045.3803, en-GB, installed from an ISO the owner supplied (its `setup.exe` has a valid Microsoft signature). Licence terms accepted with the owner's approval; no product key. 1600×900 at 100% scaling (150% for W10-34). Test account without administrator rights in use |
+| **Builds tested** | The same two files as run W11 (commit `96bedbf`, same SHA-256) |
+| **Test files** | The same set as run W11 |
+| **Evidence** | Screenshots taken during the run. They are not stored in the repository |
+
+### Results
+
+IDs 01 to 61 match run W11. "All on x64" unless the row says otherwise.
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| W10-01 | x64 `ReadMD.exe` starts with no error | **PASSED** | |
+| W10-02 | x86 `ReadMD.exe` starts with no error | **PASSED** | Confirmed running as a 32-bit process |
+| W10-03 | Headings, bold, italic, strikethrough, inline code | **PASSED** | |
+| W10-04 | Nested lists, numbered lists, task checkboxes | **PASSED** | |
+| W10-05 | Quotes, nested quotes, Note and Warning boxes | **PASSED** | |
+| W10-06 | Code blocks (monospace, long line) | **PASSED** | |
+| W10-07 | Tables (alignment, column widths) | **PASSED** | |
+| W10-08 | Unicode: accents, Cyrillic, Greek, Japanese, Korean, Arabic | **PASSED** | |
+| W10-09 | Local images: PNG, JPEG, GIF | **PASSED** | |
+| W10-10 | Missing and remote images show alt text | **PASSED** | |
+| W10-11 | Ctrl+O dialog opens a file | **PASSED** | |
+| W10-12 | Open Recent opens a recent file | **PASSED** | Menu command sent to the window; the submenu was not clicked through |
+| W10-13 | Drag and drop a file | **PASSED** | Simulated drop message, not a real drag from Explorer |
+| W10-14 | Auto-reload when the file changes (scroll position kept) | **PASSED** | |
+| W10-15 | F5 reload | **PASSED** | The file was changed without changing its size or time, so auto-reload could not see it; F5 showed the new text |
+| W10-16 | `#anchor` link scrolls | **PASSED** | |
+| W10-17 | Relative `.md` link opens in ReadMD | **PASSED** | x64 and x86 |
+| W10-18 | Back (Alt+Left, Backspace) and Forward (Alt+Right) | **PASSED** | Alt+Left on x64 and x86 |
+| W10-19 | Mouse side buttons: Back and Forward | **PASSED** | |
+| W10-20 | Middle-click a link opens a new window | **PASSED** | |
+| W10-21 | Ctrl+N opens a new window | **PASSED** | |
+| W10-22 | Ctrl+Down and Ctrl+Up jump between headings | **PASSED** | |
+| W10-23 | Mouse-wheel scrolling | **PASSED** | |
+| W10-24 | Double-click selects a word | **PASSED** | |
+| W10-25 | Select all and copy (including non-Latin text) | **PASSED** | Clipboard contents checked; not pasted into Notepad |
+| W10-26 | Right-click menu | **PASSED** | Menu and link menu shown; only the link entries were chosen from it |
+| W10-27 | Zoom (Ctrl +, Ctrl+wheel, Ctrl+0) and the % label | **PASSED** | |
+| W10-28 | Contents sidebar: show/hide, click to jump, current section highlighted | **PASSED** | |
+| W10-29 | Find (Ctrl+F) finds and highlights a word | **PASSED** | |
+| W10-30 | Themes: Follow System switches live to dark and back; Dark and Light switch all windows | **PASSED** | The document and sidebar. The title bar is row W10-62. System theme changed through the registry |
+| W10-31 | The window fits inside the work area | **PASSED** | At 100% and 150% |
+| W10-32 | An empty window looks right | **PASSED** | |
+| W10-33 | Display scaling 125% | **NOT RUN** | Covered by run W11 |
+| W10-34 | Display scaling 100% and 150% | **PASSED** | The whole run at 100%. At 150%: x64 (page, contents sidebar, scrolling) and x86 (page) |
+| W10-37 | A link to a non-Markdown file is refused with a message | **PASSED** | |
+| W10-38 | A web link opens the default browser | **PASSED** | From the x86 build; Edge opened `readmd.org`, offline |
+| W10-39 | Touch screen gestures | **NOT RUN** | No touch hardware |
+| W10-40 | Per-monitor DPI on two screens | **NOT RUN** | One screen only |
+| W10-41 | Triple-click selects a paragraph; Shift+click extends a selection | **PASSED** | |
+| W10-42 | F3 goes to the next match | **PASSED** | |
+| W10-43 | Shift+F3 goes to the previous match | **PASSED** | Tried on a word that occurs several times |
+| W10-44 | Ctrl+click and "Open link in new window" | **PASSED** | |
+| W10-45 | "Copy link address" | **PASSED** | Copies `second.md` |
+| W10-46 | Dropping two files opens the second in its own window | **PASSED** | Simulated drop message |
+| W10-47 | `ReadMD.exe file.md #anchor` opens at the heading | **PASSED** | |
+| W10-48 | Missing file shows a message; a missing recent file leaves the list | **PASSED** | |
+| W10-49 | Clear the recent list | **PASSED** | |
+| W10-50 | Zoom and theme remembered after restart | **PASSED** | |
+| W10-51 | F1 shortcut list and About box | **PASSED** | Observation O-4 appears here too |
+| W10-52 | A narrow window hides the contents sidebar | **PASSED** | |
+| W10-53 | File → Exit closes the window | **PASSED** | |
+| W10-54 | Non-ASCII folder and file name | **PASSED** | |
+| W10-55 | Empty file | **PASSED** | |
+| W10-56 | 1 MB of random bytes named `.md` | **PASSED** | Both builds stay up; 16 s (x64) and 24 s (x86) to open |
+| W10-57 | 5000-deep quote, bracket and emphasis markup | **PASSED** | |
+| W10-58 | UTF-16 file | **FAILED** | Same as W11-F1 |
+| W10-59 | 10 MB document, x64 | **PASSED** | Opens after about 14 s with 1.4 GB of memory |
+| W10-60 | 10 MB document, x86 | **FAILED** | Same as W11-F2: exit code `0xC0000409`, twice (after 13 s and 22 s) |
+| W10-61 | Both builds need only Windows system DLLs and are marked for Windows 7 (subsystem 6.00) | **PASSED** | Same files as W11-61 (checked on the build PC) |
+| W10-62 | The title bar follows a theme change made while the window is open | **FAILED** | See W10-F3 |
+
+### Failures found (status in the Fix and Re-test columns)
+
+| ID | What went wrong | Found | Likely cause (not confirmed) | Fix | Re-test |
+|---|---|---|---|---|---|
+| W11-F1 (test W10-58) | UTF-16 file unreadable. Also happens on Windows 10 | 2026-12-12, x64 | As in run W11 | Fixed on `claude/windows-big-files`, not yet committed | PASSED on Windows 11, BIG-10 (not re-run on Windows 10) |
+| W11-F2 (test W10-60) | x86 crashes on a 10 MB document. Also happens on Windows 10 | 2026-12-12, x86 | As in run W11 | Only the visible part is laid out (same branch) | Measuring tool only (BIG-02, BIG-05); x86 app not yet run |
+| W10-F3 (test W10-62) | After the theme is changed in an open window, the title bar keeps the old colour, the title is drawn on a box of the other colour and the minimise, maximise and close buttons disappear. It corrects itself when the window loses focus and gets it back. Seen with View → Dark and View → Light; windows on Windows 11 repaint correctly | 2026-12-12, x64 | `apply_dark_frame` (`windows/src/main.cpp`) asks for a frame redraw with `SetWindowPos`, which is not enough on Windows 10 | Written on the same branch | Not yet (BIG-17) |
+
+### Observations (not counted as failures)
+
+| ID | Observation |
+|---|---|
+| O-1 | x64 open time and memory by document size: 100 KB 0.5 s / 41 MB; 1 MB 2.0 s / 167 MB; 3 MB 4.2 s / 445 MB; 10 MB 14 s / 1.4 GB |
+| O-2 | Start-up measured 196 to 277 ms (5 runs, virtual machine). The Milestone 5 target is under 100 ms; measure on real hardware before judging |
+| O-7 | In the dark theme the menu bar stays white (also on Windows 11) |
+
+O-3 to O-6 of run W11 are about the program itself and apply here too.
+
+### Problems during the run and retries
+
+These were problems with the test setup or script, not with ReadMD.
+
+| # | What happened | What was done | Outcome on retry |
+|---|---|---|---|
+| 1 | The scheduled task that starts the test script in the VM stayed "Queued" (the VM reports it is on battery, and the task only starts on mains power) | Started the script by typing the command into the VM | Ran |
+| 2 | The VM showed the lock screen, twice. The VM viewer window on the PC was in enhanced session mode, which takes over the session | Closed the viewer, signed in again, turned off the VM's battery time-outs | Screen stayed unlocked |
+| 3 | The first batch of screenshots showed the lock screen | Discarded them and ran those tests again | Passed as listed |
+| 4 | The first focus test for W10-F3 used Notepad, which never actually took the focus | Repeated with mouse clicks on the desktop and the title bar | Title bar corrected after refocus |
+
+### Limits of this run
+
+- Run by an AI assistant with simulated input, not by a person at the keyboard.
+- A virtual machine without a graphics card: drawing is done by the processor, so the timings are not those of a real PC.
+- No touch screen and one screen.
+
+## Run ICONS-2026-12-12: icons on Windows 11
+
+| | |
+|---|---|
+| **Date** | 2026-12-12 |
+| **Performed by** | The owner (looking at the screen) and Claude Code (running the menu item and reading what Windows reports) |
+| **Verified by** | Emrul Kayes Raceme (project owner), 13 December 2026 |
+| **Machine** | Windows Sandbox, as in run W11 |
+| **Builds tested** | x64, commit `c210e50`, built locally, unsigned |
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| ICONS-01 | `ReadMD.exe` carries the app icon | **PASSED** | Seen in the owner's screenshot (folder preview of `ReadMD-icons`) |
+| ICONS-02 | `.md` files show the Markdown file icon with the portable exe alone | **FAILED** (owner) | Plain file icon. The app registers nothing until File > "Make ReadMD the default for .md files..." is used |
+| ICONS-03 | The menu item registers ReadMD for `.md` | **PASSED** | First test of the item. Its message box appeared; Windows then reports the type "Markdown Document" and the icon `ReadMD.exe,-2` for `.md`. The icon has not yet been confirmed by eye |
+| ICONS-04 | The setup file shows the setup icon | **FAILED** | There is no setup program yet. `windows/res/setup.ico` is in the repository but nothing uses it |
+
+The file called `setup` in the owner's screenshot was a `.cmd` helper script of the test run, not a ReadMD installer.
+
+## Run SETUP-2026-12-12: the installer on Windows 11
+
+| | |
+|---|---|
+| **Date** | 2026-12-12 |
+| **Performed by** | Claude Code (AI assistant), with commands sent into Windows Sandbox and screenshots |
+| **Verified by** | Emrul Kayes Raceme (project owner), 13 December 2026 |
+| **Build tested** | `ReadMD-Setup.exe` from branch `claude/windows-installer` (on top of `c210e50`, not yet committed), unsigned |
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| SETUP-01 | The setup file shows the setup icon | **PASSED** | Folder, window and taskbar. Fixes ICONS-04 |
+| SETUP-02 | Setup window opens and Install works | **PASSED** | |
+| SETUP-03 | `.md` files show the Markdown icon after install | **PASSED** | Seen on screen, type "Markdown Document" |
+| SETUP-04 | Silent install for one user (`/S /desktop`): app, uninstaller, list entry, Start menu and desktop shortcuts, registration | **PASSED** | x64 app chosen |
+| SETUP-05 | Install again over itself | **PASSED** | |
+| SETUP-06 | Install while ReadMD is open is refused | **PASSED** | Exit code 2 |
+| SETUP-07 | Silent uninstall removes files, folder, shortcuts and registry entries | **PASSED** | |
+| SETUP-08 | Silent install and uninstall for everyone (`/allusers`) | **PASSED** | Run as the system account |
+| SETUP-09 | Administrator prompt for an everyone install from the window | **NOT RUN** | |
+| SETUP-10 | Installer on Windows 7, 10 and 32-bit Windows | **NOT RUN** | |
+
+Retries, both mistakes in the test commands: the first silent install command was quoted wrongly and installed nothing; the first attempt to bring the setup window forward did not find it.
+
+## Run BIG-2026-12-13: large files and the open fixes (Windows 11, x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-12 to 2026-12-13 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5) with a measuring tool and PowerShell scripts inside Windows Sandbox; the project owner tried the large file and the installer by hand |
+| **Verified by** | Emrul Kayes Raceme (project owner), 13 December 2026 |
+| **Machine** | Windows Sandbox on the same Windows 11 PC as run W11, no network |
+| **Builds tested** | Branch `claude/windows-big-files` on top of `b1ae20a`, not yet committed, built locally, unsigned. x64 app SHA-256 `1EB0A91D5EE792382BF1737297A468050B9133FBD5229F965D717BCA3B9B56CC`; setup SHA-256 `9AE7B30FF01A8809292AB48D15CD8AAD16F72888AA528C0B1577774801819243` |
+| **Test files** | Generated: mixed Markdown (1 and 20 MB), one table (20 MB), one code block (20 MB), plain text (50 MB, about 720,000 lines), `sample.md` (every feature, long code, table and paragraph), a UTF-16 LE file |
+| **Evidence** | Screenshots and tool output from the run. They are not stored in the repository |
+
+### Before the rework (old layout, x64, measuring tool)
+
+| File | Time to lay out | Memory |
+|---|---|---|
+| 1 MB mixed | 2.8 s | 298 MB |
+| 5 MB mixed | 9.6 s | 1.5 GB |
+| 20 MB mixed | 34.9 s | 5.8 GB |
+| 20 MB one table | 27.6 s | 2.1 GB |
+| 20 MB one code block | 18.4 s | 682 MB |
+| 50 MB plain text | **FAILED**: no result, the tool ended without output | |
+
+### Results
+
+"Tool" rows ran the app's own parsing and layout code in a measuring tool, not `ReadMD.exe` in a window. Times are reading the file into blocks plus laying out the first screen.
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| BIG-01 | 1 MB mixed, tool, x64 / x86 | **PASSED** | 0.15 s, 12 MB / 0.10 s, 9 MB |
+| BIG-02 | 20 MB mixed, tool, x64 / x86 | **PASSED** | 1.9 s, 165 MB / 1.2 s, 130 MB |
+| BIG-03 | 20 MB one table, tool, x64 / x86 | **PASSED** | 1.4 s, 135 MB / 1.2 s, 101 MB |
+| BIG-04 | 20 MB one code block, tool, x64 / x86 | **PASSED** | 0.3 s, 47 MB / 0.3 s, 47 MB |
+| BIG-05 | 50 MB plain text, tool, x64 / x86 | **PASSED** | 2.1 s, 348 MB / 1.5 s, 273 MB |
+| BIG-06 | For each file above: jump to middle and end, scroll both ways, search for a missing word, copy everything, change width | **PASSED** | Tool. Search up to 2.0 s, copy everything up to 2.1 s |
+| BIG-07 | `ReadMD.exe` x64 opens the 50 MB file | **PASSED** | 2.4 s, 301 MB |
+| BIG-08 | Ctrl+End then Page Up on the 50 MB file | **PASSED** | Window stayed responsive |
+| BIG-09 | A file just over 50 MB is refused with a message | **PASSED** | Found by accident: the first test file was 20 bytes over |
+| BIG-10 | UTF-16 LE file reads correctly (accents, Greek, CJK, emoji) | **PASSED** | x64. Fixes W11-F1 |
+| BIG-11 | UTF-16 big-endian file | **NOT RUN** | |
+| BIG-12 | Select all and copy gives the same text as the old layout | **PASSED** | `sample.md`, identical byte for byte |
+| BIG-13 | Headings, image, lists, quotes, note box, code, contents panel, end of document | **PASSED** | Screenshots; top of document compared with the old build |
+| BIG-14 | A table on screen | **NOT RUN** | The script's heading jumps stopped before the table |
+| BIG-15 | x86 `ReadMD.exe` in a window | **NOT RUN** | Only the measuring tool ran as x86 |
+| BIG-16 | Find, mouse selection, link clicks, back/forward, zoom, themes, reload in the reworked app | **NOT RUN** | The run W11 feature tests have not been repeated on the new layout |
+| BIG-17 | Windows 10 title bar after a theme change (W10-F3) | **NOT RUN** | Fix written; needs the Windows 10 VM |
+| BIG-18 | Windows 7 | **NOT RUN** | |
+| BIG-19 | A document with very many images | **NOT RUN** | |
+| BIG-20 | Owner: open the 50 MB file and scroll | **PASSED** | Performed by the owner |
+| BIG-21 | Owner: `ReadMD-Setup.exe` installs | **PASSED** | Performed by the owner |
+| BIG-22 | Owner: `.md` file shows the ReadMD icon and opens after install | **PASSED** | Performed by the owner |
+
+### Problems during the run and retries
+
+These were problems with the test tool or setup, not with ReadMD.
+
+| # | What happened | What was done | Outcome on retry |
+|---|---|---|---|
+| 1 | Smart App Control blocked the unsigned measuring tool on the PC | Ran it inside the Sandbox | Ran |
+| 2 | The test file generator wrote empty files | Fixed the script | Files correct |
+| 3 | The measuring tool did not compile and the Sandbox command file had a typing error, so one Sandbox run produced nothing | Fixed both | Ran |
+| 4 | Twice the Sandbox did not start the test script (no window, or the window had closed); once it started only after about 5 minutes | Closed and reopened the Sandbox | Ran |
+| 5 | The first 50 MB file was 20 bytes over the limit | Trimmed it | Opened (BIG-07) |
+
+## Run ICONS-2026-12-13: new Markdown file icon
+
+| | |
+|---|---|
+| **Date** | 2026-12-13 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows 11 PC (icons rendered to an image) |
+| **Builds tested** | Branch `claude/windows-big-files` |
+| **Test files** | `windows/res/make-icons.ps1 -Preview` |
+| **Evidence** | Preview image from the run; not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| ICN2-01 | The file icon is a page with the ReadMD tile from 16 to 256 px, unlike the app icon | **PASSED** | Rendered preview. The owner chose this design (option C) because the two looked the same at small sizes |
+| ICN2-02 | The new icon on `.md` files in Explorer after installing | **NOT RUN** | Installer built and placed in the Sandbox |
+| ICN2-03 | Open a 10 MB file in the x86 app | **NOT RUN** | App and file placed in the Sandbox; no result yet |
