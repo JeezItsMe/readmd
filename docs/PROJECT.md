@@ -38,6 +38,22 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 
 **Reference.** [Tinta](https://github.com/oipoistar/tinta) (MIT) uses the same Windows stack. ReadMD stands out with Windows 7/8 support, native apps on every platform, and staying a pure, small reader.
 
+## How we work
+
+- **Code goes through a pull request:** a branch, a pull request, the checks pass, then merge. **Documentation only** may go straight to `main`.
+- **GitHub runs the checks for what changed** (`.github/workflows/`):
+
+| Changed | Checks |
+|---|---|
+| `core/` | Core tests, Windows build and tests, Android build and lint |
+| `windows/` | Windows build, smoke test, silent install and uninstall |
+| `android/` | Android build and lint |
+| Documentation | None |
+
+- **A fixed bug gets a test** in the core tests or the smoke test. A test for a bug that is still open is marked as expected to fail, and the fix removes the mark.
+- The checks do not judge how things look: try each release by hand.
+- While the repo is private GitHub cannot enforce this. When it goes public, protect `main` (path-filtered checks that are skipped would block a required check, so plan for that).
+
 ---
 
 ## Project to-dos

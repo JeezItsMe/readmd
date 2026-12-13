@@ -1,0 +1,31 @@
+# Tests the shared core: parsing, text encodings and hostile input, with
+# AddressSanitizer and UBSan watching for memory errors.
+name: Core tests
+
+on:
+  push:
+    branches: [main]
+    paths: ['core/**', '.github/workflows/core.yml']
+  pull_request:
+    paths: ['core/**', '.github/workflows/core.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S core -B build/core -DCMAKE_BUILD_TYPE=RelWithDebInfo -DREADMD_BUILD_TESTS=ON -DREADMD_SANITIZE=ON
+
+      - name: Build
+        run: cmake --build build/core --parallel
+
+      - name: Test
+        run: ctest --test-dir build/core --output-on-failure --timeout 600
