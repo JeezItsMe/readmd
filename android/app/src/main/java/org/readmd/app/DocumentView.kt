@@ -1,5 +1,6 @@
 package org.readmd.app
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -486,6 +487,9 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
         return PictureLabelSpan(label, color(tint), maxWidth)
     }
 
+    // Lint wants LineBreaker's constant, which needs Android 10. Layout's has
+    // the same value and works back to the oldest Android we support.
+    @SuppressLint("WrongConstant")
     private fun textLayout(
         text: CharSequence, paint: TextPaint, width: Int, alignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
     ): StaticLayout {
