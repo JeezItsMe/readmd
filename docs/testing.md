@@ -442,3 +442,52 @@ These were problems with the test tool or setup, not with ReadMD.
 | ICN2-01 | The file icon is a page with the ReadMD tile from 16 to 256 px, unlike the app icon | **PASSED** | Rendered preview. The owner chose this design (option C) because the two looked the same at small sizes |
 | ICN2-02 | The new icon on `.md` files in Explorer after installing | **NOT RUN** | Installer built and placed in the Sandbox |
 | ICN2-03 | Open a 10 MB file in the x86 app | **NOT RUN** | App and file placed in the Sandbox; no result yet |
+
+## Run BIG2-2026-12-21: reader features on the new big-file layout (Windows 10, x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-21 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows 10 Pro 22H2 in the Hyper-V VM "Win10", 1600x900, 100% scaling (a VM, not real hardware). Windows Sandbox could not be used: Smart App Control blocks unsigned builds there too |
+| **Builds tested** | `main` at `92d604c` (PR #3 merged), x64 SHA-256 `2589774DD7F630F251082AE4605F020F0FA87DCBA7710206E0342F61691C342E`, x86 SHA-256 `2AFC0891F1E20FCDF4A8870D477116B5163A0D5B3282D9ADB863451E06F009B8` |
+| **Test files** | A feature document (headings, links, table, lists, note box, code, image, a search word), a second file, 10 MB and 50 MB documents, one 1 byte over 50 MB, a document with 3000 images, UTF-16 (little and big endian) and UTF-8 BOM files, an empty file, 1 MB of random bytes |
+| **How** | A script run inside the VM drove the real app with keyboard and mouse input, checked window titles, the clipboard and the registry, and took screenshots. The screenshots were looked at by Claude. Results were read back from the VM screen |
+| **Evidence** | Screenshots seen in the run; not stored in the repository |
+
+### Results (x64 and x86 gave the same result for every test)
+
+| What was tested | Result | Notes |
+|---|---|---|
+| Open the feature file; window responds; title shows the name | **PASSED** | 0.07 s (x64), 0.12 s (x86) |
+| Page Down and Page Up return to the exact same view; wheel scroll and back; Ctrl+End and Ctrl+Home | **PASSED** | Top and end of the document drawn correctly |
+| Select all and copy returns the whole document, including parts not yet laid out | **PASSED** | 16,801 characters (x64) |
+| Double-click selects a word; triple-click a paragraph; mouse drag selects across blocks | **PASSED** | The drag was first scripted badly (started after the first letter); fixed in the script, then passed |
+| Zoom in, out and reset; zoom saved; zoom keeps the place in the document | **PASSED** | |
+| Find: dialog, jump to a match far down, highlight drawn on the match, F3, missing word message | **PASSED** | Highlight confirmed with the dialog moved aside |
+| Contents panel: show and hide, saved setting, click jumps | **PASSED** | After jumping to "The End" the panel highlights "Section Three", not "The End" (see below) |
+| Links: `#heading` link scrolls, relative `.md` link opens in the same window, Alt+Left, Alt+Right, Backspace, middle-click opens a new window | **PASSED** | An early run looked like a failure; it was the script clicking a heading's coloured edge instead of the link. The old and the new layout behaved the same, and the corrected test passes on both builds |
+| Automatic reload and F5 keep the scroll position | **PASSED** | |
+| Dark and light theme drawn and saved; narrow window; Ctrl+N opens another window | **PASSED** | |
+| UTF-16 LE, UTF-16 BE and UTF-8 BOM files read correctly (accents, euro, emoji, Japanese) | **PASSED** | UTF-16 was a known failure (W11-F1); fixed |
+| Empty file and 1 MB of random bytes open and the app stays up | **PASSED** | |
+| 10 MB and 50 MB files open; Ctrl+End, Page Up, wheel, Ctrl+Home keep exact positions | **PASSED** | x86 opening 10 MB was a known crash (W11-F2); fixed |
+| Select all and copy on 10 MB; find a missing word in 10 MB | **PASSED** | 6,519,661 characters copied; the find took 3.0 s |
+| A file 1 byte over 50 MB is refused with "ReadMD opens files up to 50 MB." | **PASSED** | |
+| 3000 images in one document: opens, jumps to the end, stays responsive | **PASSED** | 0.1 s to the title, 25 MB (x64) and 24 MB (x86) |
+
+### Measurements (not pass or fail)
+
+| | x64 | x86 |
+|---|---|---|
+| Time to open 10 MB | 0.5 s | not recorded on this page |
+| Time to open 50 MB | 2.4 s | 2.3 s |
+| Peak memory, 10 MB file | 190 MB | 151 MB |
+| Peak memory, 50 MB file | 863 MB | 618 MB |
+| Start to window with title (5 runs, in a VM) | 94, 82, 82, 95, 67 ms | 82 to 93 ms |
+
+### Findings
+
+- **BIG2-O1 (small, not fixed):** after a contents entry or a link jumps to the last heading near the end of the document, the contents panel highlights the previous heading ("Section Three" instead of "The End"). Probably because the last heading cannot reach the top of the window. Cosmetic.
+- Not covered by this run: the Windows 10 title bar repaint after a theme change (W10-F3), touch, high DPI and several monitors, screen reader, and Windows 7 and 8.1 on the new layout.

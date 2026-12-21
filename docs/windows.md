@@ -104,12 +104,12 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [ ] Test on Windows 8.1
 - [x] Test on Windows 11 24H2 in Windows Sandbox (2026-12-12, x64 and x86): two failures, below; run W11 in [testing.md](testing.md)
 - [x] Test on Windows 10 22H2 in a Hyper-V VM (2026-12-12, x64 and x86): the two Windows 11 failures plus a title bar one, below; run W10 in [testing.md](testing.md)
-- [x] Fix: UTF-16 files show as unreadable text (W11-F1): fixed on branch `claude/windows-big-files`, not yet merged
-- [ ] Fix: the x86 build crashes opening a 10 MB document, and large files use a lot of memory (W11-F2, O-1): fixed on `claude/windows-big-files` and measured (run BIG in [testing.md](testing.md)); still to run in the x86 app
-- [ ] Fix: on Windows 10 the title bar is not repainted after a theme change until the window is refocused (W10-F3): fix written on `claude/windows-big-files`, still to test on Windows 10
+- [x] Fix: UTF-16 files show as unreadable text (W11-F1): merged, and tested in the Windows 10 VM, x64 and x86 (run BIG2 in [testing.md](testing.md))
+- [x] Fix: the x86 build crashes opening a 10 MB document, and large files use a lot of memory (W11-F2, O-1): merged; x86 opens 10 MB and 50 MB in the Windows 10 VM (run BIG2 in [testing.md](testing.md))
+- [ ] Fix: on Windows 10 the title bar is not repainted after a theme change until the window is refocused (W10-F3): fix written on `claude/windows-big-files`, still to test on Windows 10 (the BIG2 run did not cover this)
 
 ## Milestone 5: quality
-- [ ] Big files: open Markdown up to 50 MB quickly. Done and measured on `claude/windows-big-files`; still to do: merge, repeat the feature tests on the new layout, test on Windows 7 and 10, and an image-heavy document
+- [ ] Big files: open Markdown up to 50 MB quickly. Merged. Tested in the Windows 10 VM, x64 and x86: 10 MB opens in 0.5 s, 50 MB in about 2.4 s, 3000 images open at once, all reader features still work (run BIG2 in [testing.md](testing.md)). Still to do: test on Windows 7 and 8.1
 - [ ] Startup time under 100 ms
 - [ ] Never crashes on bad or huge files (core fuzzing + manual tests)
 - [ ] Screen reader support (UI Automation)
