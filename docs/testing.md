@@ -442,3 +442,76 @@ These were problems with the test tool or setup, not with ReadMD.
 | ICN2-01 | The file icon is a page with the ReadMD tile from 16 to 256 px, unlike the app icon | **PASSED** | Rendered preview. The owner chose this design (option C) because the two looked the same at small sizes |
 | ICN2-02 | The new icon on `.md` files in Explorer after installing | **NOT RUN** | Installer built and placed in the Sandbox |
 | ICN2-03 | Open a 10 MB file in the x86 app | **NOT RUN** | App and file placed in the Sandbox; no result yet |
+
+## Run BIG2-2026-12-21: reader features on the new big-file layout (Windows 10, x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-21 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5), driving the app with a PowerShell script inside the Hyper-V virtual machine (simulated keyboard and mouse, clipboard, registry, window titles, screenshots) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Hyper-V virtual machine `Win10` on the Windows 11 test PC (a VM, not real hardware, so timings are only a guide). Windows Sandbox could not be used: Smart App Control blocks unsigned builds there too |
+| **Windows** | Windows 10 Pro 22H2, 1600×900, 100% scaling, signed in as a local user with no password |
+| **Builds tested** | `main` at `92d604c` (PR #3 merged). x64 SHA-256 `2589774DD7F630F251082AE4605F020F0FA87DCBA7710206E0342F61691C342E`, x86 SHA-256 `2AFC0891F1E20FCDF4A8870D477116B5163A0D5B3282D9ADB863451E06F009B8` |
+| **Test files** | A feature document (headings, links, table, lists, note box, code, image, a search word), a second `.md` file, 10 MB and 50 MB documents, one file 1 byte over 50 MB, a document with 3000 images, UTF-16 little and big endian and UTF-8 BOM files, an empty file, 1 MB of random bytes |
+| **Evidence** | Screenshots taken during the run and looked at by Claude. They are not stored in the repository |
+
+### Results
+
+Every row gave the same result on x64 and on x86 unless the notes say otherwise.
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| BIG2-01 | Open the feature file; the window responds; the title shows the file name | **PASSED** | 0.07 s (x64), 0.12 s (x86) |
+| BIG2-02 | Top of the document drawn: heading, links, table, list, note, code, image | **PASSED** | Screenshot checked |
+| BIG2-03 | Page Down ×3 then Page Up ×3 returns to the exact same view | **PASSED** | |
+| BIG2-04 | Mouse wheel down and up returns to the same view | **PASSED** | |
+| BIG2-05 | Ctrl+End shows the end of the document; Ctrl+Home returns to the same top view | **PASSED** | End marker visible |
+| BIG2-06 | Select all and copy returns the whole document, including parts not yet laid out | **PASSED** | 16,801 characters (x64), 16,832 (x86) |
+| BIG2-07 | Double-click selects a word; triple-click selects a paragraph | **PASSED** | |
+| BIG2-08 | Mouse drag selects text across blocks, highlight drawn | **PASSED** | 173 characters. First scripted badly, see "Problems during the run" |
+| BIG2-09 | Ctrl+plus, Ctrl+minus, Ctrl+0: zoom changes, is saved, keeps the place in the document | **PASSED** | Zoom 125, 100, 80 saved in the registry |
+| BIG2-10 | Find (Ctrl+F): jumps to a match far down, match highlighted, F3 after closing, a missing word gives a message and the app stays responsive | **PASSED** | Highlight confirmed with the dialog moved aside |
+| BIG2-11 | Contents panel: show and hide, saved setting, four headings, click jumps | **PASSED** | See observation BIG2-O1 |
+| BIG2-12 | Link `#heading` scrolls to it; Backspace returns | **PASSED** | |
+| BIG2-13 | Link to a relative `.md` file opens in the same window; Alt+Left, Alt+Right and Backspace move through history | **PASSED** | |
+| BIG2-14 | Middle-click a link opens it in a new window | **PASSED** | 1 → 2 processes |
+| BIG2-15 | Automatic reload and F5 pick up a change and keep the scroll position | **PASSED** | |
+| BIG2-16 | Dark theme drawn and saved; light theme drawn and saved | **PASSED** | Screenshot checked |
+| BIG2-17 | A narrow window lays out and stays responsive | **PASSED** | Screenshot checked |
+| BIG2-18 | Ctrl+N opens another window | **PASSED** | 1 → 2 processes |
+| BIG2-19 | UTF-16 little endian, UTF-16 big endian and UTF-8 BOM files read correctly (accents, euro, emoji, Japanese) | **PASSED** | Was a known failure (W11-F1). Fixed |
+| BIG2-20 | Empty file and 1 MB of random bytes open and the app stays up | **PASSED** | 0.1 s each |
+| BIG2-21 | 10 MB file: opens, Ctrl+End, Page Up, wheel, Ctrl+Home return to exact views | **PASSED** | x86 crashed here before (W11-F2). Fixed |
+| BIG2-22 | 10 MB file: select all and copy; find a missing word | **PASSED** | 6,519,661 characters copied; the find took 3.0 s |
+| BIG2-23 | 50 MB file: opens, Ctrl+End, Page Up, wheel, Ctrl+Home return to exact views | **PASSED** | |
+| BIG2-24 | A file 1 byte over 50 MB is refused with the message "ReadMD opens files up to 50 MB." | **PASSED** | |
+| BIG2-25 | A document with 3000 images: opens, jumps to the end, stays responsive, images drawn at the top and at the end | **PASSED** | 0.1 s to the title; 25 MB (x64), 24 MB (x86) |
+| BIG2-26 | Windows 10 title bar repainted after a theme change (W10-F3) | **NOT RUN** | The script did not switch theme while the window was unfocused. Still to test |
+| BIG2-27 | Touch, high DPI, several monitors, screen reader | **NOT RUN** | Not possible in this VM |
+
+### Measurements (not pass or fail)
+
+| | x64 | x86 |
+|---|---|---|
+| Start to window with the title, 5 runs, in a VM | 94, 82, 82, 95, 67 ms | 82 to 93 ms |
+| Time to open 50 MB | 2.4 s | 2.3 s |
+| Peak memory, 10 MB file | 190 MB | 151 MB |
+| Peak memory, 50 MB file | 863 MB | 618 MB |
+
+### Observations (not counted as failures)
+
+- **BIG2-O1:** after a contents entry or a link jumps to the last heading, the contents panel highlights the one before ("Section Three" instead of "The End"). Probably because the last heading cannot reach the top of the window. Cosmetic, not fixed.
+
+### Problems during the run and retries
+
+- The first full run reported four failures. The mouse drag started after the first letter, so "FIRST-MARKER" lost its first letter. The link tests clicked the coloured edge of the page heading, not the link. Both were mistakes in the script, not in ReadMD. I confirmed this by running the link test on both the new and the old layout (same result), then corrected the script and ran everything again. The table shows the second run.
+- Windows Sandbox could not run the builds, so the Hyper-V VM was used.
+- The VM could not be controlled with PowerShell Direct, so the script was copied in as a file, started with the keyboard, and results were read back from screenshots of the VM screen.
+
+### Limits of this run
+
+- A virtual machine with no graphics card: timings are slower than real hardware and drawing may differ slightly.
+- Windows 10 only. Windows 7 and 8.1 not re-run on the new layout.
+- Input is simulated; no real touch, pen or Explorer drag and drop.
+- Screenshots were judged by Claude, not by a person.
