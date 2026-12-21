@@ -64,10 +64,7 @@ if(READMD_BUILD_TESTS)
     endforeach()
     add_test(NAME parse COMMAND readmd_parse_test)
     add_test(NAME stress COMMAND readmd_stress)
-    # Known bug: UTF-16 files are not decoded (W11-F1 in docs/testing.md).
-    # The fix must delete the WILL_FAIL line, or this test reports a failure.
     add_test(NAME utf16 COMMAND readmd_parse_test utf16)
-    set_tests_properties(utf16 PROPERTIES WILL_FAIL TRUE)
 endif()
 if(READMD_FUZZ)
     add_executable(readmd_fuzz_parse tests/fuzz_parse.cpp tests/check.h)
