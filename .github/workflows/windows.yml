@@ -59,7 +59,7 @@ jobs:
 
       - name: Smoke test
         shell: pwsh
-        run: windows/tests/smoke.ps1 -Exe build/windows-${{ matrix.name }}/Release/ReadMD.exe ${{ matrix.name == 'x86' && '-BigFileCrashes' || '' }}
+        run: windows/tests/smoke.ps1 -Exe build/windows-${{ matrix.name }}/Release/ReadMD.exe
 
       - uses: actions/upload-artifact@v4
         with:
