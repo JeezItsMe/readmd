@@ -106,7 +106,7 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [x] Test on Windows 10 22H2 in a Hyper-V VM (2026-12-12, x64 and x86): the two Windows 11 failures plus a title bar one, below; run W10 in [testing.md](testing.md)
 - [x] Fix: UTF-16 files show as unreadable text (W11-F1): merged, and tested in the Windows 10 VM, x64 and x86 (run BIG2 in [testing.md](testing.md))
 - [x] Fix: the x86 build crashes opening a 10 MB document, and large files use a lot of memory (W11-F2, O-1): merged; x86 opens 10 MB and 50 MB in the Windows 10 VM (run BIG2 in [testing.md](testing.md))
-- [ ] Fix: on Windows 10 the title bar is not repainted after a theme change until the window is refocused (W10-F3): fix written on `claude/windows-big-files`, still to test on Windows 10 (the BIG2 run did not cover this)
+- [x] Fix: on Windows 10 the title bar is not repainted after a theme change until the window is refocused (W10-F3): fixed and re-tested in the Windows 10 VM, x64 and x86, focused and unfocused (run TB in [testing.md](testing.md))
 
 ## Milestone 5: quality
 - [ ] Big files: open Markdown up to 50 MB quickly. Merged. Tested in the Windows 10 VM, x64 and x86: 10 MB opens in 0.5 s, 50 MB in about 2.4 s, 3000 images open at once, all reader features still work (run BIG2 in [testing.md](testing.md)). Still to do: test on Windows 7 and 8.1
