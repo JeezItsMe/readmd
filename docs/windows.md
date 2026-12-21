@@ -111,6 +111,7 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 ## Milestone 5: quality
 - [ ] Big files: open Markdown up to 50 MB quickly. Merged. Tested in the Windows 10 VM, x64 and x86: 10 MB opens in 0.5 s, 50 MB in about 2.4 s, 3000 images open at once, all reader features still work (run BIG2 in [testing.md](testing.md)). Still to do: test on Windows 7 and 8.1
 - [ ] Startup time under 100 ms
+- [x] Fix: the contents panel highlighted the previous heading after jumping to the last one (BIG2-O1): fixed and tested in the Windows 10 VM, x64 and x86 (run TOC in [testing.md](testing.md))
 - [ ] Never crashes on bad or huge files (core fuzzing + manual tests)
 - [ ] Screen reader support (UI Automation)
 - [ ] Multiple languages for the app's own text (menus, messages, dialogs): move every string into one table, pick the language from Windows, decide which languages to start with and how translations are contributed, and check right-to-left languages (Arabic, Hebrew) for both the UI and documents

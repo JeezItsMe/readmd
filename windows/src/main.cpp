@@ -593,7 +593,8 @@ void App::relayout_if_needed() {
 void App::sync_toc() {
     if (toc_width() <= 0) return;
     toc_.update(view_, kTocWidth);
-    if (toc_.set_current(view_, scroll_)) toc_.reveal_current(client_height());
+    const bool at_bottom = scroll_ > 0 && scroll_ >= view_.content_height() - doc_view_height() - 1.0;
+    if (toc_.set_current(view_, scroll_, at_bottom)) toc_.reveal_current(client_height());
 }
 
 void App::paint() {

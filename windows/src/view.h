@@ -252,9 +252,10 @@ public:
     int entry_count() const { return static_cast<int>(entries_.size()); }
     // Returns true if the hover changed (needs a repaint).
     bool set_hover(int entry);
-    // Marks the section shown at the top of the document view. Returns true
-    // if it changed.
-    bool set_current(const DocumentView& view, double doc_scroll);
+    // Marks the section shown at the top of the document view. At the very
+    // bottom of the document the last section is marked, since the last
+    // heading may never be able to reach the top. Returns true if it changed.
+    bool set_current(const DocumentView& view, double doc_scroll, bool at_bottom);
     // Scrolls the pane so the current entry is visible.
     void reveal_current(float view_height);
 
