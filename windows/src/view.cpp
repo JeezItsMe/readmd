@@ -1398,11 +1398,14 @@ bool TocView::set_hover(int entry) {
     return true;
 }
 
-bool TocView::set_current(const DocumentView& view, double doc_scroll) {
+bool TocView::set_current(const DocumentView& view, double doc_scroll, bool at_bottom) {
     // The last entry whose heading is above the top of the view.
     auto after = std::upper_bound(entries_.begin(), entries_.end(), doc_scroll + 16.0,
                                   [&](double y, int heading) { return y < view.heading_top(heading); });
     int cur = static_cast<int>(after - entries_.begin()) - 1;
+    // A last heading near the end cannot be scrolled to the top; at the
+    // bottom of the document it is the one being read.
+    if (at_bottom && !entries_.empty()) cur = static_cast<int>(entries_.size()) - 1;
     if (cur == current_) return false;
     current_ = cur;
     return true;

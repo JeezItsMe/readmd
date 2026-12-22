@@ -287,7 +287,7 @@ IDs 01 to 61 match run W11. "All on x64" unless the row says otherwise.
 |---|---|---|---|---|---|
 | W11-F1 (test W10-58) | UTF-16 file unreadable. Also happens on Windows 10 | 2026-12-12, x64 | As in run W11 | Fixed on `claude/windows-big-files`, not yet committed | PASSED on Windows 11, BIG-10 (not re-run on Windows 10) |
 | W11-F2 (test W10-60) | x86 crashes on a 10 MB document. Also happens on Windows 10 | 2026-12-12, x86 | As in run W11 | Only the visible part is laid out (same branch) | Measuring tool only (BIG-02, BIG-05); x86 app not yet run |
-| W10-F3 (test W10-62) | After the theme is changed in an open window, the title bar keeps the old colour, the title is drawn on a box of the other colour and the minimise, maximise and close buttons disappear. It corrects itself when the window loses focus and gets it back. Seen with View → Dark and View → Light; windows on Windows 11 repaint correctly | 2026-12-12, x64 | `apply_dark_frame` (`windows/src/main.cpp`) asks for a frame redraw with `SetWindowPos`, which is not enough on Windows 10 | Written on the same branch | Not yet (BIG-17) |
+| W10-F3 (test W10-62) | After the theme is changed in an open window, the title bar keeps the old colour, the title is drawn on a box of the other colour and the minimise, maximise and close buttons disappear. It corrects itself when the window loses focus and gets it back. Seen with View → Dark and View → Light; windows on Windows 11 repaint correctly | 2026-12-12, x64 | `apply_dark_frame` (`windows/src/main.cpp`) asks for a frame redraw with `SetWindowPos`, which is not enough on Windows 10 | Written on the same branch, now merged | Passed on x64 and x86 in run TB-2026-12-21 |
 
 ### Observations (not counted as failures)
 
@@ -501,7 +501,7 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 
 ### Observations (not counted as failures)
 
-- **BIG2-O1:** after a contents entry or a link jumps to the last heading, the contents panel highlights the one before ("Section Three" instead of "The End"). Probably because the last heading cannot reach the top of the window. Cosmetic, not fixed.
+- **BIG2-O1:** after a contents entry or a link jumps to the last heading, the contents panel highlights the one before ("Section Three" instead of "The End"). Probably because the last heading cannot reach the top of the window. Cosmetic. Fixed afterwards, see run TOC.
 
 ### Problems during the run and retries
 
@@ -515,3 +515,66 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 - Windows 10 only. Windows 7 and 8.1 not re-run on the new layout.
 - Input is simulated; no real touch, pen or Explorer drag and drop.
 - Screenshots were judged by Claude, not by a person.
+
+## Run TB-2026-12-21: Windows 10 title bar after a theme change (W10-F3)
+
+| | |
+|---|---|
+| **Date** | 2026-12-21 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5), driving the app with a PowerShell script inside the Hyper-V virtual machine (theme commands sent to the window, screenshots of the title bar, one pixel of the caption read back) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Hyper-V virtual machine `Win10` on the Windows 11 test PC; Windows 10 Pro 22H2, 1600×900, 100% scaling |
+| **Builds tested** | New: `main` at `92d604c`, x64 SHA-256 `2589774DD7F630F251082AE4605F020F0FA87DCBA7710206E0342F61691C342E`, x86 SHA-256 `2AFC0891F1E20FCDF4A8870D477116B5163A0D5B3282D9ADB863451E06F009B8`. Old (before the fix): commit `cbb283c`, x64 |
+| **Test files** | The feature document used in run BIG2 |
+| **Evidence** | Screenshots of the title bar taken during the run and looked at by Claude. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| TB-01 | Old build: View → Dark on a focused window | **FAILED** | Caption stays white, the title is drawn on a dark box and the window buttons are missing. This is W10-F3, reproduced |
+| TB-02 | Old build: View → Dark on an unfocused window | **FAILED** | Same |
+| TB-03 | New build x64: Dark and then Light on a focused window | **PASSED** | Caption turns black, then white. Title and the three window buttons drawn each time |
+| TB-04 | New build x64: Dark and then Light on an unfocused window | **PASSED** | Caption turns dark grey, then white, with the dimmed unfocused colours. Buttons drawn |
+| TB-05 | New build x86: the same four cases as TB-03 and TB-04 | **PASSED** | Same as x64 |
+
+### Problems during the run and retries
+
+- The first run listed no screenshots on the results pages (a script mistake), so the title bar images were not seen. The script was fixed and the test run again; the table shows the second run, and the pixel results were the same both times.
+
+### Limits of this run
+
+- The theme was changed with the menu command message sent to the window, not by clicking the View menu. The code path is the same.
+- A virtual machine with 100% scaling. Other DPI settings and the Windows 10 versions before 22H2 were not tested.
+- Windows 11 was not re-run (it repainted correctly before).
+## Run TOC-2026-12-21: contents panel highlight at the end of a document (BIG2-O1)
+
+| | |
+|---|---|
+| **Date** | 2026-12-21 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5), driving the app with a PowerShell script inside the Hyper-V virtual machine (keyboard, mouse, screenshots) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Hyper-V virtual machine `Win10` on the Windows 11 test PC; Windows 10 Pro 22H2, 1600×900, 100% scaling |
+| **Builds tested** | Built from this branch after the fix, x64 and x86. Before the fix: `main` at `92d604c` |
+| **Test files** | The feature document used in run BIG2 (headings: FIRST-MARKER Heading One, Section Two, Section Three, The End) |
+| **Evidence** | Screenshots taken during the run and looked at by Claude. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| TOC-01 | Before the fix: click "The End" in the contents panel | **FAILED** | Highlight stayed on "Section Three" (the BIG2-O1 problem, seen in run BIG2) |
+| TOC-02 | After the fix, x64 and x86: Ctrl+End highlights "The End" | **PASSED** | |
+| TOC-03 | After the fix, x64 and x86: click "The End" in the panel highlights "The End" | **PASSED** | |
+| TOC-04 | After the fix, x64 and x86: Page Up twice from the end moves the highlight back to "Section Three" | **PASSED** | The highlight follows the reading position again once the view leaves the bottom |
+| TOC-05 | After the fix, x64 and x86: at the top of the document the panel looks as before | **PASSED** | No entry is highlighted at the very top; this is unchanged from before and was not part of this fix |
+
+### Problems during the run and retries
+
+- The first attempt at starting the script failed because of a quoting mistake in my command, so nothing ran; it was sent again and ran once.
+- The "before the fix" screenshots were not captured in this run (the result pages were advanced past them). The failure in TOC-01 is the one recorded with a screenshot in run BIG2.
+
+### Limits of this run
+
+- Only the document in the test file; a very short document that fits the window, many headings, and a document with a long last section were not tested. For a document that fits the window no scrolling is possible, so the highlight keeps its old rule (the fix applies only after scrolling down).
+- Windows 10 virtual machine only.
