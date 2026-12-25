@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReadMD user guide</title>
+  <meta name="description" content="How to open files, move around, change the look and use keyboard shortcuts in ReadMD.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f7f6f2">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ReadMD">
+  <meta property="og:url" content="https://readmd.org/guide">
+  <meta property="og:title" content="ReadMD user guide">
+  <meta property="og:description" content="How to open files, move around, change the look and use keyboard shortcuts in ReadMD.">
+  <meta property="og:image" content="https://readmd.org/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ReadMD: a tiny, fast Markdown reader.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://readmd.org/guide">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="home" href="/"><img src="/logo.svg" alt="ReadMD home" width="79" height="50"></a>
+    <nav aria-label="Main"><a href="/download">Download</a><a href="/guide" aria-current="page">Guide</a><a href="/support">Support</a></nav>
+  </header>
+  <main id="main">
+<article class="prose wide">
+      <h1>User guide</h1>
+      <p class="note">This guide covers ReadMD for Windows.</p>
+      <ul class="shots">
+        <li>
+          <figure><button type="button" popovertarget="shot-reading" aria-label="Enlarge: Reading a document"><img src="/screenshots/shot-reading.png" alt="A document with headings, lists and task boxes" width="1230" height="723" loading="lazy"></button><figcaption>Reading a document</figcaption></figure>
+          <div id="shot-reading" class="lightbox" popover aria-label="Reading a document">
+            <button type="button" class="close" popovertarget="shot-reading" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-reading.png" alt="A document with headings, lists and task boxes" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-contents" aria-label="Enlarge: Table of contents"><img src="/screenshots/shot-contents.png" alt="The table of contents beside a document" width="1230" height="723" loading="lazy"></button><figcaption>Table of contents</figcaption></figure>
+          <div id="shot-contents" class="lightbox" popover aria-label="Table of contents">
+            <button type="button" class="close" popovertarget="shot-contents" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-contents.png" alt="The table of contents beside a document" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-dark" aria-label="Enlarge: Dark theme"><img src="/screenshots/shot-dark.png" alt="A table and a code block in the dark theme" width="1230" height="723" loading="lazy"></button><figcaption>Dark theme</figcaption></figure>
+          <div id="shot-dark" class="lightbox" popover aria-label="Dark theme">
+            <button type="button" class="close" popovertarget="shot-dark" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-dark.png" alt="A table and a code block in the dark theme" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-find" aria-label="Enlarge: Find in document"><img src="/screenshots/shot-find.png" alt="The Find box, with the match highlighted" width="1230" height="723" loading="lazy"></button><figcaption>Find in document</figcaption></figure>
+          <div id="shot-find" class="lightbox" popover aria-label="Find in document">
+            <button type="button" class="close" popovertarget="shot-find" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-find.png" alt="The Find box, with the match highlighted" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+      </ul>
+      <p class="note">Select a picture to enlarge it.</p>
+
+      <h2>Open a file</h2>
+      <ul>
+        <li>Choose <strong>File → Open</strong>, or drag a file onto the window.</li>
+        <li>Pick several files at once and each one after the first opens in its own window.</li>
+        <li>To open <code>.md</code> files by double-click, choose <strong>File → Make ReadMD the default for .md files</strong>.</li>
+        <li><strong>File → Open Recent</strong> lists the last 10 files.</li>
+      </ul>
+      <p>When a file changes on disk, ReadMD reloads it and keeps your place.</p>
+
+      <h2>Move around</h2>
+      <ul>
+        <li>Turn on the table of contents to jump between headings.</li>
+        <li>Click a link to another Markdown file to read it, then go back with <kbd>Alt</kbd> + <kbd>Left</kbd>.</li>
+        <li>Right-click for copy, find and link options.</li>
+      </ul>
+
+      <h2>Change the look</h2>
+      <p>Choose light, dark or follow-system under <strong>View → Theme</strong>. Zoom from 50% to 300%; ReadMD remembers it. On Windows 7 and 8, follow-system stays light.</p>
+
+      <h2>Keyboard shortcuts</h2>
+      <p>Press <kbd>F1</kbd> in the app to see this list.</p>
+      <table>
+        <tbody>
+          <tr><th scope="row">Open files</th><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td></tr>
+          <tr><th scope="row">New window</th><td><kbd>Ctrl</kbd> + <kbd>N</kbd></td></tr>
+          <tr><th scope="row">Reload</th><td><kbd>F5</kbd> or <kbd>Ctrl</kbd> + <kbd>R</kbd></td></tr>
+          <tr><th scope="row">Open a recent file</th><td><kbd>Alt</kbd> + <kbd>F</kbd> then <kbd>R</kbd></td></tr>
+          <tr><th scope="row">Copy, select all</th><td><kbd>Ctrl</kbd> + <kbd>C</kbd>, <kbd>Ctrl</kbd> + <kbd>A</kbd></td></tr>
+          <tr><th scope="row">Find</th><td><kbd>Ctrl</kbd> + <kbd>F</kbd></td></tr>
+          <tr><th scope="row">Find next, previous</th><td><kbd>F3</kbd>, <kbd>Shift</kbd> + <kbd>F3</kbd></td></tr>
+          <tr><th scope="row">Table of contents</th><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td></tr>
+          <tr><th scope="row">Zoom in, out</th><td><kbd>Ctrl</kbd> with <kbd>Plus</kbd> or <kbd>Minus</kbd>, or the mouse wheel</td></tr>
+          <tr><th scope="row">Reset zoom</th><td><kbd>Ctrl</kbd> + <kbd>0</kbd></td></tr>
+          <tr><th scope="row">Back</th><td><kbd>Alt</kbd> + <kbd>Left</kbd> or <kbd>Backspace</kbd></td></tr>
+          <tr><th scope="row">Forward</th><td><kbd>Alt</kbd> + <kbd>Right</kbd></td></tr>
+          <tr><th scope="row">Open a link in a new window</th><td>Middle-click or <kbd>Ctrl</kbd> + click</td></tr>
+          <tr><th scope="row">Next, previous heading</th><td><kbd>Ctrl</kbd> + <kbd>Down</kbd>, <kbd>Ctrl</kbd> + <kbd>Up</kbd></td></tr>
+          <tr><th scope="row">Scroll</th><td><kbd>Up</kbd> <kbd>Down</kbd> <kbd>Space</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd></td></tr>
+          <tr><th scope="row">Top, bottom</th><td><kbd>Home</kbd>, <kbd>End</kbd></td></tr>
+          <tr><th scope="row">Clear the selection</th><td><kbd>Esc</kbd></td></tr>
+        </tbody>
+      </table>
+      <p>On a touch screen, drag to scroll and pinch to zoom.</p>
+    </article>
+  </main>
+  <footer class="foot">
+    <nav aria-label="Footer"><a href="/download">Download</a><a href="/guide" aria-current="page">User guide</a><a href="/changelog">Release notes</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/license">License</a></nav>
+    <p>© 2026 Rays Studio · readmd.org</p>
+  </footer>
+</body>
+</html>

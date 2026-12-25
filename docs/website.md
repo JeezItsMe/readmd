@@ -4,10 +4,10 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 
 ## Setup
 - [ ] Choose hosting. Cloudflare Pages is suggested: you already use it, it's free, and it can deploy from this private repo.
-- [ ] Point readmd.org's DNS at Cloudflare (change nameservers at the registrar)
+- [x] Point readmd.org's DNS at Cloudflare (change nameservers at the registrar) (checked 2026-12-12; no site or email records yet)
 - [ ] Connect the Pages project: production branch `main`, output folder `website/`, no build step
 - [ ] HTTPS on, redirect `www.readmd.org` → `readmd.org`
-- [ ] Email routing: `hello@readmd.org` → your inbox
+- [x] Email routing: `hello@readmd.org` → your inbox (tested 2026-12-13)
 
 ### How to set up Cloudflare Pages (dashboard steps, done by you)
 1. **Add the domain.** Cloudflare dashboard → *Add a domain* → `readmd.org` → Free plan. Cloudflare shows two nameservers. At your registrar, replace readmd.org's nameservers with those two. Wait until Cloudflare says the domain is *Active* (minutes to a day).
@@ -19,6 +19,12 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 7. **HTTPS.** *SSL/TLS → Edge Certificates*: turn on *Always Use HTTPS*. Leave HSTS there off: the site already sends it from `_headers`.
 8. **Check.** Open https://readmd.org, http://readmd.org and https://www.readmd.org; all should end on `https://readmd.org/`. Paste the link into a chat app to see the preview image.
 
+## Writing rule
+
+Site text is written as if ReadMD is already released: no "coming soon", "not yet" or "when it is out". Phase 1 below records the earlier placeholder page.
+
+Before going live these must be true: the addresses in `website/_redirects` are real, the Windows downloads are signed and published with checksums, the coffee button has a real tip page address, and the source repository is public.
+
 ## Phase 1: "Coming soon" page (go live early)
 - [x] One page: logo, one-line description, "coming to Windows, Android, Mac, iOS and Linux", "free and open source"
 - [x] Favicon and social preview image (Open Graph) so shared links look good
@@ -29,18 +35,18 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 The favicon and iPhone icon are made from `branding/icon.svg`; the header logo and preview image use `branding/logo.svg` (see Branding in [PROJECT.md](PROJECT.md)).
 
 ## Phase 2: Launch site
-- [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever)
-- [ ] Download page: one button per platform, file sizes and checksums
-- [ ] **Privacy policy (required by every app store):** ReadMD collects nothing
-- [ ] Support / contact page
-- [ ] Changelog / release notes
-- [ ] Simple user guide: opening files, shortcuts, themes
-- [ ] License page (GPL-3.0 + App Store exception) and link to source code
+- [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever). Built 2026-12-12; screenshots are on the user guide, not yet on the home page
+- [ ] Download page: one button per platform, file sizes and checksums. Buttons built (they point at `website/_redirects`, which needs the real addresses); sizes and checksums still to add
+- [x] **Privacy policy (required by every app store):** ReadMD collects nothing
+- [x] Support / contact page
+- [x] Changelog / release notes
+- [x] Simple user guide: opening files, shortcuts, themes (Windows app; shortcuts copied from its F1 list)
+- [ ] License page (GPL-3.0 + App Store exception) and link to source code. Page built; add the source link when the repo goes public
 - [ ] Store badges (Microsoft Store, Google Play, F-Droid)
 
 ## Quality
-- [ ] Works well on phones
-- [ ] Light theme only (decided 2026-12-07: no dark mode)
-- [ ] Fast: tiny pages, compressed images
-- [ ] Basic SEO: titles, descriptions, `sitemap.xml`, `robots.txt`
-- [ ] Accessibility: alt text, contrast, keyboard navigation
+- [x] Works well on phones
+- [x] Light theme only (decided 2026-12-07: no dark mode)
+- [x] Fast: tiny pages, compressed images
+- [x] Basic SEO: titles, descriptions, `sitemap.xml`, `robots.txt`
+- [x] Accessibility: alt text, contrast, keyboard navigation, skip link
