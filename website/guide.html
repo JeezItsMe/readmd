@@ -19,7 +19,7 @@
   <meta property="og:image" content="https://readmd.org/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="ReadMD: a tiny, fast Markdown reader. Coming soon.">
+  <meta property="og:image:alt" content="ReadMD: a tiny, fast Markdown reader.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://readmd.org/guide">
 </head>
@@ -32,14 +32,38 @@
   <main id="main">
 <article class="prose wide">
       <h1>User guide</h1>
-      <p class="note">This guide describes the Windows app before its first release, so details may change.</p>
+      <p class="note">This guide covers ReadMD for Windows.</p>
       <ul class="shots">
-        <li><figure><a href="/screenshots/shot-reading.png"><img src="/screenshots/shot-reading.png" alt="A document with headings, lists and task boxes" width="1230" height="723" loading="lazy"></a><figcaption>Reading a document</figcaption></figure></li>
-        <li><figure><a href="/screenshots/shot-contents.png"><img src="/screenshots/shot-contents.png" alt="The table of contents beside a document" width="1230" height="723" loading="lazy"></a><figcaption>Table of contents</figcaption></figure></li>
-        <li><figure><a href="/screenshots/shot-dark.png"><img src="/screenshots/shot-dark.png" alt="A table and a code block in the dark theme" width="1230" height="723" loading="lazy"></a><figcaption>Dark theme</figcaption></figure></li>
-        <li><figure><a href="/screenshots/shot-find.png"><img src="/screenshots/shot-find.png" alt="The Find box, with the match highlighted" width="1230" height="723" loading="lazy"></a><figcaption>Find in document</figcaption></figure></li>
+        <li>
+          <figure><button type="button" popovertarget="shot-reading" aria-label="Enlarge: Reading a document"><img src="/screenshots/shot-reading.png" alt="A document with headings, lists and task boxes" width="1230" height="723" loading="lazy"></button><figcaption>Reading a document</figcaption></figure>
+          <div id="shot-reading" class="lightbox" popover aria-label="Reading a document">
+            <button type="button" class="close" popovertarget="shot-reading" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-reading.png" alt="A document with headings, lists and task boxes" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-contents" aria-label="Enlarge: Table of contents"><img src="/screenshots/shot-contents.png" alt="The table of contents beside a document" width="1230" height="723" loading="lazy"></button><figcaption>Table of contents</figcaption></figure>
+          <div id="shot-contents" class="lightbox" popover aria-label="Table of contents">
+            <button type="button" class="close" popovertarget="shot-contents" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-contents.png" alt="The table of contents beside a document" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-dark" aria-label="Enlarge: Dark theme"><img src="/screenshots/shot-dark.png" alt="A table and a code block in the dark theme" width="1230" height="723" loading="lazy"></button><figcaption>Dark theme</figcaption></figure>
+          <div id="shot-dark" class="lightbox" popover aria-label="Dark theme">
+            <button type="button" class="close" popovertarget="shot-dark" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-dark.png" alt="A table and a code block in the dark theme" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-find" aria-label="Enlarge: Find in document"><img src="/screenshots/shot-find.png" alt="The Find box, with the match highlighted" width="1230" height="723" loading="lazy"></button><figcaption>Find in document</figcaption></figure>
+          <div id="shot-find" class="lightbox" popover aria-label="Find in document">
+            <button type="button" class="close" popovertarget="shot-find" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-find.png" alt="The Find box, with the match highlighted" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
       </ul>
-      <p class="note">Select a picture to see it full size.</p>
+      <p class="note">Select a picture to enlarge it.</p>
 
       <h2>Open a file</h2>
       <ul>

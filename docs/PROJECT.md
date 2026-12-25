@@ -55,7 +55,8 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 - [ ] Google Play: finish identity verification and plan the app ID (e.g. `org.readmd.app`)
 - [ ] Apple Developer Program ($99/year), when the Mac/iOS apps start
 - [ ] SignPath Foundation: apply once the repo is public and has a first release
-- [ ] `hello@readmd.org` (Cloudflare Email Routing to your inbox)
+- [x] `hello@readmd.org` (Cloudflare Email Routing to your inbox, send-as from Gmail): set up and tested (2026-12-13)
+- [ ] Tip page for the website's "Buy me a coffee" button: set it up (Ko-fi with Stripe, paying into Wise, is the suggested route), then put its address in `website/_redirects`
 
 ### Branding
 - [x] App icon chosen (2026-12-07): white page with a monospace ".md" on a blue tile (`#3451d1`). Master file: `branding/icon.svg`; other drafts in `branding/icon-options/`. Every platform's icons are made from the master.
