@@ -43,6 +43,7 @@ The favicon and iPhone icon are made from `branding/icon.svg`; the header logo a
 - [x] Simple user guide: opening files, shortcuts, themes (Windows app; shortcuts copied from its F1 list)
 - [ ] License page (GPL-3.0 + App Store exception) and link to source code. Page built; add the source link when the repo goes public
 - [ ] Store badges (Microsoft Store, Google Play, App Store, F-Droid): the official badge on each card once that app is listed, unchanged, stored in `website/`, never loaded from the store's servers. No Windows or bare Apple logo
+- [ ] Just before going live, recount the prompts and update the number on the Author page (more than 350 on 2026-12-26; it shows in red until the `update-me` tag is removed from `website/author.html`)
 
 ## Quality
 - [x] Works well on phones
