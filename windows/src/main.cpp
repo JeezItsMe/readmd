@@ -1113,9 +1113,10 @@ bool App::on_gesture(LPARAM lp) {
 }
 
 // File > Make ReadMD the default. Registers ReadMD as a choice for .md
-// files, then lets the user pick it: Windows 8+ allows nothing else.
+// files (the Store package is already one), then lets the user pick it:
+// Windows 8+ allows nothing else.
 void App::make_default_app() {
-    if (!register_file_types()) {
+    if (!is_packaged() && !register_file_types()) {
         MessageBoxW(hwnd_, L"Could not register ReadMD for Markdown files.", kAppName, MB_OK | MB_ICONERROR);
         return;
     }

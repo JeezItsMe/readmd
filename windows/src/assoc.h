@@ -18,6 +18,10 @@ namespace readmd_win {
 bool register_file_types(const std::wstring& exe_file = std::wstring(), bool all_users = false);
 // Removes everything register_file_types() wrote (for the uninstaller).
 void unregister_file_types(bool all_users = false);
+// True when running from the Microsoft Store package. Its file types come from
+// the package manifest, and its registry writes are private to it, so it must
+// not call register_file_types().
+bool is_packaged();
 // True if .md files already open with ReadMD.
 bool is_default_markdown_app();
 // Opens Windows' dialog where the user chooses the default app.
