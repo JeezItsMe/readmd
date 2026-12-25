@@ -27,7 +27,9 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 
 Site text is written as if ReadMD is already released: no "coming soon", "not yet" or "when it is out". Phase 1 below records the earlier placeholder page.
 
-Before going live these must be true: the addresses in `website/_redirects` are real, the Windows downloads are signed and published with checksums, the coffee button has a real tip page address, and the source repository is public.
+One exception (2026-12-26): until the downloads exist, the download section is greyed out with a "Coming soon" stamp.
+
+Before removing the stamp these must be true: the addresses in `website/_redirects` are real, the Windows downloads are signed and published with checksums, the coffee button has a real tip page address, and the source repository is public.
 
 ## Phase 1: "Coming soon" page (go live early)
 - [x] One page: logo, one-line description, "coming to Windows, Android, Mac, iOS and Linux", "free and open source"
