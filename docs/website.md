@@ -42,7 +42,7 @@ The favicon and iPhone icon are made from `branding/icon.svg`; the header logo a
 - [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever). Built 2026-12-12; screenshots are on the user guide, not yet on the home page
 - [ ] Download section on the home page (the separate page was removed 2026-12-26): one button per platform, file sizes and checksums. Buttons built (they point at `website/_redirects`, which needs the real addresses); sizes and checksums still to add
 - [x] **Privacy policy (required by every app store):** ReadMD collects nothing
-- [ ] Code signing policy page (needed to apply to SignPath). Written on branch `claude/code-signing-page`; not merged
+- [x] Code signing policy page (needed to apply to SignPath): readmd.org/code-signing, live since 2026-12-26
 - [x] Support / contact page
 - [x] Changelog / release notes
 - [x] Simple user guide: opening files, shortcuts, themes (Windows app; shortcuts copied from its F1 list)
