@@ -1125,12 +1125,18 @@ void App::make_default_app() {
         return;
     }
     if (default_apps_in_settings()) {
-        if (MessageBoxW(hwnd_,
-                        L"Windows asks you to make this choice yourself.\n\n"
-                        L"In the Settings window that opens, pick .md (search for it if needed) and choose ReadMD. "
-                        L"Or right-click any .md file, then Open with > Choose another app > ReadMD > Always.",
-                        kAppName, MB_OKCANCEL | MB_ICONINFORMATION) != IDOK)
-            return;
+        // Settings differs: Windows 11 shows ReadMD's own page, Windows 10 a
+        // general page where file types are behind a link.
+        const wchar_t* steps =
+            default_apps_has_app_page()
+                ? L"Windows asks you to make this choice yourself.\n\n"
+                  L"In the Settings window that opens, pick .md and choose ReadMD. "
+                  L"Or right-click any .md file, then Open with > Choose another app > ReadMD > Always."
+                : L"Windows asks you to make this choice yourself.\n\n"
+                  L"In the Settings window that opens, scroll down to \"Choose default apps by file type\", "
+                  L"find .md and choose ReadMD. "
+                  L"Or right-click any .md file, then Open with > Choose another app > ReadMD > Always.";
+        if (MessageBoxW(hwnd_, steps, kAppName, MB_OKCANCEL | MB_ICONINFORMATION) != IDOK) return;
     }
     if (!show_default_apps(hwnd_))
         MessageBoxW(hwnd_,

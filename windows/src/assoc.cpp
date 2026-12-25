@@ -153,6 +153,15 @@ bool default_apps_in_settings() {
     return VerifyVersionInfoW(&v, VER_MAJORVERSION, mask) != FALSE;
 }
 
+bool default_apps_has_app_page() {
+    // Windows 11 is version 10.0 too: its builds start at 22000.
+    OSVERSIONINFOEXW v = {};
+    v.dwOSVersionInfoSize = sizeof(v);
+    v.dwBuildNumber = 22000;
+    DWORDLONG mask = VerSetConditionMask(0, VER_BUILDNUMBER, VER_GREATER_EQUAL);
+    return VerifyVersionInfoW(&v, VER_BUILDNUMBER, mask) != FALSE;
+}
+
 bool show_default_apps(HWND owner) {
     if (default_apps_in_settings()) {
         // Windows 11 opens ReadMD's own page; Windows 10 the Default apps page.

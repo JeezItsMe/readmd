@@ -28,5 +28,7 @@ bool is_default_markdown_app();
 bool show_default_apps(HWND owner);
 // True on Windows 10 and later, where that dialog is the Settings app.
 bool default_apps_in_settings();
+// True on Windows 11, where Settings opens straight on ReadMD's own page.
+bool default_apps_has_app_page();
 
 }  // namespace readmd_win

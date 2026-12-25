@@ -650,3 +650,5 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 | MSIX10-13 | x86 uninstalls | **PASSED** | |
 
 Still not run: Windows 10 1809 (no image for it on the test PC).
+
+After this run the Make default message was reworded for Windows 10 (it points to **Choose default apps by file type**). The new message was seen on Windows 10 22H2 with the plain x64 `.exe`; the Windows 11 wording was not re-run.
