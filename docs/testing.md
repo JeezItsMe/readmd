@@ -618,7 +618,7 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 | **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), driving the app with a PowerShell script inside the Hyper-V virtual machine (keyboard input, screenshots from the host) |
 | **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
 | **Machine** | Hyper-V virtual machine `Win10`, Windows 10 Pro 22H2 (build 19045), no network |
-| **Builds tested** | `ReadMD-1.0.0.0.msixbundle` built from commit `d96d638` (the Store branch with `main` merged in), signed with a temporary certificate. The Store signs with Microsoft's |
+| **Builds tested** | `ReadMD-1.0.0.0.msixbundle` built from commit `35a0c52` (the Store branch with `main` merged in), signed with a temporary certificate. The Store signs with Microsoft's |
 | **Security setting** | The VM was made to trust the temporary certificate, with the owner's approval. A checkpoint was restored afterwards, removing it |
 
 ### Results
