@@ -23,7 +23,7 @@ using Microsoft::WRL::ComPtr;
 
 constexpr wchar_t kName[] = L"ReadMD";
 constexpr wchar_t kTitle[] = L"ReadMD Setup";
-constexpr wchar_t kVersion[] = L"0.1.0";
+constexpr wchar_t kVersion[] = L"1.0.0";
 constexpr wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ReadMD";
 constexpr int kDone = 0, kFailed = 1, kInUse = 2;
 constexpr int kX64Resource = 101, kX86Resource = 102;
@@ -348,7 +348,7 @@ void build_controls(HWND hwnd, const Window& w) {
     HANDLE image = LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, w.px(64), w.px(64), 0);
     SendMessageW(icon, STM_SETICON, reinterpret_cast<WPARAM>(image), 0);
     child(hwnd, w, L"STATIC", kName, 0, 108, 22, 300, 40, 0, big);
-    child(hwnd, w, L"STATIC", L"A free, lightweight Markdown reader.\nVersion 0.1.0", 0, 108, 64, 310, 36, 0, normal);
+    child(hwnd, w, L"STATIC", L"A free, lightweight Markdown reader.\nVersion 1.0.0", 0, 108, 64, 310, 36, 0, normal);
 
     child(hwnd, w, L"BUTTON", L"Open .md files with ReadMD", BS_AUTOCHECKBOX | WS_TABSTOP, 24, 118, 390, 22, kIdAssoc,
           normal);

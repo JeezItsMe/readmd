@@ -5,8 +5,8 @@
 102 RCDATA "@READMD_X86_PATH@"
 
 1 VERSIONINFO
-FILEVERSION 0,1,0,0
-PRODUCTVERSION 0,1,0,0
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
 FILEOS 0x40004L
 FILETYPE 0x1L
 BEGIN
@@ -16,12 +16,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Rays Studio"
             VALUE "FileDescription", "ReadMD Setup"
-            VALUE "FileVersion", "0.1.0.0"
+            VALUE "FileVersion", "1.0.0.0"
             VALUE "InternalName", "ReadMD-Setup"
             VALUE "LegalCopyright", "Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception."
             VALUE "OriginalFilename", "ReadMD-Setup.exe"
             VALUE "ProductName", "ReadMD"
-            VALUE "ProductVersion", "0.1.0"
+            VALUE "ProductVersion", "1.0.0"
         END
     END
     BLOCK "VarFileInfo"
