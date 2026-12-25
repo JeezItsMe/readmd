@@ -10,12 +10,16 @@ Used by every app. Windows and Linux link it directly. Swift and Kotlin call it 
 - RAII for every resource (files, handles, COM objects, memory). No bare `new`/`delete`.
 - Standard library containers (`std::vector`, `std::string`). Text is UTF-8 inside the core.
 - These flags are `PUBLIC` on the `readmd_core` CMake target, so every app that links the core gets them.
-- Third-party code lives in `core/third_party/`, unmodified, with a `VERSION` note per library.
+- Third-party code lives in `core/third_party/`, unmodified, with a `VERSION.txt` note per library.
 
 ## Setup
 - [x] `core/` folder with a CMake build
-- [x] Copy md4c into `core/third_party/md4c` (pin the version and record it in a `VERSION` note): v0.6.0
+- [x] Copy md4c into `core/third_party/md4c` (pin the version and record it in a `VERSION.txt` note): v0.6.0
 - [x] C++ rules written down: C++17, no exceptions, no RTTI, RAII, standard library containers (see "C++ rules" above)
+- [x] Design system in `include/readmd/theme.h`: colours, text sizes and spacing for every app (Android uses it)
+- [ ] Windows reads its colours and sizes from `theme.h` instead of its own copy
+- [x] Same fonts on every platform: Red Hat Text and Red Hat Mono in `core/fonts/` (SIL Open Font License); Bangla, Arabic and other scripts use the system fonts
+- [ ] Windows draws the document text with the fonts in `core/fonts/` (menus and dialogs stay native)
 
 ## Parsing
 - [x] Wrap md4c: Markdown text → our own document tree (blocks + inline spans)

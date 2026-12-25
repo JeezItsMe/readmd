@@ -6,7 +6,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths: ['windows/**', 'core/**', '.github/workflows/windows.yml']
   pull_request:
+    paths: ['windows/**', 'core/**', '.github/workflows/windows.yml']
   workflow_dispatch:
 
 permissions:
@@ -55,6 +57,10 @@ jobs:
           (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() + "  ReadMD.exe" | Out-File -Encoding ascii "$dir/ReadMD.exe.sha256"
           Get-Content "$dir/ReadMD.exe.sha256"
 
+      - name: Smoke test
+        shell: pwsh
+        run: windows/tests/smoke.ps1 -Exe build/windows-${{ matrix.name }}/Release/ReadMD.exe
+
       - uses: actions/upload-artifact@v4
         with:
           name: ReadMD-windows-${{ matrix.name }}
@@ -91,6 +97,12 @@ jobs:
           $dir = "build/setup/Release"
           (Get-FileHash "$dir/ReadMD-Setup.exe" -Algorithm SHA256).Hash.ToLower() + "  ReadMD-Setup.exe" | Out-File -Encoding ascii "$dir/ReadMD-Setup.exe.sha256"
           Get-Content "$dir/ReadMD-Setup.exe.sha256"
+
+      - name: Test silent install and uninstall
+        shell: pwsh
+        run: |
+          windows/tests/installer.ps1 -Setup build/setup/Release/ReadMD-Setup.exe
+          windows/tests/installer.ps1 -Setup build/setup/Release/ReadMD-Setup.exe -AllUsers
 
       - uses: actions/upload-artifact@v4
         with:

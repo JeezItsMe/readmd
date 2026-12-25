@@ -100,11 +100,18 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [x] Test on Windows 7 SP1 with and without the Platform Update (the 2015 image included it; tested with it, then uninstalled KB2670838 and tested again: both pass)
 - [x] Fix: the window opened taller than a 1024x768 work area, hiding its bottom (and the zoom % label) under the taskbar; the initial size and position are now kept inside the work area (`fit_to_work_area`, re-checked in the Windows 7 VM 2026-12-09)
 - [x] Fix: an empty window (Ctrl+N) showed an empty "CONTENTS" panel; the panel now appears only once a file is open (re-checked in the VM; the "stray blue marker" first reported was the window behind, not a bug)
-- [ ] Decide on a GDI fallback if Direct2D isn't available
+- [x] Decide on a GDI fallback if Direct2D isn't available: **none** (2026-12-12). Windows 7 SP1 and later include Direct2D, which also draws without a graphics card; the app shows a message if it is missing
 - [ ] Test on Windows 8.1
+- [x] Test on Windows 11 24H2 in Windows Sandbox (2026-12-12, x64 and x86): two failures, below; run W11 in [testing.md](testing.md)
+- [x] Test on Windows 10 22H2 in a Hyper-V VM (2026-12-12, x64 and x86): the two Windows 11 failures plus a title bar one, below; run W10 in [testing.md](testing.md)
+- [x] Fix: UTF-16 files show as unreadable text (W11-F1): merged, and tested in the Windows 10 VM, x64 and x86 (run BIG2 in [testing.md](testing.md))
+- [x] Fix: the x86 build crashes opening a 10 MB document, and large files use a lot of memory (W11-F2, O-1): merged; x86 opens 10 MB and 50 MB in the Windows 10 VM (run BIG2 in [testing.md](testing.md))
+- [x] Fix: on Windows 10 the title bar is not repainted after a theme change until the window is refocused (W10-F3): fixed and re-tested in the Windows 10 VM, x64 and x86, focused and unfocused (run TB in [testing.md](testing.md))
 
 ## Milestone 5: quality
+- [ ] Big files: open Markdown up to 50 MB quickly. Merged. Tested in the Windows 10 VM, x64 and x86: 10 MB opens in 0.5 s, 50 MB in about 2.4 s, 3000 images open at once, all reader features still work (run BIG2 in [testing.md](testing.md)). Still to do: test on Windows 7 and 8.1
 - [ ] Startup time under 100 ms
+- [x] Fix: the contents panel highlighted the previous heading after jumping to the last one (BIG2-O1): fixed and tested in the Windows 10 VM, x64 and x86 (run TOC in [testing.md](testing.md))
 - [ ] Never crashes on bad or huge files (core fuzzing + manual tests)
 - [ ] Screen reader support (UI Automation)
 - [ ] Multiple languages for the app's own text (menus, messages, dialogs): move every string into one table, pick the language from Windows, decide which languages to start with and how translations are contributed, and check right-to-left languages (Arabic, Hebrew) for both the UI and documents
@@ -132,3 +139,22 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [ ] winget package
 - [ ] `.msi` for IT admins (later)
 - [ ] Decide on an update check (none, or a quiet opt-in check)
+
+## Milestone 8: crash reports and feedback
+Added 2026-12-12. Do it **before the first public release** (Milestone 7); it is numbered 8 only so the older milestones keep their numbers. The collector is built into `ReadMD.exe`, with no third-party service or library in the app. **Nothing is ever sent without the user's consent.**
+
+**Crash reports**
+- [ ] Catch crashes in the app and write a report to the user's own PC (`%LOCALAPPDATA%\ReadMD\Crashes`, keeping only the last few): ReadMD version, x64 or x86, Windows version, DPI and theme, exception code and call stack (a small minidump through `dbghelp.dll`, part of Windows). Must work on Windows 7
+- [ ] On the next start after a crash, ask the user: show what is in the report, an optional "what were you doing?" box, an optional email, then **Send** or **Don't send**
+- [ ] Never include document text, file names, folder paths or the user name. Check this in a real dump, since memory can hold document text
+- [ ] Help → Report a Problem…: send or delete a saved report later, or describe a problem that didn't crash
+- [ ] Keep the debug symbols (`.pdb`) of every released build, so a report can be read
+- [ ] Test with a forced crash on Windows 7, 10 and 11, x64 and x86
+
+**Comments and suggestions**
+- [ ] Help → Send Feedback…: a comment or suggestion, an optional email, and the version details that go with it
+- [ ] Offline or failed send: keep the text and offer to try again or copy it
+
+**Before building**
+- [ ] Decide where reports and feedback go (our own endpoint on readmd.org, an email the user sends, or GitHub issues) and how long they are kept
+- [ ] Privacy policy on readmd.org says what is collected, why, and how to have it deleted (also needed for the Microsoft Store listing)

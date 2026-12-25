@@ -52,18 +52,24 @@ function AppArt($dc, $size) {
     $dc.Pop(); $dc.Pop(); $dc.Pop()
 }
 
-# A document page with the ReadMD tile on it, like Office document icons.
+# A document page with the ReadMD tile on it, like Office document icons. It
+# stays a page at every size, so a .md file never looks like the app itself.
 function FileArt($dc, $size) {
-    if ($size -le 24) { AppArt $dc $size; return }  # too small for a page and a badge
+    $small = $size -le 24
     $edge = [Math]::Max(1.5, 64.0 / $size)  # at least one pixel
     Shape $dc 'M13 2H40L55 17V59a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z' (Brush '#ffffff') (Pen '#8c93a8' $edge)
     Shape $dc 'M40 2V14a3 3 0 0 0 3 3H55z' (Brush '#dfe4f7') (Pen '#8c93a8' $edge)
-    foreach ($y in 13, 20) { Shape $dc "M18 ${y}H33" $null (Pen '#c3c8d8' 2.6) }
-    $dc.PushTransform((New-Object Windows.Media.TranslateTransform 3, 24))
-    $dc.PushTransform((New-Object Windows.Media.ScaleTransform 0.58, 0.58))
+    if ($small) {  # no text lines, and a larger tile so it still reads
+        $x = 4; $y = 22; $scale = 0.62; $stroke = 4.6
+    } else {
+        foreach ($line in 13, 20) { Shape $dc "M18 ${line}H33" $null (Pen '#c3c8d8' 2.6) }
+        $x = 3; $y = 24; $scale = 0.58; $stroke = 4.0
+    }
+    $dc.PushTransform((New-Object Windows.Media.TranslateTransform $x, $y))
+    $dc.PushTransform((New-Object Windows.Media.ScaleTransform $scale, $scale))
     $dc.DrawRoundedRectangle((Brush $Blue), $null, (New-Object Windows.Rect 0, 0, 64, 64), 14, 14)
     $dc.PushTransform((New-Object Windows.Media.ScaleTransform 1.3, 1.3, 32, 33))
-    Lettering $dc '#ffffff' 4.0 1.2
+    Lettering $dc '#ffffff' $stroke 1.2
     $dc.Pop(); $dc.Pop(); $dc.Pop()
 }
 

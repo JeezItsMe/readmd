@@ -30,11 +30,29 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 
 **Code signing.** Every file we ship is signed through SignPath Foundation. No unsigned releases: Windows 11 Smart App Control blocks them outright, as we saw with Tinta's unsigned exe. Until SignPath approves the project, the Store build (signed by Microsoft) is the safe way to distribute.
 
+**One design system.** Colours, text sizes and spacing live in the core (`core/include/readmd/theme.h`) so every app looks the same. The document text uses the same fonts everywhere, from `core/fonts/`: Red Hat Text, and Red Hat Mono for code. On Windows, menus, dialogs and other window parts keep the native Windows font.
+
 **License.** GPL-3.0 (`LICENSE`) plus an App Store exception (`LICENSE-EXCEPTION.md`, an additional permission under GPL v3 section 7). Nobody can make a closed-source copy, and the app can still ship on the Apple, Microsoft and Google stores. Contributions come in under the same terms. md4c's MIT license is compatible. The ReadMD name and domain aren't covered by the license.
 
 **Repo.** One repo for every platform (`core/`, `windows/`, `linux/`, `apple/`, `android/`, `website/`): `JeezItsMe/readmd`, **private until ReadMD is ready**. Then it becomes public, possibly with the early history squashed first.
 
 **Reference.** [Tinta](https://github.com/oipoistar/tinta) (MIT) uses the same Windows stack. ReadMD stands out with Windows 7/8 support, native apps on every platform, and staying a pure, small reader.
+
+## How we work
+
+- **Code goes through a pull request:** a branch, a pull request, the checks pass, then merge. **Documentation only** may go straight to `main`.
+- **GitHub runs the checks for what changed** (`.github/workflows/`):
+
+| Changed | Checks |
+|---|---|
+| `core/` | Core tests, Windows build and tests, Android build and lint |
+| `windows/` | Windows build, smoke test, silent install and uninstall |
+| `android/` | Android build and lint |
+| Documentation | None |
+
+- **A fixed bug gets a test** in the core tests or the smoke test. A test for a bug that is still open is marked as expected to fail, and the fix removes the mark.
+- The checks do not judge how things look: try each release by hand.
+- While the repo is private GitHub cannot enforce this. When it goes public, protect `main` (path-filtered checks that are skipped would block a required check, so plan for that).
 
 ---
 
@@ -64,6 +82,13 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 - [ ] Icon sets for every platform. At 16 px the ".md" is too small to read; if needed, use `branding/icon-options/f-mono-md.svg` (big ".md" on the tile) for the smallest sizes.
 - [ ] Colors and typography for the website and store listings
 - [ ] One-line and one-paragraph descriptions, reused everywhere
+
+### Crash reports and feedback (every app)
+Windows first: [Milestone 8](windows.md#milestone-8-crash-reports-and-feedback). The other apps follow the same rules.
+- [ ] Every app collects its own crash reports and sends them only with the user's consent, never with document content
+- [ ] Every app has menu entries for Send Feedback (comments and suggestions) and Report a Problem
+- [ ] One place receives reports and feedback from all apps (to be decided)
+- [ ] The privacy policy covers both
 
 ### Going public
 - [ ] Decide whether to squash early history

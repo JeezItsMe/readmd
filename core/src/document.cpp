@@ -29,6 +29,28 @@ void append_utf8(std::string& out, unsigned cp) {
     }
 }
 
+// UTF-16 with its byte-order mark already skipped -> UTF-8. Unpaired
+// surrogates become U+FFFD; an odd last byte is dropped.
+std::string utf16_to_utf8(const unsigned char* s, std::size_t size, bool big_endian) {
+    auto unit = [&](std::size_t i) -> unsigned {
+        return big_endian ? (s[i] << 8) | s[i + 1] : s[i] | (s[i + 1] << 8);
+    };
+    std::string out;
+    out.reserve(size / 2);
+    for (std::size_t i = 0; i + 1 < size; i += 2) {
+        unsigned cp = unit(i);
+        if (cp >= 0xD800 && cp <= 0xDBFF && i + 3 < size) {
+            unsigned low = unit(i + 2);
+            if (low >= 0xDC00 && low <= 0xDFFF) {
+                cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                i += 2;
+            }
+        }
+        append_utf8(out, cp);  // turns 0 and lone surrogates into U+FFFD
+    }
+    return out;
+}
+
 // Decodes numeric entities and common named ones. Unknown named entities
 // are kept as written (a full table comes later).
 std::string decode_entity(const char* s, std::size_t n) {
@@ -128,7 +150,10 @@ struct Builder {
         if (b.kind == BlockKind::Code) {
             if (keep && t[keep - 1] == '\n') --keep;
         } else {
-            while (keep && (t[keep - 1] == ' ' || t[keep - 1] == '\n')) --keep;
+            // Not past a picture with no description: it sits between characters.
+            const Span* last = b.content.spans.empty() ? nullptr : &b.content.spans.back();
+            const std::size_t least = last && (last->flags & kImage) && last->start == last->end ? last->end : 0;
+            while (keep > least && (t[keep - 1] == ' ' || t[keep - 1] == '\n')) --keep;
         }
         t.resize(keep);
         std::vector<Span>& spans = b.content.spans;
@@ -453,7 +478,16 @@ int on_text(MD_TEXTTYPE type, const MD_CHAR* text, MD_SIZE size, void* userdata)
 bool parse_markdown(const char* text, std::size_t size, Document& out) {
     out.blocks.clear();
     out.links.clear();
-    if (size >= 3 && static_cast<unsigned char>(text[0]) == 0xEF &&
+    // Windows tools often save UTF-16 (PowerShell 5.1's ">" does). Only a
+    // byte-order mark says so; everything else is read as UTF-8.
+    std::string converted;
+    const auto* bytes = reinterpret_cast<const unsigned char*>(text);
+    if (size >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF))) {
+        converted = utf16_to_utf8(bytes + 2, size - 2, bytes[0] == 0xFE);
+        text = converted.data();
+        size = converted.size();
+    } else if (size >= 3 && static_cast<unsigned char>(text[0]) == 0xEF &&
+
         static_cast<unsigned char>(text[1]) == 0xBB &&
         static_cast<unsigned char>(text[2]) == 0xBF) {
         text += 3;

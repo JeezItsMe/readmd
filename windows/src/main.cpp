@@ -185,7 +185,15 @@ void apply_dark_frame(HWND hwnd, bool dark) {
     // Redraw the frame now, not at the next activation.
     SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
                  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    // Windows 10 ignores that for the caption: it keeps the old colour and
+    // loses the window buttons until the next activation change. Fake one.
+    if (IsWindowVisible(hwnd)) {
+        BOOL active = GetActiveWindow() == hwnd;
+        SendMessageW(hwnd, WM_NCACTIVATE, !active, 0);
+        SendMessageW(hwnd, WM_NCACTIVATE, active, 0);
+    }
 }
+
 
 // "Choose your app mode" in Windows 10/11 Settings. Light on older systems.
 bool system_uses_dark_apps() {
@@ -198,6 +206,8 @@ bool system_uses_dark_apps() {
 
 // ---- Files ----
 
+constexpr int kMaxFileMB = 50;  // tested up to this size
+
 bool read_whole_file(const std::wstring& path, std::string& out, DWORD& error) {
     FileHandle f(CreateFileW(path.c_str(), GENERIC_READ,
                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -205,7 +215,7 @@ bool read_whole_file(const std::wstring& path, std::string& out, DWORD& error) {
     if (f.h == INVALID_HANDLE_VALUE) { error = GetLastError(); return false; }
     LARGE_INTEGER size = {};
     if (!GetFileSizeEx(f.h, &size)) { error = GetLastError(); return false; }
-    if (size.QuadPart > 512LL * 1024 * 1024) { error = ERROR_FILE_TOO_LARGE; return false; }
+    if (size.QuadPart > kMaxFileMB * 1024LL * 1024) { error = ERROR_FILE_TOO_LARGE; return false; }
     out.resize(static_cast<std::size_t>(size.QuadPart));
     std::size_t done = 0;
     while (done < out.size()) {
@@ -398,7 +408,7 @@ public:
 private:
     struct Visit {
         std::wstring path;
-        float position;  // scroll / content height, so it survives zoom changes
+        double position;  // DocumentView::position_at, so it survives zoom changes
     };
 
     static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
@@ -419,15 +429,16 @@ private:
     float doc_view_width() const { return std::max(1.0f, (client_width() - toc_width()) / zoom_); }
     float doc_view_height() const { return client_height() / zoom_; }
     float pixels_to_dips(int px) const;
-    D2D1_POINT_2F to_doc(LPARAM lp) const;  // client pixels -> document coordinates
+    DocPoint to_doc(LPARAM lp) const;   // client pixels -> document coordinates
     bool over_toc(LPARAM lp) const;
 
-    void scroll_to(float y);
+    void scroll_to(double y);
     void scroll_by(float dy) { scroll_to(scroll_ + dy); }
     void scroll_by_dips(float d) { scroll_by(d / zoom_); }
     void update_scrollbar();
     void relayout_if_needed();
-    float position() const;
+    double position() const { return view_.position_at(scroll_); }
+    void restore_position(double position);
     void sync_toc();
 
     void copy_selection();
@@ -480,7 +491,7 @@ private:
     ChangeWatch watch_;
     std::vector<Visit> back_, forward_;
 
-    float scroll_ = 0.0f;  // document units
+    double scroll_ = 0.0;  // document units
     int wheel_remainder_ = 0;
     int zoom_wheel_remainder_ = 0;
 
@@ -557,9 +568,9 @@ float App::toc_width() const {
     return (settings_.toc && view_.has_document() && client_width() >= kTocMinWindow) ? kTocWidth : 0.0f;
 }
 
-D2D1_POINT_2F App::to_doc(LPARAM lp) const {
+DocPoint App::to_doc(LPARAM lp) const {
     float x = pixels_to_dips(GET_X_LPARAM(lp)), y = pixels_to_dips(GET_Y_LPARAM(lp));
-    return D2D1::Point2F((x - toc_width()) / zoom_, (y + std::round(scroll_ * zoom_)) / zoom_);
+    return {(x - toc_width()) / zoom_, scroll_ + y / zoom_};
 }
 
 bool App::over_toc(LPARAM lp) const {
@@ -570,19 +581,28 @@ bool App::over_toc(LPARAM lp) const {
 void App::relayout_if_needed() {
     float w = doc_view_width();
     if (!view_.needs_layout(w)) return;
+    // Keep the same text at the top: its offset changes with the width.
+    const bool keep = view_.is_laid_out();
+    const double at = keep ? position() : 0.0;
     view_.layout(w);
+    if (keep) scroll_ = view_.scroll_for_position(at);
+    scroll_ = view_.realize(scroll_, doc_view_height());
     update_scrollbar();
 }
 
 void App::sync_toc() {
     if (toc_width() <= 0) return;
     toc_.update(view_, kTocWidth);
-    if (toc_.set_current(view_, scroll_)) toc_.reveal_current(client_height());
+    const bool at_bottom = scroll_ > 0 && scroll_ >= view_.content_height() - doc_view_height() - 1.0;
+    if (toc_.set_current(view_, scroll_, at_bottom)) toc_.reveal_current(client_height());
 }
 
 void App::paint() {
     if (!create_render_target()) return;
     relayout_if_needed();
+    const double settled = view_.realize(scroll_, doc_view_height());
+    if (settled != scroll_) scroll_ = settled;
+    update_scrollbar();
     float tw = toc_width(), w = client_width(), h = client_height();
     rt_->BeginDraw();
     rt_->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -613,18 +633,20 @@ void App::update_scrollbar() {
     SetScrollInfo(hwnd_, SB_VERT, &si, TRUE);
 }
 
-void App::scroll_to(float y) {
-    float max_scroll = std::max(0.0f, view_.content_height() - doc_view_height());
-    y = std::min(std::max(0.0f, y), max_scroll);
+void App::scroll_to(double y) {
+    double max_scroll = std::max(0.0, view_.content_height() - doc_view_height());
+    y = std::min(std::max(0.0, y), max_scroll);
     if (y == scroll_) return;
-    scroll_ = y;
+    scroll_ = view_.realize(y, doc_view_height());
     update_scrollbar();
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
-float App::position() const {
-    float h = view_.content_height();
-    return h > 0 ? scroll_ / h : 0.0f;
+void App::restore_position(double position) {
+    relayout_if_needed();
+    scroll_ = view_.realize(view_.scroll_for_position(position), doc_view_height());
+    update_scrollbar();
+    InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
 // Reads and shows a file. Errors show a message unless quiet.
@@ -636,7 +658,10 @@ bool App::load(const std::wstring& path, bool quiet) {
             wchar_t* sys = nullptr;
             FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
                            nullptr, err, 0, reinterpret_cast<wchar_t*>(&sys), 0, nullptr);
-            std::wstring msg = L"Could not open\n" + path + L"\n\n" + (sys ? sys : L"");
+            std::wstring why = sys ? sys : L"";
+            if (err == ERROR_FILE_TOO_LARGE)
+                why = L"ReadMD opens files up to " + std::to_wstring(kMaxFileMB) + L" MB.";
+            std::wstring msg = L"Could not open\n" + path + L"\n\n" + why;
             if (sys) LocalFree(sys);
             MessageBoxW(hwnd_, msg.c_str(), kAppName, MB_OK | MB_ICONERROR);
         }
@@ -661,7 +686,7 @@ bool App::open_file(const std::wstring& path_in, OpenMode mode) {
     std::wstring path = full_path(path_in);
     bool had_doc = view_.has_document();
     Visit here = {path_, position()};
-    float keep = scroll_;
+    double keep = position();
     if (!load(path, mode == OpenMode::Reload)) return false;
 
     if (had_doc && (mode == OpenMode::User || mode == OpenMode::Link) && !same_path(here.path, path)) {
@@ -673,7 +698,8 @@ bool App::open_file(const std::wstring& path_in, OpenMode mode) {
 
     scroll_ = 0;
     relayout_if_needed();
-    if (mode == OpenMode::Reload) scroll_to(keep);
+    if (mode == OpenMode::Reload) restore_position(keep);
+    else scroll_ = view_.realize(0, doc_view_height());
     update_scrollbar();
     InvalidateRect(hwnd_, nullptr, FALSE);
     return true;
@@ -698,8 +724,7 @@ void App::go_history(bool back) {
     }
     from.pop_back();
     to.push_back(here);
-    relayout_if_needed();
-    scroll_to(v.position * view_.content_height());
+    restore_position(v.position);
 }
 
 void App::add_recent(const std::wstring& path) {
@@ -753,14 +778,11 @@ void App::open_files(const std::vector<std::wstring>& files) {
 void App::set_zoom(int percent, bool save) {
     percent = std::min(std::max(percent, kZoomMin), kZoomMax);
     if (percent != settings_.zoom) {
-        float pos = position();
+        double pos = position();
         settings_.zoom = percent;
         zoom_ = static_cast<float>(percent) / 100.0f;
-        relayout_if_needed();
-        scroll_ = -1;  // force the update below
-        scroll_to(pos * view_.content_height());
-        update_scrollbar();
-        InvalidateRect(hwnd_, nullptr, FALSE);
+        view_.invalidate_layout();
+        restore_position(pos);
     }
     show_zoom_badge();
     if (save) save_dword(L"Zoom", static_cast<DWORD>(settings_.zoom));
@@ -862,23 +884,27 @@ void App::toggle_toc() {
 void App::jump_heading(bool next) {
     relayout_if_needed();
     const auto& hs = view_.headings();
-    constexpr float kAbove = 12.0f;  // headings land a little below the top edge
-    float target = -1;
-    if (next) {
-        for (const HeadingInfo& h : hs)
-            if (h.y - kAbove > scroll_ + 1) { target = h.y - kAbove; break; }
-    } else {
-        for (const HeadingInfo& h : hs)
-            if (h.y - kAbove < scroll_ - 1) target = std::max(0.0f, h.y - kAbove);
-        if (target < 0 && scroll_ > 0) target = 0;
+    constexpr double kAbove = 12.0;  // headings land a little below the top edge
+    const int count = static_cast<int>(hs.size());
+    // The first heading that lands below the current offset.
+    int low = 0, high = count;
+    while (low < high) {
+        int mid = (low + high) / 2;
+        if (view_.heading_top(mid) - kAbove > scroll_ + (next ? 1 : -1)) high = mid;
+        else low = mid + 1;
     }
-    if (target >= 0) scroll_to(target);
+    if (next) {
+        if (low < count) scroll_to(view_.measure_heading(low) - kAbove);
+    } else {
+        if (low > 0) scroll_to(std::max(0.0, view_.measure_heading(low - 1) - kAbove));
+        else scroll_to(0);
+    }
 }
 
 void App::copy_selection() { copy_text(view_.selected_text()); }
 
 void App::scroll_into_view(TextPos p) {
-    float top = 0, bottom = 0;
+    double top = 0, bottom = 0;
     if (!view_.position_extent(p, &top, &bottom)) return;
     float vh = doc_view_height();
     if (top < scroll_ + 8 || bottom > scroll_ + vh - 8) scroll_to(top - vh / 3);
@@ -908,9 +934,9 @@ void App::find_again(bool forward) {
         return;
     }
     relayout_if_needed();
-    int start_item = view_.item_at_or_below(scroll_);
+    int start_unit = view_.unit_at(scroll_);
     if (view_.find(find_text_, forward, (find_flags_ & FR_MATCHCASE) != 0, (find_flags_ & FR_WHOLEWORD) != 0,
-                   start_item)) {
+                   start_unit)) {
         TextPos a = view_.anchor();
         scroll_into_view(a);
         InvalidateRect(hwnd_, nullptr, FALSE);
@@ -947,7 +973,7 @@ void App::show_context_menu(LPARAM lp) {
         LPARAM clp = MAKELPARAM(client.x, client.y);
         context_href_.clear();
         if (over_toc(clp)) return;
-        D2D1_POINT_2F p = to_doc(clp);
+        DocPoint p = to_doc(clp);
         view_.link_at(p.x, p.y, &context_href_);
     }
 
@@ -994,7 +1020,7 @@ void App::copy_text(const std::wstring& text) {
 }
 
 void App::scroll_to_anchor(const std::string& fragment) {
-    float y = view_.heading_y(percent_decode(fragment));
+    double y = view_.heading_y(percent_decode(fragment));
     if (y >= 0) scroll_to(y - 12);
 }
 
@@ -1426,9 +1452,9 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         if (over_toc(lp)) {
             int e = toc_.entry_at(pixels_to_dips(GET_Y_LPARAM(lp)));
             if (e >= 0) {
-                const auto& hs = view_.headings();
-                std::size_t h = static_cast<std::size_t>(toc_.heading_of(e));
-                if (h < hs.size()) scroll_to(hs[h].y - 12);
+                int heading = toc_.heading_of(e);
+                if (heading < static_cast<int>(view_.headings().size()))
+                    scroll_to(view_.measure_heading(heading) - 12);
             }
             return 0;
         }
@@ -1436,7 +1462,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         mouse_down_ = true;
         selecting_ = false;
         down_pt_ = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
-        D2D1_POINT_2F p = to_doc(lp);
+        DocPoint p = to_doc(lp);
         int tx = GET_X_LPARAM(lp) - dblclick_pt_.x, ty = GET_Y_LPARAM(lp) - dblclick_pt_.y;
         if (dblclick_time_ && GetMessageTime() - static_cast<LONG>(dblclick_time_) <=
                                   static_cast<LONG>(GetDoubleClickTime()) &&
@@ -1461,7 +1487,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
     case WM_LBUTTONDBLCLK: {
         SetFocus(hwnd_);
         if (over_toc(lp)) return handle(WM_LBUTTONDOWN, wp, lp);  // a second click on an entry
-        D2D1_POINT_2F p = to_doc(lp);
+        DocPoint p = to_doc(lp);
         view_.select_word(view_.hit_test(p.x, p.y, true));
         dblclick_time_ = static_cast<DWORD>(GetMessageTime());
         dblclick_pt_ = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
@@ -1480,7 +1506,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             int y = GET_Y_LPARAM(lp);
             if (y < 0) scroll_by_dips(-kLineStep);
             else if (y > rc.bottom) scroll_by_dips(kLineStep);
-            D2D1_POINT_2F p = to_doc(lp);
+            DocPoint p = to_doc(lp);
             view_.set_selection(view_.anchor(), view_.hit_test(p.x, p.y));
             InvalidateRect(hwnd_, nullptr, FALSE);
         } else {
@@ -1505,7 +1531,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             if (!selecting_) {
                 view_.clear_selection();
                 InvalidateRect(hwnd_, nullptr, FALSE);
-                D2D1_POINT_2F p = to_doc(lp);
+                DocPoint p = to_doc(lp);
                 std::string href;
                 if (view_.link_at(p.x, p.y, &href)) activate_link(href, (wp & MK_CONTROL) != 0);
             }
@@ -1514,7 +1540,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_MBUTTONUP: {  // middle-click a link: open it in a new window
         if (over_toc(lp)) return 0;
-        D2D1_POINT_2F p = to_doc(lp);
+        DocPoint p = to_doc(lp);
         std::string href;
         if (view_.link_at(p.x, p.y, &href)) activate_link(href, true);
         return 0;
@@ -1534,7 +1560,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             if (over_toc(clp)) {
                 if (toc_.entry_at(pixels_to_dips(pt.y)) >= 0) cursor = IDC_HAND;
             } else {
-                D2D1_POINT_2F p = to_doc(clp);
+                DocPoint p = to_doc(clp);
                 if (view_.link_at(p.x, p.y, nullptr)) cursor = IDC_HAND;
                 else if (view_.over_text(p.x, p.y)) cursor = IDC_IBEAM;
             }
