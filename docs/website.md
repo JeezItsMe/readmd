@@ -7,8 +7,8 @@ Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 - [x] Point readmd.org's DNS at Cloudflare (change nameservers at the registrar) (checked 2026-12-12)
 - [x] Pages project `readmd` (`readmd-8sg.pages.dev`): production branch `main`, output folder `website/`, no build step. Custom domain `readmd.org`, live since 2026-12-26; repo files are not published
 - [x] HTTPS on: `http://` goes to `https://`
-- [ ] Redirect `www.readmd.org` to `readmd.org` (`www` loads, but serves the site instead of redirecting)
-- [ ] Turn off Cloudflare Web Analytics: it adds a script to the pages, and the privacy page says there are no scripts or analytics
+- [x] `www.readmd.org` redirects to `readmd.org` (301 redirect rule, 2026-12-26)
+- [x] Cloudflare Web Analytics off for readmd.org (it is added by default, and the privacy page says there are no scripts or analytics), checked 2026-12-26
 - [x] Email routing: `hello@readmd.org` → your inbox (tested 2026-12-13)
 
 ### How to set up Cloudflare Pages (dashboard steps, done by you)
