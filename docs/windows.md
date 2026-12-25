@@ -60,7 +60,7 @@ Build settings (in `windows/CMakeLists.txt` and `core/CMakeLists.txt`): C++17, `
 - [x] Turn on Hyper-V on the dev PC (already on; the owner is in the "Hyper-V Administrators" group so Claude sessions can manage VMs)
 - [x] Get a Windows 7 SP1 64-bit ISO (no official source left: an unofficial July 2015 Ultimate SP1 x64 build from the owner's own drive, used only inside the offline VM)
 - [x] Windows 7 SP1 VM `Win7` (2026-12-09) with checkpoint "SP1 clean" and a transfer ISO; other checkpoints: "Platform Update installed + ReadMD files" (baseline) and "Platform Update removed (KB2670838 uninstalled)"
-- [ ] Windows 8.1 VM (plus Windows 10 for a non-Sandbox check)
+- Windows 8.1 VM: not needed, the 8.1 test is skipped (2026-12-26). Windows 10 non-Sandbox checks are done in the `Win10` VM
 - [x] `windows/` folder with a CMake build that uses `core/`
 
 ## Milestone 1: first pixels
@@ -97,13 +97,13 @@ Code done 2026-12-07 (except print). Builds clean, and every import exists on Wi
 - [ ] Print (later)
 
 ## Milestone 4: Windows 7/8 support
-Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK keyboard), both the x64 and x86 `ReadMD.exe`. **Working:** starts with no errors, headings, inline styles, nested and task lists, quotes and note boxes, code, tables, Unicode (Cyrillic, Greek, CJK, Arabic), PNG/JPEG/GIF images (missing and remote show alt text), auto-reload, word select, select all and copy, in-page and relative `.md` links, Alt+Left back, zoom with the % label, contents sidebar, Find, Ctrl+N, File → Open, middle-click to a new window. Also passed: Open Recent, drag and drop, right-click menu, F5 reload, themes (Follow System stays light), mouse side buttons and wheel, 125% and 150% display scaling, refusal of non-Markdown links, web links open the default browser, and the same checks again with the Platform Update uninstalled. **Full test-by-test results, who ran them and the failures that were found and fixed are in [testing.md](testing.md).** **Still to test:** touch (needs a touch screen) and Windows 8.1 (no image yet).
+Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK keyboard), both the x64 and x86 `ReadMD.exe`. **Working:** starts with no errors, headings, inline styles, nested and task lists, quotes and note boxes, code, tables, Unicode (Cyrillic, Greek, CJK, Arabic), PNG/JPEG/GIF images (missing and remote show alt text), auto-reload, word select, select all and copy, in-page and relative `.md` links, Alt+Left back, zoom with the % label, contents sidebar, Find, Ctrl+N, File → Open, middle-click to a new window. Also passed: Open Recent, drag and drop, right-click menu, F5 reload, themes (Follow System stays light), mouse side buttons and wheel, 125% and 150% display scaling, refusal of non-Markdown links, web links open the default browser, and the same checks again with the Platform Update uninstalled. **Full test-by-test results, who ran them and the failures that were found and fixed are in [testing.md](testing.md).** **Still to test:** touch (needs a touch screen).
 - [x] Test on Windows 7 SP1 (main features, x64 and x86): all pass, see above
 - [x] Test on Windows 7 SP1 with and without the Platform Update (the 2015 image included it; tested with it, then uninstalled KB2670838 and tested again: both pass)
 - [x] Fix: the window opened taller than a 1024x768 work area, hiding its bottom (and the zoom % label) under the taskbar; the initial size and position are now kept inside the work area (`fit_to_work_area`, re-checked in the Windows 7 VM 2026-12-09)
 - [x] Fix: an empty window (Ctrl+N) showed an empty "CONTENTS" panel; the panel now appears only once a file is open (re-checked in the VM; the "stray blue marker" first reported was the window behind, not a bug)
 - [x] Decide on a GDI fallback if Direct2D isn't available: **none** (2026-12-12). Windows 7 SP1 and later include Direct2D, which also draws without a graphics card; the app shows a message if it is missing
-- [ ] Test on Windows 8.1
+- Test on Windows 8.1: **skipped** (owner's decision, 2026-12-26: Windows 7, 10 and 11 testing is taken to cover it)
 - [x] Test on Windows 11 24H2 in Windows Sandbox (2026-12-12, x64 and x86): two failures, below; run W11 in [testing.md](testing.md)
 - [x] Test on Windows 10 22H2 in a Hyper-V VM (2026-12-12, x64 and x86): the two Windows 11 failures plus a title bar one, below; run W10 in [testing.md](testing.md)
 - [x] Fix: UTF-16 files show as unreadable text (W11-F1): merged, and tested in the Windows 10 VM, x64 and x86 (run BIG2 in [testing.md](testing.md))
@@ -111,7 +111,7 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [x] Fix: on Windows 10 the title bar is not repainted after a theme change until the window is refocused (W10-F3): fixed and re-tested in the Windows 10 VM, x64 and x86, focused and unfocused (run TB in [testing.md](testing.md))
 
 ## Milestone 5: quality
-- [ ] Big files: open Markdown up to 50 MB quickly. Merged. Tested in the Windows 10 VM, x64 and x86: 10 MB opens in 0.5 s, 50 MB in about 2.4 s, 3000 images open at once, all reader features still work (run BIG2 in [testing.md](testing.md)). Still to do: test on Windows 7 and 8.1
+- [x] Big files: open Markdown up to 50 MB quickly. Tested in the Windows 10 VM, x64 and x86: 10 MB opens in 0.5 s, 50 MB in about 2.4 s, 3000 images open at once, all reader features still work (run BIG2 in [testing.md](testing.md)); measured on Windows 11 (run BIG). Marked done by the owner on 2026-12-26; the big-file layout has not been run on Windows 7 (BIG-18)
 - [ ] Startup time under 100 ms
 - [x] Fix: the contents panel highlighted the previous heading after jumping to the last one (BIG2-O1): fixed and tested in the Windows 10 VM, x64 and x86 (run TOC in [testing.md](testing.md))
 - [ ] Never crashes on bad or huge files (core fuzzing + manual tests)
