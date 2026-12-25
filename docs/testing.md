@@ -639,3 +639,14 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 
 - Windows 10 22H2 only; 1809, the oldest version the package allows, was not tried.
 - x86 was not installed (it was on Windows 11, run MSIX-2026-12-26).
+
+### Follow-up on the same day (same build, same VM and method)
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| MSIX10-10 | Make default, when another app has `.md` (Notepad): explains, then opens Default apps | **PASSED** | Windows 10 opens the general Default apps page |
+| MSIX10-11 | The x86 package installs and starts from the Start menu | **PASSED** | On 64-bit Windows |
+| MSIX10-12 | x86: Ctrl+O, Ctrl+N, recent files and zoom | **PASSED** | |
+| MSIX10-13 | x86 uninstalls | **PASSED** | |
+
+Still not run: Windows 10 1809 (no image for it on the test PC).
