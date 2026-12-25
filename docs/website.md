@@ -3,21 +3,25 @@
 Plain static site (HTML/CSS, no framework) in `website/` in this repo.
 
 ## Setup
-- [ ] Choose hosting. Cloudflare Pages is suggested: you already use it, it's free, and it can deploy from this private repo.
-- [x] Point readmd.org's DNS at Cloudflare (change nameservers at the registrar) (checked 2026-12-12; no site or email records yet)
-- [ ] Connect the Pages project: production branch `main`, output folder `website/`, no build step
-- [ ] HTTPS on, redirect `www.readmd.org` → `readmd.org`
+- [x] Hosting: Cloudflare Pages (tried as a Worker first, then switched back on 2026-12-26)
+- [x] Point readmd.org's DNS at Cloudflare (change nameservers at the registrar) (checked 2026-12-12)
+- [x] Pages project `readmd` (`readmd-8sg.pages.dev`): production branch `main`, output folder `website/`, no build step. Custom domain `readmd.org`, live since 2026-12-26; repo files are not published
+- [x] HTTPS on: `http://` goes to `https://`
+- [ ] Redirect `www.readmd.org` to `readmd.org` (`www` loads, but serves the site instead of redirecting)
+- [ ] Turn off Cloudflare Web Analytics: it adds a script to the pages, and the privacy page says there are no scripts or analytics
 - [x] Email routing: `hello@readmd.org` → your inbox (tested 2026-12-13)
 
 ### How to set up Cloudflare Pages (dashboard steps, done by you)
 1. **Add the domain.** Cloudflare dashboard → *Add a domain* → `readmd.org` → Free plan. Cloudflare shows two nameservers. At your registrar, replace readmd.org's nameservers with those two. Wait until Cloudflare says the domain is *Active* (minutes to a day).
 2. **Create the Pages project.** *Workers & Pages* → *Create* → *Pages* → *Connect to Git* → GitHub. When GitHub asks for access, choose *Only select repositories* → `JeezItsMe/readmd` (private repos work).
-3. **Build settings.** Project name `readmd`. Production branch `main`. Framework preset *None*. Build command: leave empty. Build output directory: `website`. Save and deploy. It goes live at `readmd.pages.dev` (the `_headers` file keeps `*.pages.dev` out of search results).
+3. **Build settings.** Project name `readmd`. Production branch `main`. Framework preset *None*. Build command: leave empty. Build output directory: `website`. Save and deploy. It goes live at a `pages.dev` address (the `_headers` file keeps `*.pages.dev` out of search results).
 4. **Only `main` goes live.** *Settings → Builds → Branch control*: production branch `main`, and set preview branches to *None* so work-in-progress branches don't get public preview URLs.
 5. **Custom domains.** In the project: *Custom domains* → *Set up a domain* → `readmd.org`. Repeat for `www.readmd.org`. Cloudflare creates the DNS records and the HTTPS certificates itself.
 6. **Redirect `www` to `readmd.org`.** *readmd.org → Rules → Redirect Rules → Create rule* (or the *Redirect from WWW to root* template): when hostname equals `www.readmd.org`, redirect dynamically to `concat("https://readmd.org", http.request.uri.path)`, status 301, keep query string.
 7. **HTTPS.** *SSL/TLS → Edge Certificates*: turn on *Always Use HTTPS*. Leave HSTS there off: the site already sends it from `_headers`.
 8. **Check.** Open https://readmd.org, http://readmd.org and https://www.readmd.org; all should end on `https://readmd.org/`. Paste the link into a chat app to see the preview image.
+
+**The site went live before the conditions under Writing rule were met.** The download buttons only jump back to the download section, so don't share the address yet.
 
 ## Writing rule
 
@@ -38,6 +42,7 @@ The favicon and iPhone icon are made from `branding/icon.svg`; the header logo a
 - [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever). Built 2026-12-12; screenshots are on the user guide, not yet on the home page
 - [ ] Download section on the home page (the separate page was removed 2026-12-26): one button per platform, file sizes and checksums. Buttons built (they point at `website/_redirects`, which needs the real addresses); sizes and checksums still to add
 - [x] **Privacy policy (required by every app store):** ReadMD collects nothing
+- [ ] Code signing policy page (needed to apply to SignPath). Written on branch `claude/code-signing-page`; not merged
 - [x] Support / contact page
 - [x] Changelog / release notes
 - [x] Simple user guide: opening files, shortcuts, themes (Windows app; shortcuts copied from its F1 list)
