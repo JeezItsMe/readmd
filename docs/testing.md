@@ -609,3 +609,33 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 
 - Windows 11 Sandbox only; Windows 10 (the oldest supported is 1809) was not tried.
 - Start menu, taskbar and file icons were not checked one by one.
+
+## Run MSIX10-2026-12-26: the Microsoft Store package on Windows 10 (x64)
+
+| | |
+|---|---|
+| **Date** | 2026-12-26 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), driving the app with a PowerShell script inside the Hyper-V virtual machine (keyboard input, screenshots from the host) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Hyper-V virtual machine `Win10`, Windows 10 Pro 22H2 (build 19045), no network |
+| **Builds tested** | `ReadMD-1.0.0.0.msixbundle` built from commit `d96d638` (the Store branch with `main` merged in), signed with a temporary certificate. The Store signs with Microsoft's |
+| **Security setting** | The VM was made to trust the temporary certificate, with the owner's approval. A checkpoint was restored afterwards, removing it |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| MSIX10-01 | The bundle installs | **PASSED** | The x64 package was chosen |
+| MSIX10-02 | Starts from the Start menu entry; Ctrl+O opens a file | **PASSED** | |
+| MSIX10-03 | Ctrl+N opens a second window | **PASSED** | Two processes |
+| MSIX10-04 | Opening a `.markdown` file from Windows starts the packaged ReadMD with it | **PASSED** | |
+| MSIX10-05 | Zoom and recent files are kept after closing | **PASSED** | Settings left by the plain `.exe` used earlier in the VM were also picked up |
+| MSIX10-06 | Make default, when ReadMD already opens `.md`: says so | **PASSED** | |
+| MSIX10-07 | Make default, when another app has `.md`: opens Default apps | **NOT RUN** | ReadMD already had `.md` in the VM |
+| MSIX10-08 | Zoom changed in the package is not written to the real registry | **PASSED** | |
+| MSIX10-09 | Uninstall removes the package | **PASSED** | |
+
+### Limits of this run
+
+- Windows 10 22H2 only; 1809, the oldest version the package allows, was not tried.
+- x86 was not installed (it was on Windows 11, run MSIX-2026-12-26).
