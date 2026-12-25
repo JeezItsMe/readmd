@@ -578,3 +578,77 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 
 - Only the document in the test file; a very short document that fits the window, many headings, and a document with a long last section were not tested. For a document that fits the window no scrolling is possible, so the highlight keeps its old rule (the fix applies only after scrolling down).
 - Windows 10 virtual machine only.
+## Run MSIX-2026-12-26: the Microsoft Store package (Windows 11, x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-26 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), driving the app with a PowerShell script inside Windows Sandbox (keyboard input and screenshots) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox (Windows 11, build 26100) on the test PC, no network |
+| **Builds tested** | `ReadMD-1.0.0.0.msixbundle` and its x86 package, from commit `cc17d43`, signed inside the Sandbox with a temporary certificate. The Store signs with Microsoft's |
+| **Security setting** | Smart App Control was turned off inside the Sandbox only, with the owner's approval. With it on, `ReadMD.exe` signed with the temporary certificate was blocked from starting |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| MSIX-01 | The bundle installs; package family name matches Partner Center | **PASSED** | `RaysStudio.ReadMD_z04ytw4zfy0ea` |
+| MSIX-02 | Starts from the Start menu entry; Ctrl+O opens a file | **PASSED** | |
+| MSIX-03 | Ctrl+N opens a second window | **PASSED** | Two processes |
+| MSIX-04 | Opening a `.markdown` file from Windows starts ReadMD with it | **PASSED** | Nothing else in the Sandbox opens these files |
+| MSIX-05 | Zoom and recent files are kept after closing | **PASSED** | 125% kept; both files listed |
+| MSIX-06 | Make default, when ReadMD already opens `.md`: says so | **PASSED** | |
+| MSIX-07 | Make default, when another app has `.md`: opens Default apps | **NOT RUN** | The Sandbox has no other Markdown app |
+| MSIX-08 | Settings and file types are not written to the real registry | **PASSED** | |
+| MSIX-09 | Uninstall removes the package | **PASSED** | |
+| MSIX-10 | The x86 package installs and opens a file | **PASSED** | On 64-bit Windows |
+| MSIX-11 | Windows App Certification Kit | **NOT RUN** | The kit, run from a mapped folder, could not read the bundle |
+
+### Limits of this run
+
+- Windows 11 Sandbox only; Windows 10 (the oldest supported is 1809) was not tried.
+- Start menu, taskbar and file icons were not checked one by one.
+
+## Run MSIX10-2026-12-26: the Microsoft Store package on Windows 10 (x64)
+
+| | |
+|---|---|
+| **Date** | 2026-12-26 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), driving the app with a PowerShell script inside the Hyper-V virtual machine (keyboard input, screenshots from the host) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Hyper-V virtual machine `Win10`, Windows 10 Pro 22H2 (build 19045), no network |
+| **Builds tested** | `ReadMD-1.0.0.0.msixbundle` built from commit `35a0c52` (the Store branch with `main` merged in), signed with a temporary certificate. The Store signs with Microsoft's |
+| **Security setting** | The VM was made to trust the temporary certificate, with the owner's approval. A checkpoint was restored afterwards, removing it |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| MSIX10-01 | The bundle installs | **PASSED** | The x64 package was chosen |
+| MSIX10-02 | Starts from the Start menu entry; Ctrl+O opens a file | **PASSED** | |
+| MSIX10-03 | Ctrl+N opens a second window | **PASSED** | Two processes |
+| MSIX10-04 | Opening a `.markdown` file from Windows starts the packaged ReadMD with it | **PASSED** | |
+| MSIX10-05 | Zoom and recent files are kept after closing | **PASSED** | Settings left by the plain `.exe` used earlier in the VM were also picked up |
+| MSIX10-06 | Make default, when ReadMD already opens `.md`: says so | **PASSED** | |
+| MSIX10-07 | Make default, when another app has `.md`: opens Default apps | **NOT RUN** | ReadMD already had `.md` in the VM |
+| MSIX10-08 | Zoom changed in the package is not written to the real registry | **PASSED** | |
+| MSIX10-09 | Uninstall removes the package | **PASSED** | |
+
+### Limits of this run
+
+- Windows 10 22H2 only; 1809, the oldest version the package allows, was not tried.
+- x86 was not installed (it was on Windows 11, run MSIX-2026-12-26).
+
+### Follow-up on the same day (same build, same VM and method)
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| MSIX10-10 | Make default, when another app has `.md` (Notepad): explains, then opens Default apps | **PASSED** | Windows 10 opens the general Default apps page |
+| MSIX10-11 | The x86 package installs and starts from the Start menu | **PASSED** | On 64-bit Windows |
+| MSIX10-12 | x86: Ctrl+O, Ctrl+N, recent files and zoom | **PASSED** | |
+| MSIX10-13 | x86 uninstalls | **PASSED** | |
+
+Still not run: Windows 10 1809 (no image for it on the test PC).
+
+After this run the Make default message was reworded for Windows 10 (it points to **Choose default apps by file type**). The new message was seen on Windows 10 22H2 with the plain x64 `.exe`; the Windows 11 wording was not re-run.

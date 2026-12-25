@@ -17,6 +17,8 @@ The result is `build/windows/Release/ReadMD.exe`, with no DLLs or redistributabl
 
 **On GitHub:** `.github/workflows/windows.yml` builds x64 and x86 on every push to `main`, every pull request and every `v*` tag (Windows Server 2022, the same Build Tools and CMake commands). It fails if the exe needs any DLL other than the Windows system ones or isn't marked for Windows 7 (subsystem 6.00), and uploads each `ReadMD.exe` with its SHA-256 under the run's Artifacts. SignPath only signs builds made there, never local ones.
 
+**Microsoft Store package:** `powershell -ExecutionPolicy Bypass -File windows\build-msix.ps1` builds both architectures into `build/msix/ReadMD-1.0.0.0.msixbundle` (Windows 10 1809+). It's unsigned: upload it to Partner Center, which signs it. The identity in `windows/msix/AppxManifest.xml` comes from Partner Center → ReadMD → Product identity (Store ID `9NP455H9L23R`). The package icons come from `windows/res/make-icons.ps1`.
+
 **Testing with Smart App Control on:** Windows 11 blocks unsigned local builds. Turn on the "Windows Sandbox" optional feature (`Containers-DisposableClientVM`, needs a reboot). Then copy `ReadMD.exe` and some `.md` files into a folder and open a `.wsb` file like this one:
 
 ```xml

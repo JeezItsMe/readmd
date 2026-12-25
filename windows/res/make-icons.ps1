@@ -8,6 +8,7 @@
 #   readmd.ico  the app
 #   mdfile.ico  Markdown files opened by ReadMD: a page with the ReadMD tile
 #   setup.ico   the installer: a pixel-art computer with a CD
+#   ..\msix\Assets\*.png   the Microsoft Store package icons
 param([string]$Preview)
 
 $ErrorActionPreference = 'Stop'
@@ -214,6 +215,37 @@ function WriteIco([string]$kind, [string]$path) {
 WriteIco 'AppArt' (Join-Path $PSScriptRoot 'readmd.ico')
 WriteIco 'FileArt' (Join-Path $PSScriptRoot 'mdfile.ico')
 WriteIco 'SetupArt' (Join-Path $PSScriptRoot 'setup.ico')
+
+# The Microsoft Store package icons (windows/msix/Assets), from the same art.
+function WritePng([string]$kind, [int]$canvas, [int]$art, [string]$name) {
+    $visual = New-Object Windows.Media.DrawingVisual
+    $dc = $visual.RenderOpen()
+    $o = ($canvas - $art) / 2.0
+    $dc.DrawImage((Render $kind $art), (New-Object Windows.Rect $o, $o, $art, $art))
+    $dc.Close()
+    $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap $canvas, $canvas, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+    $bmp.Render($visual)
+    $png = New-Object Windows.Media.Imaging.PngBitmapEncoder
+    $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+    $stream = [IO.File]::Create((Join-Path $assets $name))
+    $png.Save($stream)
+    $stream.Close()
+}
+
+$assets = Join-Path $PSScriptRoot '..\msix\Assets'
+New-Item -ItemType Directory -Force $assets | Out-Null
+foreach ($scale in 100, 200) {
+    $k = $scale / 100
+    WritePng 'AppArt' (50 * $k) (50 * $k) "StoreLogo.scale-$scale.png"
+    WritePng 'AppArt' (44 * $k) (44 * $k) "Square44x44Logo.scale-$scale.png"
+    WritePng 'AppArt' (150 * $k) (96 * $k) "Square150x150Logo.scale-$scale.png"  # a tile needs a margin
+}
+foreach ($s in 16, 24, 32, 48, 256) {
+    WritePng 'AppArt' $s $s "Square44x44Logo.targetsize-$s.png"
+    WritePng 'AppArt' $s $s "Square44x44Logo.targetsize-${s}_altform-unplated.png"
+    WritePng 'FileArt' $s $s "MarkdownFile.targetsize-$s.png"
+}
+"wrote $((Get-ChildItem $assets -Filter *.png).Count) package icons to $assets"
 
 if ($Preview) {
     $shown = 256, 96, 48, 32, 24, 16

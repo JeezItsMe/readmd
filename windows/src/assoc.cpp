@@ -64,7 +64,20 @@ std::wstring exe_path() {
     return (n > 0 && n < sizeof(buf) / sizeof(buf[0])) ? std::wstring(buf, n) : std::wstring();
 }
 
+// The id Windows knows the Microsoft Store package by, or empty for the
+// plain .exe. Looked up at run time: Windows 7 doesn't have the function.
+std::wstring app_user_model_id() {
+    using Fn = LONG(WINAPI*)(UINT32*, PWSTR);
+    auto get = reinterpret_cast<Fn>(
+        GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetCurrentApplicationUserModelId"));
+    wchar_t id[256];
+    UINT32 length = ARRAYSIZE(id);
+    return (get && get(&length, id) == ERROR_SUCCESS) ? std::wstring(id) : std::wstring();
+}
+
 }  // namespace
+
+bool is_packaged() { return !app_user_model_id().empty(); }
 
 bool register_file_types(const std::wstring& exe_file, bool all_users) {
     const Hive hv = hive(all_users);
@@ -117,6 +130,17 @@ bool is_default_markdown_app() {
     LPWSTR current = nullptr;
     if (FAILED(reg->QueryCurrentDefault(L".md", AT_FILEEXTENSION, AL_EFFECTIVE, &current)) || !current) return false;
     bool ours = _wcsicmp(current, kProgId) == 0;
+    const std::wstring packaged_id = app_user_model_id();
+    if (!packaged_id.empty()) {
+        // A package's file types get a generated name (AppX...), so compare the
+        // app that name belongs to.
+        wchar_t owner[256];
+        DWORD size = sizeof(owner);
+        const std::wstring key = std::wstring(current) + L"\\Application";
+        ours = RegGetValueW(HKEY_CLASSES_ROOT, key.c_str(), L"AppUserModelID", RRF_RT_REG_SZ, nullptr, owner,
+                            &size) == ERROR_SUCCESS &&
+               _wcsicmp(owner, packaged_id.c_str()) == 0;
+    }
     CoTaskMemFree(current);
     return ours;
 }
@@ -129,11 +153,23 @@ bool default_apps_in_settings() {
     return VerifyVersionInfoW(&v, VER_MAJORVERSION, mask) != FALSE;
 }
 
+bool default_apps_has_app_page() {
+    // Windows 11 is version 10.0 too: its builds start at 22000.
+    OSVERSIONINFOEXW v = {};
+    v.dwOSVersionInfoSize = sizeof(v);
+    v.dwBuildNumber = 22000;
+    DWORDLONG mask = VerSetConditionMask(0, VER_BUILDNUMBER, VER_GREATER_EQUAL);
+    return VerifyVersionInfoW(&v, VER_BUILDNUMBER, mask) != FALSE;
+}
+
 bool show_default_apps(HWND owner) {
     if (default_apps_in_settings()) {
         // Windows 11 opens ReadMD's own page; Windows 10 the Default apps page.
-        HINSTANCE r = ShellExecuteW(owner, L"open", L"ms-settings:defaultapps?registeredAppUser=ReadMD", nullptr,
-                                    nullptr, SW_SHOWNORMAL);
+        const std::wstring packaged_id = app_user_model_id();
+        const std::wstring page = L"ms-settings:defaultapps?" +
+                                  (packaged_id.empty() ? std::wstring(L"registeredAppUser=ReadMD")
+                                                       : L"registeredAUMID=" + packaged_id);
+        HINSTANCE r = ShellExecuteW(owner, L"open", page.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
         return reinterpret_cast<INT_PTR>(r) > 32;
     }
     // Windows 7 and 8: the classic "Set associations for a program" dialog.
