@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://readmd.org/</loc></url>
-  <url><loc>https://readmd.org/download</loc></url>
   <url><loc>https://readmd.org/guide</loc></url>
   <url><loc>https://readmd.org/changelog</loc></url>
   <url><loc>https://readmd.org/support</loc></url>
   <url><loc>https://readmd.org/privacy</loc></url>
   <url><loc>https://readmd.org/license</loc></url>
+  <url><loc>https://readmd.org/author</loc></url>
 </urlset>

@@ -36,13 +36,13 @@ The favicon and iPhone icon are made from `branding/icon.svg`; the header logo a
 
 ## Phase 2: Launch site
 - [ ] Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever). Built 2026-12-12; screenshots are on the user guide, not yet on the home page
-- [ ] Download page: one button per platform, file sizes and checksums. Buttons built (they point at `website/_redirects`, which needs the real addresses); sizes and checksums still to add
+- [ ] Download section on the home page (the separate page was removed 2026-12-26): one button per platform, file sizes and checksums. Buttons built (they point at `website/_redirects`, which needs the real addresses); sizes and checksums still to add
 - [x] **Privacy policy (required by every app store):** ReadMD collects nothing
 - [x] Support / contact page
 - [x] Changelog / release notes
 - [x] Simple user guide: opening files, shortcuts, themes (Windows app; shortcuts copied from its F1 list)
 - [ ] License page (GPL-3.0 + App Store exception) and link to source code. Page built; add the source link when the repo goes public
-- [ ] Store badges (Microsoft Store, Google Play, F-Droid)
+- [ ] Store badges (Microsoft Store, Google Play, App Store, F-Droid): the official badge on each card once that app is listed, unchanged, stored in `website/`, never loaded from the store's servers. No Windows or bare Apple logo
 
 ## Quality
 - [x] Works well on phones

@@ -1,9 +1,10 @@
 # Where the download buttons, the source link and the coffee button go. Change the addresses here; no page text needs editing.
-/get/windows /download 302
-/get/store /download 302
-/get/android /download 302
-/get/ios /download 302
-/get/macos /download 302
-/get/linux /download 302
+/download /#download 301
+/get/windows /#download 302
+/get/store /#download 302
+/get/android /#download 302
+/get/ios /#download 302
+/get/macos /#download 302
+/get/linux /#download 302
 /get/source /license 302
 /get/coffee /support 302
