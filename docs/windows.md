@@ -137,7 +137,7 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [ ] Test the installer on Windows 7 and 10, and the administrator prompt for an everyone install from a normal account
 - [ ] **Every shipped `.exe` is signed** (SignPath; no unsigned releases): add the SignPath signing step to the GitHub workflow
 - [ ] GitHub Releases with checksums
-- [ ] Microsoft Store: MSIX package, listing, screenshots, privacy policy URL (readmd.org)
+- [ ] Microsoft Store: MSIX package, listing, screenshots, privacy policy URL (readmd.org). **Submitted for certification 2026-12-26**; publishing is held until the owner selects Publish now
 - [ ] winget package
 - [ ] `.msi` for IT admins (later)
 - [ ] Decide on an update check (none, or a quiet opt-in check)
@@ -161,7 +161,9 @@ Added 2026-12-12. Do it **before the first public release** (Milestone 7); it is
 - [ ] Decide where reports and feedback go (our own endpoint on readmd.org, an email the user sends, or GitHub issues) and how long they are kept
 - [ ] Privacy policy on readmd.org says what is collected, why, and how to have it deleted (also needed for the Microsoft Store listing)
 
-## Microsoft Store listing (draft)
+## Microsoft Store listing
+
+Submitted 2026-12-26. Because the package declares `runFullTrust`, Partner Center set the privacy question to "Yes, my product uses personal information" and required the policy link; that answer was left in place. Age ratings: the lowest in every system (IARC 3+).
 
 Screenshots are in `branding/store/` (1600x860, taken in the `Win10` VM from the plain x64 `.exe`, 2026-12-26).
 
@@ -196,7 +198,7 @@ Screenshots are in `branding/store/` (1600x860, taken in the `Win10` VM from the
 - Recent files, drag and drop, and several windows
 - No ads, accounts or tracking
 
-**Search terms:** markdown, markdown reader, markdown viewer, md file, md viewer, readme, read markdown
+**Search terms** (as submitted): md file, md viewer, readme, read markdown, Markdown viewer offline, Markdown reader, Markdown file viewer
 
 **Why the app needs `runFullTrust`** (submission options):
 
