@@ -886,3 +886,36 @@ After this run the Make default message was reworded for Windows 10 (it points t
 - A virtual machine with no graphics card, and an ISO that is not Microsoft's original: it may differ from a retail Windows 7.
 - Windows 7 32-bit was not tested; the x86 build ran on 64-bit Windows 7.
 - The connection check used PowerShell making the same calls, not ReadMD's Send button.
+
+## Run ADM10-2026-12-26: administrator prompt for an everyone install from a normal account (Windows 10, x64)
+
+| | |
+|---|---|
+| **Date** | 2026-12-26 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by simulated keyboard and mouse in the Hyper-V virtual machine |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Hyper-V virtual machine `Win10` on the Windows 11 test PC |
+| **Windows** | Windows 10 Pro 22H2, build 19045.3803 |
+| **Accounts** | `normal`: standard user, made for this run with the owner's approval. `tester`: administrator. Both with blank passwords, at the owner's choice |
+| **Security setting** | User Account Control turned back on for this run, and left on |
+| **Builds tested** | `ReadMD-Setup.exe` built from `main` at `7c2595e`, unsigned, SHA-256 starts `EA70A8127232044F` |
+| **Evidence** | Screenshots read from the virtual machine's screen. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| ADM10-01 | As `normal`, "Install for everyone on this PC" brings up the administrator prompt | **PASSED** | It asks for an administrator's user name and password. Publisher shows as Unknown (unsigned build) |
+| ADM10-02 | Approving it installs for everyone | **PASSED** | Program Files, common Start menu and `HKLM` entry; nothing in the user's own folders |
+| ADM10-03 | "Open ReadMD now?" starts ReadMD as the normal user, without administrator rights | **PASSED** | Process owner `normal` |
+| ADM10-04 | Uninstall from `normal` asks for the administrator, then removes ReadMD | **PASSED** | |
+| ADM10-05 | Answering No at the prompt installs nothing | **PASSED** | See ADM10-O1 |
+
+### Observations
+
+- ADM10-O1: after No at the prompt, the setup says only "ReadMD could not be installed." It does not say that administrator approval is needed, or that unticking "Install for everyone" would work. A clearer message is suggested.
+
+### Limits of this run
+
+- The administrator account had a blank password, which Windows accepted at the prompt on this machine. Typing a password there was not tried.
+- Windows 10 only; the prompt was not tried on Windows 7 or 11.
