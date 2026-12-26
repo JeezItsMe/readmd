@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReadMD: Author's checklist</title>
+<style>
+body{font:15px/1.55 "Segoe UI",system-ui,sans-serif;color:#1d2129;margin:0 auto;max-width:860px;padding:24px}
+h1{margin:0 0 4px}h2{border-bottom:1px solid #d8dde6;padding-bottom:4px;margin-top:36px}h3{font-size:15px;margin:18px 0 6px}
+a{color:#3451d1}code,pre{font-family:Consolas,monospace;font-size:13px;background:#f3f5f9}pre{padding:10px;overflow:auto}
+.count{font-size:13px;font-weight:normal;color:#667}
+nav{position:sticky;top:0;z-index:1;background:#fff;padding:10px 0 6px;border-bottom:1px solid #d8dde6}
+#jump{margin:8px 0 0}section{scroll-margin-top:56px}
+button{font:inherit;margin:0 4px 4px 0;padding:3px 10px;border:1px solid #c5ccd8;border-radius:6px;background:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#3451d1;border-color:#3451d1;color:#fff}
+ul.list{list-style:none;padding:0;margin:0}
+ul.list>li{position:relative;padding:5px 0 5px 92px;border-bottom:1px solid #eef0f4}
+ul.list>li::before{position:absolute;left:0;top:6px;width:80px;font-size:12px;font-weight:600}
+li[data-s=done]::before{content:"\2705 Done";color:#1a7f37}
+li[data-s=todo]::before{content:"\2B1C To do";color:#1d2129}
+li[data-s=later]::before{content:"\1F553 Later";color:#8a6100}
+li[data-s=skipped]::before{content:"\23ED Skipped";color:#667}
+li[data-s=dropped]::before{content:"\2716 Dropped";color:#b42318}
+.id{font:11px Consolas,monospace;color:#889;margin-right:4px}
+.stage{font-size:11px;border:1px solid #c5ccd8;border-radius:8px;padding:0 6px;color:#556;white-space:nowrap}
+.log{font-size:13px;color:#556;border-left:2px solid #c5ccd8;padding-left:8px;margin-top:3px}
+details{margin:12px 0;background:#f8f9fb;border-radius:6px;padding:6px 12px}summary{cursor:pointer;color:#445}
+table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;vertical-align:top}
+.off{display:none}
+</style>
+</head>
+<body id="top">
+<h1>ReadMD: Author's checklist</h1>
+<p>The one list for the whole project. Started 2026-12-26.</p>
+
+<details open><summary>How to keep this list (read before editing)</summary>
+<ul>
+<li><b>Nothing is removed or reworded.</b> A line keeps its number for good.</li>
+<li>To change what happened to a line, set its <code>data-s</code> to <code>done</code>, <code>todo</code>, <code>later</code>, <code>skipped</code> or <code>dropped</code>, and add a dated note under it: <code>&lt;div class="log"&gt;2026-12-31: dropped, because ...&lt;/div&gt;</code></li>
+<li>New work is a new line at the end of its group, with the next free number in its section.</li>
+<li>A decision that changes gets a note saying what changed and when.</li>
+<li>Before changing the app, installer, website or release steps, check <a href="#SIG">Signing and releases</a> and <a href="#LEG">Privacy, licences and legal</a>, and keep every Done line true.</li>
+</ul>
+</details>
+
+<nav>
+<div><button data-f="all" aria-pressed="true">Everything</button><button data-f="open">Still open</button><button data-f="first">First release</button><button data-f="signed">Signed release</button><button data-f="later">Later</button><button data-f="gone">Dropped and skipped</button></div>
+<div id="jump"></div>
+</nav>
+
+<section id="DEC">
+<h2>Decisions <span class="count"></span></h2>
+<h3>Settled</h3>
+<ul class="list">
+<li id="DEC-001" data-s="done" data-stage=""><span class="id">DEC-001</span> Name <b>ReadMD</b>, domain readmd.org (2026-12-07). Similar names exist; kept anyway</li>
+<li id="DEC-002" data-s="done" data-stage=""><span class="id">DEC-002</span> One native app per platform: no frameworks, no webview, no runtime dependencies (2026-12-07)</li>
+<li id="DEC-003" data-s="done" data-stage=""><span class="id">DEC-003</span> Languages: C++17 core; Win32 + Direct2D on Windows, GTK 4 on Linux, Swift on macOS/iOS, Kotlin on Android (2026-12-07)</li>
+<li id="DEC-004" data-s="done" data-stage=""><span class="id">DEC-004</span> Parser: our own copy of md4c (MIT) (2026-12-07)</li>
+<li id="DEC-005" data-s="done" data-stage=""><span class="id">DEC-005</span> Windows 7 SP1 to 11 from one <code>ReadMD.exe</code>; installer, portable zip and Microsoft Store, <code>.msi</code> and winget later (2026-12-07)</li>
+<li id="DEC-006" data-s="done" data-stage=""><span class="id">DEC-006</span> Licence: GPL-3.0 with an App Store exception (2026-12-07)</li>
+<li id="DEC-007" data-s="done" data-stage=""><span class="id">DEC-007</span> One repo for every platform, private until ReadMD is ready, then public (2026-12-07)</li>
+<li id="DEC-008" data-s="done" data-stage=""><span class="id">DEC-008</span> One design system in the core; Red Hat Text and Red Hat Mono for documents (2026-12-07)</li>
+<li id="DEC-009" data-s="done" data-stage=""><span class="id">DEC-009</span> Multiple windows, one file each (2026-12-07)</li>
+<li id="DEC-010" data-s="done" data-stage=""><span class="id">DEC-010</span> Every shipped file is signed through SignPath Foundation; no unsigned releases (2026-12-07)<div class="log">2026-12-26: one exception. The first GitHub pre-release is unsigned, because SignPath only takes released projects. The website does not link to it.</div></li>
+<li id="DEC-011" data-s="done" data-stage=""><span class="id">DEC-011</span> Publisher name "Rays Studio" on every store (2026-12-08)</li>
+<li id="DEC-012" data-s="done" data-stage=""><span class="id">DEC-012</span> Crash reports and feedback go by email from the user's own email program (2026-12-26)</li>
+<li id="DEC-013" data-s="done" data-stage=""><span class="id">DEC-013</span> Website text is written as if ReadMD is released<div class="log">2026-12-26: one exception. The download section is greyed out with "Coming soon" until downloads exist.</div></li>
+<li id="DEC-023" data-s="done" data-stage=""><span class="id">DEC-023</span> Git history is never squashed; all of it is kept (2026-12-26)</li>
+</ul>
+<h3>Dropped or skipped</h3>
+<ul class="list">
+<li id="DEC-014" data-s="dropped" data-stage=""><span class="id">DEC-014</span> Pascal, C#, F#, Rust and Go for the app: old or missing parsers, extra runtimes, or no Windows 7 (2026-12-07)</li>
+<li id="DEC-015" data-s="dropped" data-stage=""><span class="id">DEC-015</span> Tabs: multiple windows instead (2026-12-07)</li>
+<li id="DEC-016" data-s="dropped" data-stage=""><span class="id">DEC-016</span> Dark mode on the website: light theme only (2026-12-07)</li>
+<li id="DEC-017" data-s="dropped" data-stage=""><span class="id">DEC-017</span> GDI fallback when Direct2D is missing: every supported Windows has Direct2D (2026-12-12)</li>
+<li id="DEC-018" data-s="dropped" data-stage=""><span class="id">DEC-018</span> Cloudflare Worker for the site: Cloudflare Pages is enough for a static site (2026-12-26)</li>
+<li id="DEC-019" data-s="dropped" data-stage=""><span class="id">DEC-019</span> A separate download page: the downloads are a section of the home page (2026-12-26)</li>
+<li id="DEC-020" data-s="later" data-stage=""><span class="id">DEC-020</span> Our own server to receive crash reports: email chosen instead (2026-12-26)<div class="log">2026-12-26: reopened. We want a report server in the next version.</div></li>
+<li id="DEC-021" data-s="dropped" data-stage=""><span class="id">DEC-021</span> Minidump in crash reports: an email link cannot attach one (2026-12-26)</li>
+<li id="DEC-022" data-s="skipped" data-stage=""><span class="id">DEC-022</span> Testing on Windows 8.1: Windows 7, 10 and 11 testing is taken to cover it (2026-12-26)</li>
+</ul>
+<details><summary>The reasons, as written</summary><p><b>Name and domain.</b> The name is ReadMD, styled exactly like that, and the domain is readmd.org. Similar names exist (the commercial "Read.md" app, and iPriyadarshi/ReadMD on Android). We keep the name anyway and aim to do it better.</p><p><b>One native app per platform.</b> No frameworks (Tauri, Electron, Flutter) and no webview. Zero runtime dependencies, like Notepad: ReadMD draws Markdown itself with each OS's own drawing APIs. Why: the apps must keep working and stay buildable even if third-party projects disappear.</p><p><b>Languages.</b></p><table><tr><td>Part</td><td>Language</td></tr><tr><td>Shared core (parsing, layout, search, TOC)</td><td>C++17</td></tr><tr><td>Windows</td><td>C++17 + Win32 + Direct2D/DirectWrite</td></tr><tr><td>Linux</td><td>C++17 + GTK 4 (C API)</td></tr><tr><td>macOS / iOS</td><td>Swift, calling the core through a plain C interface</td></tr><tr><td>Android</td><td>Kotlin, calling the core through JNI</td></tr></table><ul><li>C++ rules: no exceptions, no RTTI, standard library containers, automatic cleanup with RAII.</li><li>Parser: <a href="https://github.com/mity/md4c">md4c</a> (MIT), our own copy in <code>core/third_party/md4c</code>. It must pass the CommonMark and GFM spec tests and be fuzzed.</li><li>Ruled out: Pascal (existing parsers are deprecated or incomplete), C# and F# (need .NET), Rust and Go (need Windows 10+).</li></ul><p><b>Windows.</b> Supports 7 SP1, 8, 8.1, 10 and 11, as a single <code>ReadMD.exe</code>. Distributed as a custom C++ <code>ReadMD-Setup.exe</code>, a portable zip and the Microsoft Store, with <code>.msi</code> and winget later.</p><p><b>Code signing.</b> Every file we ship is signed through SignPath Foundation. No unsigned releases: Windows 11 Smart App Control blocks them outright, as we saw with Tinta's unsigned exe. The one exception is the first GitHub pre-release, which SignPath requires before it will take a project on; it is marked unsigned and the website does not link to it. Until SignPath approves the project, the Store build (signed by Microsoft) is the safe way to distribute.</p><p><b>One design system.</b> Colours, text sizes and spacing live in the core (<code>core/include/readmd/theme.h</code>) so every app looks the same. The document text uses the same fonts everywhere, from <code>core/fonts/</code>: Red Hat Text, and Red Hat Mono for code. On Windows, menus, dialogs and other window parts keep the native Windows font.</p><p><b>License.</b> GPL-3.0 (<code>LICENSE</code>) plus an App Store exception (<code>LICENSE-EXCEPTION.md</code>, an additional permission under GPL v3 section 7). Nobody can make a closed-source copy, and the app can still ship on the Apple, Microsoft and Google stores. Contributions come in under the same terms. md4c's MIT license is compatible. The ReadMD name and domain aren't covered by the license.</p><p><b>Repo.</b> One repo for every platform (<code>core/</code>, <code>windows/</code>, <code>linux/</code>, <code>apple/</code>, <code>android/</code>, <code>website/</code>): <code>JeezItsMe/readmd</code>, <b>private until ReadMD is ready</b>. Then it becomes public, possibly with the early history squashed first.</p><p><b>Reference.</b> <a href="https://github.com/oipoistar/tinta">Tinta</a> (MIT) uses the same Windows stack. ReadMD stands out with Windows 7/8 support, native apps on every platform, and staying a pure, small reader.</p></details>
+<details><summary>How we work</summary><p> <b>Code goes through a pull request:</b> a branch, a pull request, the checks pass, then merge. <b>Documentation only</b> may go straight to <code>main</code>.</p><ul><li><b>GitHub runs the checks for what changed</b> (<code>.github/workflows/</code>):</li></ul><table><tr><td>Changed</td><td>Checks</td></tr><tr><td><code>core/</code></td><td>Core tests, Windows build and tests, Android build and lint</td></tr><tr><td><code>windows/</code></td><td>Windows build, smoke test, silent install and uninstall</td></tr><tr><td><code>android/</code></td><td>Android build and lint</td></tr><tr><td>Documentation</td><td>None</td></tr></table><ul><li><b>Before changing the app, installer, website or release steps,</b> read <a href="#top">Signing readiness</a> and keep every ticked line true.</li><li><b>A fixed bug gets a test</b> in the core tests or the smoke test. A test for a bug that is still open is marked as expected to fail, and the fix removes the mark.</li><li>The checks do not judge how things look: try each release by hand.</li><li>While the repo is private GitHub cannot enforce this. When it goes public, protect <code>main</code> (path-filtered checks that are skipped would block a required check, so plan for that).</li></ul></details>
+<details><summary>C++ rules</summary><p> C++17, no compiler extensions (<code>CXX_EXTENSIONS OFF</code>).</p><ul><li>No exceptions (<code>/EHs-c-</code>, <code>_HAS_EXCEPTIONS=0</code>; <code>-fno-exceptions</code>). Errors are return values (<code>bool</code>, error codes).</li><li>No RTTI (<code>/GR-</code>; <code>-fno-rtti</code>): no <code>dynamic_cast</code>, no <code>typeid</code>.</li><li>RAII for every resource (files, handles, COM objects, memory). No bare <code>new</code>/<code>delete</code>.</li><li>Standard library containers (<code>std::vector</code>, <code>std::string</code>). Text is UTF-8 inside the core.</li><li>These flags are <code>PUBLIC</code> on the <code>readmd_core</code> CMake target, so every app that links the core gets them.</li><li>Third-party code lives in <code>core/third_party/</code>, unmodified, with a <code>VERSION.txt</code> note per library.</li></ul></details>
+<details><summary>Android speed rules</summary><p> No third-party or support libraries; unused code stripped from release builds</p><ul><li>One screen, straight to the document: no splash screen of our own, accounts, ads or analytics</li><li>Draw the first screenful first, lay out the rest in the background</li><li>Nothing left running after closing</li></ul></details>
+<details><summary>Website writing rule</summary><p>Site text is written as if ReadMD is already released: no "coming soon", "not yet" or "when it is out". Phase 1 below records the earlier placeholder page.</p><p>One exception (2026-12-26): until the downloads exist, the download section is greyed out with a "Coming soon" stamp.</p><p>Before removing the stamp these must be true: the addresses in <code>website/_redirects</code> are real, the Windows downloads are signed and published with checksums, the coffee button has a real tip page address, and the source repository is public.</p></details>
+</section>
+<section id="PRJ">
+<h2>Project setup and repository <span class="count"></span></h2>
+<h3>Setup</h3>
+<ul class="list">
+<li id="PRJ-001" data-s="done" data-stage="first"><span class="id">PRJ-001</span> Name, domain, decisions, license, private repo (2026-12-07)</li>
+</ul>
+<h3>Repository</h3>
+<ul class="list">
+<li id="PRJ-002" data-s="done" data-stage="first"><span class="id">PRJ-002</span> <code>README.md</code> for the repo: what ReadMD is, status, link to readmd.org. Its Status table is updated whenever a milestone or checklist section is finished.</li>
+<li id="PRJ-003" data-s="done" data-stage="first"><span class="id">PRJ-003</span> <code>.gitattributes</code> (line endings) and <code>.editorconfig</code></li>
+</ul>
+<h3>Going public</h3>
+<ul class="list">
+<li id="PRJ-004" data-s="done" data-stage="signed"><span class="id">PRJ-004</span> Decide whether to squash early history<div class="log">2026-12-26: decided, no squashing. We keep all history.</div></li>
+<li id="PRJ-005" data-s="todo" data-stage="signed"><span class="id">PRJ-005</span> Flip the repo to public and pin it on your profile <span class="stage">signed release</span></li>
+<li id="PRJ-006" data-s="todo" data-stage="signed"><span class="id">PRJ-006</span> Protect <code>main</code> once the repo is public <span class="stage">signed release</span></li>
+<li id="PRJ-007" data-s="todo" data-stage="signed"><span class="id">PRJ-007</span> Turn on GitHub's private security reports once the repo is public <span class="stage">signed release</span></li>
+</ul>
+<details><summary>What ReadMD is</summary><p>A free, open-source, super lightweight Markdown reader for desktop and mobile. Website: https://readmd.org</p></details>
+</section>
+<section id="ACC">
+<h2>Accounts and identity <span class="count"></span></h2>
+<h3>Accounts</h3>
+<ul class="list">
+<li id="ACC-001" data-s="done" data-stage="first"><span class="id">ACC-001</span> <b>Publisher name: "Rays Studio"</b> (2026-12-08), the same on every store so it can cover future apps too. The app itself is listed as "ReadMD".</li>
+<li id="ACC-002" data-s="done" data-stage="first"><span class="id">ACC-002</span> Microsoft Store developer account (individual, via storedeveloper.microsoft.com): identity verified (2026-12-08)</li>
+<li id="ACC-003" data-s="done" data-stage="first"><span class="id">ACC-003</span> Microsoft Store: publisher display name "Rays Studio" set, and the app name <b>"ReadMD" reserved as an MSIX product</b> (2026-12-08). The <code>.exe</code>/<code>.msi</code> downloads are a separate channel (readmd.org / GitHub), not a Store product.</li>
+<li id="ACC-004" data-s="done" data-stage="later"><span class="id">ACC-004</span> Google Play Console account created as "Rays Studio" (2026-12-08)</li>
+<li id="ACC-005" data-s="todo" data-stage="later"><span class="id">ACC-005</span> Google Play: finish identity verification and plan the app ID (e.g. <code>org.readmd.app</code>) <span class="stage">later</span></li>
+<li id="ACC-006" data-s="later" data-stage="later"><span class="id">ACC-006</span> Apple Developer Program ($99/year), when the Mac/iOS apps start <span class="stage">later</span></li>
+<li id="ACC-007" data-s="done" data-stage="first"><span class="id">ACC-007</span> <code>hello@readmd.org</code> (Cloudflare Email Routing to your inbox, send-as from Gmail): set up and tested (2026-12-13)</li>
+<li id="ACC-008" data-s="todo" data-stage="first"><span class="id">ACC-008</span> Tip page for the website's "Buy me a coffee" button: set it up (Ko-fi with Stripe, paying into Wise, is the suggested route), then put its address in <code>website/_redirects</code> <span class="stage">first release</span></li>
+</ul>
+</section>
+<section id="BRD">
+<h2>Branding and design <span class="count"></span></h2>
+<h3>Branding</h3>
+<ul class="list">
+<li id="BRD-001" data-s="done" data-stage="first"><span class="id">BRD-001</span> App icon chosen (2026-12-07): white page with a monospace ".md" on a blue tile (<code>#3451d1</code>). Master file: <code>branding/icon.svg</code>; other drafts in <code>branding/icon-options/</code>. Every platform's icons are made from the master.</li>
+<li id="BRD-002" data-s="done" data-stage="first"><span class="id">BRD-002</span> Logo chosen (2026-12-07): <code>branding/logo.svg</code>, the icon's page beside "Read" over "MD" on a wide blue tile. Typeface Red Hat Mono (SIL Open Font License): "MD" Bold, "Read" Medium shrunk to the same width. Letters are outlines, so no font is needed. App icons and favicons use only the icon, never the logo. Drafts in <code>branding/logo-options/</code>.</li>
+<li id="BRD-003" data-s="todo" data-stage="first"><span class="id">BRD-003</span> Icon sets for every platform. At 16 px the ".md" is too small to read; if needed, use <code>branding/icon-options/f-mono-md.svg</code> (big ".md" on the tile) for the smallest sizes. <span class="stage">first release</span></li>
+<li id="BRD-004" data-s="todo" data-stage="first"><span class="id">BRD-004</span> Colors and typography for the website and store listings <span class="stage">first release</span></li>
+<li id="BRD-005" data-s="todo" data-stage="first"><span class="id">BRD-005</span> One-line and one-paragraph descriptions, reused everywhere <span class="stage">first release</span></li>
+</ul>
+</section>
+<section id="CORE">
+<h2>Shared core <span class="count"></span></h2>
+<h3>Setup</h3>
+<ul class="list">
+<li id="CORE-001" data-s="done" data-stage="first"><span class="id">CORE-001</span> <code>core/</code> folder with a CMake build</li>
+<li id="CORE-002" data-s="done" data-stage="first"><span class="id">CORE-002</span> Copy md4c into <code>core/third_party/md4c</code> (pin the version and record it in a <code>VERSION.txt</code> note): v0.6.0</li>
+<li id="CORE-003" data-s="done" data-stage="first"><span class="id">CORE-003</span> C++ rules written down: C++17, no exceptions, no RTTI, RAII, standard library containers (see "C++ rules" above)</li>
+<li id="CORE-004" data-s="done" data-stage="first"><span class="id">CORE-004</span> Design system in <code>include/readmd/theme.h</code>: colours, text sizes and spacing for every app (Android uses it)</li>
+<li id="CORE-005" data-s="todo" data-stage="first"><span class="id">CORE-005</span> Windows reads its colours and sizes from <code>theme.h</code> instead of its own copy <span class="stage">first release</span></li>
+<li id="CORE-006" data-s="done" data-stage="first"><span class="id">CORE-006</span> Same fonts on every platform: Red Hat Text and Red Hat Mono in <code>core/fonts/</code> (SIL Open Font License); Bangla, Arabic and other scripts use the system fonts</li>
+<li id="CORE-007" data-s="todo" data-stage="first"><span class="id">CORE-007</span> Windows draws the document text with the fonts in <code>core/fonts/</code> (menus and dialogs stay native) <span class="stage">first release</span></li>
+</ul>
+<h3>Parsing</h3>
+<ul class="list">
+<li id="CORE-008" data-s="done" data-stage="first"><span class="id">CORE-008</span> Wrap md4c: Markdown text → our own document tree (blocks + inline spans)</li>
+<li id="CORE-009" data-s="done" data-stage="first"><span class="id">CORE-009</span> GitHub extensions: tables, task lists, strikethrough, autolinks (plus footnotes and <code>[!NOTE]</code> admonitions)</li>
+<li id="CORE-010" data-s="done" data-stage="first"><span class="id">CORE-010</span> UTF-8 input; detect and handle a UTF-8 BOM, UTF-16 files and invalid bytes<div class="log">2026-12-26: ticked while merging the lists; the core tests cover encodings (<code>parse</code>, <code>utf16</code>).</div></li>
+<li id="CORE-011" data-s="todo" data-stage="first"><span class="id">CORE-011</span> Plain-text files (<code>.txt</code>, <code>.log</code>, <code>.ini</code>, <code>.csv</code> and similar): show them as plain text instead of parsing them as Markdown (today <code>.txt</code> is parsed as Markdown). Decide which extensions, and whether to wrap long lines <span class="stage">first release</span></li>
+<li id="CORE-012" data-s="todo" data-stage="first"><span class="id">CORE-012</span> Raw HTML in Markdown: decide what to do (show as text, or support a safe subset) <span class="stage">first release</span></li>
+<li id="CORE-013" data-s="todo" data-stage="first"><span class="id">CORE-013</span> Front matter (<code>---</code> YAML at the top): hide it or show it as a box <span class="stage">first release</span></li>
+</ul>
+<h3>Layout (platform-neutral)</h3>
+<ul class="list">
+<li id="CORE-014" data-s="todo" data-stage="later"><span class="id">CORE-014</span> Layout engine: document tree + width → list of draw commands (text runs, boxes, lines, images) <span class="stage">later</span></li>
+<li id="CORE-015" data-s="todo" data-stage="later"><span class="id">CORE-015</span> Text measuring comes from the platform through a callback (DirectWrite, Pango, CoreText, Android) <span class="stage">later</span></li>
+<li id="CORE-016" data-s="todo" data-stage="later"><span class="id">CORE-016</span> Line wrapping, spacing, list indentation, blockquote bars, code block boxes <span class="stage">later</span></li>
+<li id="CORE-017" data-s="todo" data-stage="later"><span class="id">CORE-017</span> Tables: column widths and wrapping inside cells <span class="stage">later</span></li>
+<li id="CORE-018" data-s="todo" data-stage="later"><span class="id">CORE-018</span> Headings → table of contents data <span class="stage">later</span></li>
+<li id="CORE-019" data-s="todo" data-stage="later"><span class="id">CORE-019</span> Find-in-document: match positions and highlight boxes <span class="stage">later</span></li>
+</ul>
+<h3>Plain C interface</h3>
+<ul class="list">
+<li id="CORE-020" data-s="todo" data-stage="later"><span class="id">CORE-020</span> <code>readmd_core.h</code>: open/parse, layout, get draw commands, get TOC, search, free <span class="stage">later</span></li>
+<li id="CORE-021" data-s="todo" data-stage="later"><span class="id">CORE-021</span> Clear memory rules: the core allocates and the core frees <span class="stage">later</span></li>
+</ul>
+<h3>Quality</h3>
+<ul class="list">
+<li id="CORE-022" data-s="todo" data-stage="first"><span class="id">CORE-022</span> CommonMark spec test suite passes <span class="stage">first release</span></li>
+<li id="CORE-023" data-s="todo" data-stage="first"><span class="id">CORE-023</span> GFM spec test suite (tables, task lists, strikethrough, autolinks) passes <span class="stage">first release</span></li>
+<li id="CORE-024" data-s="todo" data-stage="first"><span class="id">CORE-024</span> Fuzzing (libFuzzer or AFL) on parse + layout, with no crashes on random input <span class="stage">first release</span></li>
+<li id="CORE-025" data-s="todo" data-stage="first"><span class="id">CORE-025</span> Huge files (10 MB+) and deep nesting stay fast and don't overflow the stack <span class="stage">first release</span></li>
+<li id="CORE-026" data-s="done" data-stage="first"><span class="id">CORE-026</span> Tests run on every push (CI)<div class="log">2026-12-26: ticked while merging the lists; <code>core.yml</code> runs them.</div></li>
+</ul>
+<h3>Later features</h3>
+<ul class="list">
+<li id="CORE-027" data-s="later" data-stage="later"><span class="id">CORE-027</span> Code syntax highlighting (our own small tokenizer per language) <span class="stage">later</span></li>
+<li id="CORE-028" data-s="later" data-stage="later"><span class="id">CORE-028</span> Math (LaTeX) rendering <span class="stage">later</span></li>
+<li id="CORE-029" data-s="later" data-stage="later"><span class="id">CORE-029</span> Mermaid diagrams <span class="stage">later</span></li>
+</ul>
+<details><summary>About the core</summary><p>Used by every app. Windows and Linux link it directly. Swift and Kotlin call it through a plain C interface.</p></details>
+</section>
+<section id="WIN">
+<h2>Windows app <span class="count"></span></h2>
+<h3>Setup</h3>
+<ul class="list">
+<li id="WIN-001" data-s="done" data-stage="first"><span class="id">WIN-001</span> Install Visual Studio 2022 Build Tools (the C++ part) and CMake (2026-12-07: MSVC 14.44, Windows SDK 10.0.26100, bundled CMake 3.31)</li>
+<li id="WIN-002" data-s="done" data-stage="first"><span class="id">WIN-002</span> Confirm the compiler can build a Windows 7-compatible <code>.exe</code> with the C runtime linked in (static CRT, OS/subsystem version 6.00, imports only system DLLs, no post-Windows 7 kernel32 calls; still to run on the Windows 7 VM)</li>
+<li id="WIN-003" data-s="done" data-stage="first"><span class="id">WIN-003</span> Turn on Hyper-V on the dev PC (already on; the owner is in the "Hyper-V Administrators" group so Claude sessions can manage VMs)</li>
+<li id="WIN-004" data-s="done" data-stage="first"><span class="id">WIN-004</span> Get a Windows 7 SP1 64-bit ISO (no official source left: an unofficial July 2015 Ultimate SP1 x64 build from the owner's own drive, used only inside the offline VM)</li>
+<li id="WIN-005" data-s="done" data-stage="first"><span class="id">WIN-005</span> Windows 7 SP1 VM <code>Win7</code> (2026-12-09) with checkpoint "SP1 clean" and a transfer ISO; other checkpoints: "Platform Update installed + ReadMD files" (baseline) and "Platform Update removed (KB2670838 uninstalled)"</li>
+<li id="WIN-006" data-s="done" data-stage="first"><span class="id">WIN-006</span> <code>windows/</code> folder with a CMake build that uses <code>core/</code></li>
+</ul>
+<h3>Milestone 1: first pixels</h3>
+<ul class="list">
+<li id="WIN-007" data-s="done" data-stage="first"><span class="id">WIN-007</span> Empty window with a title bar and menu</li>
+<li id="WIN-008" data-s="done" data-stage="first"><span class="id">WIN-008</span> File → Open dialog, plus opening a file passed on the command line</li>
+<li id="WIN-009" data-s="done" data-stage="first"><span class="id">WIN-009</span> Read the file, parse it with the core, draw headings and paragraphs with DirectWrite</li>
+<li id="WIN-010" data-s="done" data-stage="first"><span class="id">WIN-010</span> Scrolling (mouse wheel, scrollbar, keyboard)</li>
+</ul>
+<h3>Milestone 2: full Markdown rendering</h3>
+<ul class="list">
+<li id="WIN-011" data-s="done" data-stage="first"><span class="id">WIN-011</span> Bold, italic, strikethrough, inline code</li>
+<li id="WIN-012" data-s="done" data-stage="first"><span class="id">WIN-012</span> Links: click to open in the browser; relative <code>.md</code> links open in ReadMD; <code>#heading</code> links scroll; other local files and schemes are refused</li>
+<li id="WIN-013" data-s="done" data-stage="first"><span class="id">WIN-013</span> Lists (nested, numbered, task lists with checkboxes)</li>
+<li id="WIN-014" data-s="done" data-stage="first"><span class="id">WIN-014</span> Blockquotes, horizontal rules (plus GitHub <code>[!NOTE]</code>-style boxes, drawn as quotes)</li>
+<li id="WIN-015" data-s="done" data-stage="first"><span class="id">WIN-015</span> Code blocks (monospace box)</li>
+<li id="WIN-016" data-s="done" data-stage="first"><span class="id">WIN-016</span> Tables</li>
+<li id="WIN-017" data-s="done" data-stage="first"><span class="id">WIN-017</span> Images (PNG, JPEG, GIF, ICO; SVG later) through WIC, local files only; remote images show alt text</li>
+<li id="WIN-018" data-s="done" data-stage="first"><span class="id">WIN-018</span> <b>Text selection and copy:</b> mouse drag, double-click selects a word, triple-click a paragraph, Shift+click, Ctrl+A, Ctrl+C; right-click menu (Copy, Select All, Find, Open/Copy link)</li>
+</ul>
+<h3>Milestone 3: reader features</h3>
+<ul class="list">
+<li id="WIN-019" data-s="done" data-stage="first"><span class="id">WIN-019</span> Light, dark and follow-system themes (View → Theme). Follow-system reads the Windows 10/11 app mode and switches live; Windows 7/8 stay light. Dark title bar and scrollbar on Windows 10 1809+. The menu bar and the Find dialog stay light (Windows has no documented dark menus)</li>
+<li id="WIN-020" data-s="done" data-stage="first"><span class="id">WIN-020</span> Zoom 50–300% (Ctrl + / Ctrl − / Ctrl+0, Ctrl+wheel, touchpad pinch), remembered between sessions. The percentage shows at the bottom right for 1.5 s after each change</li>
+<li id="WIN-021" data-s="done" data-stage="first"><span class="id">WIN-021</span> Table of contents sidebar (View → Table of Contents, Ctrl+Shift+O): headings 1–4, click to jump, highlights the current section, scrolls with the wheel. Hidden when the window is narrower than 560 DIPs. Remembered between sessions</li>
+<li id="WIN-022" data-s="done" data-stage="first"><span class="id">WIN-022</span> Find in document (Ctrl+F, F3, Shift+F3; standard Windows Find dialog). Still to hand-test</li>
+<li id="WIN-023" data-s="done" data-stage="first"><span class="id">WIN-023</span> Open recent files (File → Open Recent, last 10, Clear list). Missing files drop off the list when clicked</li>
+<li id="WIN-024" data-s="done" data-stage="first"><span class="id">WIN-024</span> Drag and drop a file onto the window</li>
+<li id="WIN-025" data-s="done" data-stage="first"><span class="id">WIN-025</span> Auto-reload when the file changes on disk (watches the folder, so editors that save by renaming work too; keeps the scroll position). F5, Ctrl+R, File → Reload and the right-click menu force a reload for cases the watcher misses (network shares, synced folders, WSL paths)</li>
+<li id="WIN-026" data-s="done" data-stage="first"><span class="id">WIN-026</span> High-DPI and multi-monitor support: per-monitor v2 on Windows 10 1703+, per-monitor on 8.1, system DPI on 7/8 (manifest + <code>WM_DPICHANGED</code>; DPI APIs loaded at run time)</li>
+<li id="WIN-027" data-s="done" data-stage="first"><span class="id">WIN-027</span> Keyboard shortcuts for everything (Help → Keyboard Shortcuts, F1). Back/Forward after following links (Alt+Left/Right, Backspace, mouse side buttons), next/previous heading (Ctrl+Down/Up)</li>
+<li id="WIN-028" data-s="done" data-stage="first"><span class="id">WIN-028</span> Touch screens: one-finger pan with inertia, pinch to zoom (<code>WM_GESTURE</code>, Windows 7+); tap clicks links, press-and-hold opens the right-click menu. Untested on real touch hardware</li>
+<li id="WIN-029" data-s="done" data-stage="first"><span class="id">WIN-029</span> Decide: tabs, multiple windows, or one file at a time. <b>Decided 2026-12-07: multiple windows, as many as you like, no tabs.</b> Each window is its own process (as when Explorer opens several files), so one window can't take the others down. File → New Window (Ctrl+N); File → Open with several files, or dropping several, opens the first here and each of the others in its own window; middle-click, Ctrl+click or right-click → "Open link in new window" on a <code>.md</code> link. Settings are written one value at a time so windows don't overwrite each other, the recent list is shared, and a theme change reaches every open window</li>
+<li id="WIN-030" data-s="later" data-stage="later"><span class="id">WIN-030</span> Print (later) <span class="stage">later</span></li>
+</ul>
+<h3>Milestone 4: Windows 7/8 support</h3>
+<ul class="list">
+<li id="WIN-031" data-s="done" data-stage="first"><span class="id">WIN-031</span> Test on Windows 7 SP1 (main features, x64 and x86): all pass, see above</li>
+<li id="WIN-032" data-s="done" data-stage="first"><span class="id">WIN-032</span> Test on Windows 7 SP1 with and without the Platform Update (the 2015 image included it; tested with it, then uninstalled KB2670838 and tested again: both pass)</li>
+<li id="WIN-033" data-s="done" data-stage="first"><span class="id">WIN-033</span> Fix: the window opened taller than a 1024x768 work area, hiding its bottom (and the zoom % label) under the taskbar; the initial size and position are now kept inside the work area (<code>fit_to_work_area</code>, re-checked in the Windows 7 VM 2026-12-09)</li>
+<li id="WIN-034" data-s="done" data-stage="first"><span class="id">WIN-034</span> Fix: an empty window (Ctrl+N) showed an empty "CONTENTS" panel; the panel now appears only once a file is open (re-checked in the VM; the "stray blue marker" first reported was the window behind, not a bug)</li>
+<li id="WIN-035" data-s="done" data-stage="first"><span class="id">WIN-035</span> Decide on a GDI fallback if Direct2D isn't available: <b>none</b> (2026-12-12). Windows 7 SP1 and later include Direct2D, which also draws without a graphics card; the app shows a message if it is missing</li>
+<li id="WIN-036" data-s="done" data-stage="first"><span class="id">WIN-036</span> Test on Windows 11 24H2 in Windows Sandbox (2026-12-12, x64 and x86): two failures, below; run W11 in <a href="testing.md">testing.md</a></li>
+<li id="WIN-037" data-s="done" data-stage="first"><span class="id">WIN-037</span> Test on Windows 10 22H2 in a Hyper-V VM (2026-12-12, x64 and x86): the two Windows 11 failures plus a title bar one, below; run W10 in <a href="testing.md">testing.md</a></li>
+<li id="WIN-038" data-s="done" data-stage="first"><span class="id">WIN-038</span> Fix: UTF-16 files show as unreadable text (W11-F1): merged, and tested in the Windows 10 VM, x64 and x86 (run BIG2 in <a href="testing.md">testing.md</a>)</li>
+<li id="WIN-039" data-s="done" data-stage="first"><span class="id">WIN-039</span> Fix: the x86 build crashes opening a 10 MB document, and large files use a lot of memory (W11-F2, O-1): merged; x86 opens 10 MB and 50 MB in the Windows 10 VM (run BIG2 in <a href="testing.md">testing.md</a>)</li>
+<li id="WIN-040" data-s="done" data-stage="first"><span class="id">WIN-040</span> Fix: on Windows 10 the title bar is not repainted after a theme change until the window is refocused (W10-F3): fixed and re-tested in the Windows 10 VM, x64 and x86, focused and unfocused (run TB in <a href="testing.md">testing.md</a>)</li>
+</ul>
+<h3>Installer and portable build</h3>
+<ul class="list">
+<li id="WIN-041" data-s="done" data-stage="first"><span class="id">WIN-041</span> <code>ReadMD-Setup.exe</code> with a one-click install (2026-12-12, <code>windows/setup</code>): one 32-bit file holding the x64 and x86 apps, its own icon, silent <code>/S</code>. Build it with <code>windows\build-setup.ps1</code> (result: <code>build\setup\Release\ReadMD-Setup.exe</code>); GitHub Actions builds it too</li>
+<li id="WIN-042" data-s="todo" data-stage="later"><span class="id">WIN-042</span> A more designed look for the setup window <span class="stage">later</span></li>
+<li id="WIN-043" data-s="done" data-stage="first"><span class="id">WIN-043</span> Choose per-user or all-users install</li>
+<li id="WIN-044" data-s="done" data-stage="first"><span class="id">WIN-044</span> Start Menu shortcut, optional desktop shortcut</li>
+<li id="WIN-045" data-s="done" data-stage="first"><span class="id">WIN-045</span> Register <code>.md</code> / <code>.markdown</code> to open with ReadMD (the installer and File &gt; "Make ReadMD the default for .md files..." share <code>windows/src/assoc.cpp</code>). On Windows 11 24H2 <code>.md</code> files took the ReadMD icon straight after install. If a user already chose another app, Windows 8+ makes them switch it themselves.</li>
+<li id="WIN-046" data-s="done" data-stage="first"><span class="id">WIN-046</span> Icons (2026-12-12), drawn by <code>windows/res/make-icons.ps1</code>: <code>readmd.ico</code> (app), <code>mdfile.ico</code> (<code>.md</code> files opened by ReadMD), <code>setup.ico</code> (installer: Windows 95 style pixel computer and CD, our own drawing; used by <code>ReadMD-Setup.exe</code>)</li>
+<li id="WIN-047" data-s="done" data-stage="first"><span class="id">WIN-047</span> Uninstaller + Add/Remove Programs entry</li>
+<li id="WIN-048" data-s="done" data-stage="first"><span class="id">WIN-048</span> Upgrades over an installed copy (refused while ReadMD is open); not yet tried from an older version number</li>
+<li id="WIN-049" data-s="done" data-stage="first"><span class="id">WIN-049</span> Silent install flags for IT admins: <code>/S</code>, <code>/allusers</code>, <code>/desktop</code>, <code>/noassoc</code>; <code>Uninstall.exe /uninstall /S</code></li>
+<li id="WIN-050" data-s="todo" data-stage="first"><span class="id">WIN-050</span> Portable build: <code>ReadMD-Portable.zip</code> <span class="stage">first release</span></li>
+</ul>
+<details><summary>About the Windows app</summary><p>C++17 + Win32 + Direct2D/DirectWrite. Windows 7 SP1 → 11. A single <code>ReadMD.exe</code> with no dependencies.</p></details>
+<details><summary>Setup</summary><p> Windows 8.1 VM: not needed, the 8.1 test is skipped (2026-12-26). Windows 10 non-Sandbox checks are done in the <code>Win10</code> VM</p></details>
+<details><summary>Milestone 1: first pixels</summary><p>Tested 2026-12-07 in Windows Sandbox (Windows 11). Smart App Control on the dev PC blocks unsigned local builds, so run test builds in Windows Sandbox (see Build above).</p></details>
+<details><summary>Milestone 2: full Markdown rendering</summary><p>Code done 2026-12-07. Seen working in Windows Sandbox: inline styles, links (web, <code>#anchor</code>, refusing non-Markdown files), local images with alt-text fallback, tables, selection highlight. <b>Still to hand-test:</b> nested lists/quotes, task checkboxes, note/warning boxes, pasting copied text, relative <code>.md</code> links, and the table column fix. Layout currently lives in <code>windows/src/view.cpp</code>; moving it into the platform-neutral core is a core checklist item.</p></details>
+<details><summary>Milestone 3: reader features</summary><p>Code done 2026-12-07 (except print). Builds clean, and every import exists on Windows 7. <b>Hand-tested 2026-12-08 in Windows Sandbox (Windows 11), all working:</b> themes, zoom (remembered), contents sidebar, next/previous heading, links with Back/Forward, new windows (Ctrl+N, middle-click, opening several files), theme following across windows, recent files, drag and drop, auto-reload and Reload, the F1 list. <b>Still to test:</b> touch (needs a touch screen), per-monitor DPI (needs two monitors with different scaling), the zoom percentage label (added after the test), Windows 7/8. Settings live in <code>HKCU\Software\ReadMD</code> (<code>Zoom</code>, <code>Theme</code>, <code>TableOfContents</code>, <code>Recent</code>), with no files next to the exe.</p></details>
+<details><summary>Milestone 4: Windows 7/8 support</summary><p>Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK keyboard), both the x64 and x86 <code>ReadMD.exe</code>. <b>Working:</b> starts with no errors, headings, inline styles, nested and task lists, quotes and note boxes, code, tables, Unicode (Cyrillic, Greek, CJK, Arabic), PNG/JPEG/GIF images (missing and remote show alt text), auto-reload, word select, select all and copy, in-page and relative <code>.md</code> links, Alt+Left back, zoom with the % label, contents sidebar, Find, Ctrl+N, File → Open, middle-click to a new window. Also passed: Open Recent, drag and drop, right-click menu, F5 reload, themes (Follow System stays light), mouse side buttons and wheel, 125% and 150% display scaling, refusal of non-Markdown links, web links open the default browser, and the same checks again with the Platform Update uninstalled. <b>Full test-by-test results, who ran them and the failures that were found and fixed are in <a href="testing.md">testing.md</a>.</b> <b>Still to test:</b> touch (needs a touch screen).</p><ul><li>Test on Windows 8.1: <b>skipped</b> (owner's decision, 2026-12-26: Windows 7, 10 and 11 testing is taken to cover it)</li></ul></details>
+</section>
+<section id="AND">
+<h2>Android app <span class="count"></span></h2>
+<h3>Decisions</h3>
+<ul class="list">
+<li id="AND-001" data-s="done" data-stage="later"><span class="id">AND-001</span> Oldest Android supported: 8.0</li>
+<li id="AND-002" data-s="todo" data-stage="later"><span class="id">AND-002</span> App ID, permanent once published (proposed: <code>org.readmd.app</code>) <span class="stage">later</span></li>
+<li id="AND-003" data-s="done" data-stage="later"><span class="id">AND-003</span> Line layout in Kotlin, using Android's text engine; the core does parsing and the design values (find and contents are in Kotlin, which compares all languages correctly)</li>
+</ul>
+<h3>Setup</h3>
+<ul class="list">
+<li id="AND-004" data-s="done" data-stage="later"><span class="id">AND-004</span> Android Studio, SDK and emulator installed</li>
+<li id="AND-005" data-s="done" data-stage="later"><span class="id">AND-005</span> Install the NDK and CMake</li>
+<li id="AND-006" data-s="done" data-stage="later"><span class="id">AND-006</span> Install the SDK platform Google Play requires (Android 16, API 36)</li>
+<li id="AND-007" data-s="done" data-stage="later"><span class="id">AND-007</span> <code>android/</code> folder: Gradle project, Kotlin app, <code>.gitignore</code> entries</li>
+<li id="AND-008" data-s="done" data-stage="later"><span class="id">AND-008</span> JNI bridge to <code>core/</code></li>
+<li id="AND-009" data-s="todo" data-stage="later"><span class="id">AND-009</span> A real phone for testing (USB debugging on) <span class="stage">later</span></li>
+</ul>
+<h3>Milestone 1: first pixels</h3>
+<ul class="list">
+<li id="AND-010" data-s="done" data-stage="later"><span class="id">AND-010</span> Open a <code>.md</code> file from inside the app (system file picker)</li>
+<li id="AND-011" data-s="done" data-stage="later"><span class="id">AND-011</span> "Open with ReadMD" and "Share to ReadMD" from other apps</li>
+<li id="AND-012" data-s="done" data-stage="later"><span class="id">AND-012</span> Parse with the core, draw headings and paragraphs</li>
+<li id="AND-013" data-s="todo" data-stage="later"><span class="id">AND-013</span> Smooth scrolling <span class="stage">later</span></li>
+<li id="AND-014" data-s="todo" data-stage="later"><span class="id">AND-014</span> Measure the time from tap to text on screen <span class="stage">later</span></li>
+</ul>
+<h3>Milestone 2: full rendering</h3>
+<ul class="list">
+<li id="AND-015" data-s="done" data-stage="later"><span class="id">AND-015</span> Bold, italic, strikethrough, inline code</li>
+<li id="AND-016" data-s="todo" data-stage="later"><span class="id">AND-016</span> Lists and task lists <span class="stage">later</span></li>
+<li id="AND-017" data-s="todo" data-stage="later"><span class="id">AND-017</span> Block quotes and note boxes <span class="stage">later</span></li>
+<li id="AND-018" data-s="done" data-stage="later"><span class="id">AND-018</span> Code blocks (sideways scrolling)</li>
+<li id="AND-019" data-s="done" data-stage="later"><span class="id">AND-019</span> Tables (sideways scrolling for wide ones)</li>
+<li id="AND-020" data-s="done" data-stage="later"><span class="id">AND-020</span> Images: <code>data:</code> pictures, and files next to the document after the reader picks the folder. Web pictures are not fetched (no internet permission); a tap opens them in the browser</li>
+<li id="AND-021" data-s="todo" data-stage="later"><span class="id">AND-021</span> Images: SVG (Android has no built-in reader); animated GIFs show the first frame <span class="stage">later</span></li>
+<li id="AND-022" data-s="todo" data-stage="later"><span class="id">AND-022</span> Links: web links open in the browser, <code>#heading</code> links jump, links to other <code>.md</code> files <span class="stage">later</span></li>
+<li id="AND-023" data-s="todo" data-stage="later"><span class="id">AND-023</span> Footnotes and horizontal rules <span class="stage">later</span></li>
+</ul>
+<h3>Milestone 3: reader features</h3>
+<ul class="list">
+<li id="AND-024" data-s="todo" data-stage="later"><span class="id">AND-024</span> Decide: should menus, buttons and settings use the phone's own font, keeping Red Hat for the document text only (as on Windows)? <span class="stage">later</span></li>
+<li id="AND-025" data-s="done" data-stage="later"><span class="id">AND-025</span> Reader bar while a page is open: find, contents, text size, settings</li>
+<li id="AND-026" data-s="done" data-stage="later"><span class="id">AND-026</span> Settings screen (theme, text size, font, keep screen on, clear recent files, about)</li>
+<li id="AND-027" data-s="done" data-stage="later"><span class="id">AND-027</span> Home page with recent files</li>
+<li id="AND-028" data-s="done" data-stage="later"><span class="id">AND-028</span> Text selection, copy, select all and share</li>
+<li id="AND-029" data-s="done" data-stage="later"><span class="id">AND-029</span> Light, dark and follow-system themes</li>
+<li id="AND-030" data-s="todo" data-stage="later"><span class="id">AND-030</span> Text size and pinch zoom (pinch built, needs testing on a real device) <span class="stage">later</span></li>
+<li id="AND-031" data-s="done" data-stage="later"><span class="id">AND-031</span> Table of contents</li>
+<li id="AND-032" data-s="done" data-stage="later"><span class="id">AND-032</span> Find in document: highlight matches, next and previous</li>
+<li id="AND-033" data-s="done" data-stage="later"><span class="id">AND-033</span> Recent files</li>
+<li id="AND-034" data-s="done" data-stage="later"><span class="id">AND-034</span> Keep the reading position on rotation and app switching</li>
+<li id="AND-035" data-s="todo" data-stage="later"><span class="id">AND-035</span> Back gesture, and content that fits around the system bars and camera cutout <span class="stage">later</span></li>
+<li id="AND-036" data-s="todo" data-stage="later"><span class="id">AND-036</span> Tablets, foldables and landscape <span class="stage">later</span></li>
+</ul>
+<h3>Quality</h3>
+<ul class="list">
+<li id="AND-037" data-s="done" data-stage="later"><span class="id">AND-037</span> No internet permission (privacy promise)</li>
+<li id="AND-038" data-s="todo" data-stage="later"><span class="id">AND-038</span> Fast and light on low-end phones <span class="stage">later</span></li>
+<li id="AND-039" data-s="todo" data-stage="later"><span class="id">AND-039</span> Huge files stay responsive <span class="stage">later</span></li>
+<li id="AND-040" data-s="todo" data-stage="later"><span class="id">AND-040</span> UTF-8, UTF-16 and broken text files don't crash it <span class="stage">later</span></li>
+<li id="AND-041" data-s="todo" data-stage="later"><span class="id">AND-041</span> TalkBack (screen reader) support and large system fonts <span class="stage">later</span></li>
+<li id="AND-042" data-s="done" data-stage="later"><span class="id">AND-042</span> Native code works on phones with 16 KB memory pages</li>
+<li id="AND-043" data-s="todo" data-stage="later"><span class="id">AND-043</span> Test on the oldest and newest supported Android <span class="stage">later</span></li>
+<li id="AND-044" data-s="done" data-stage="later"><span class="id">AND-044</span> Automatic builds on GitHub<div class="log">2026-12-26: ticked while merging the lists; <code>android.yml</code> builds and lints.</div></li>
+</ul>
+<h3>Play account</h3>
+<ul class="list">
+<li id="AND-045" data-s="todo" data-stage="later"><span class="id">AND-045</span> Check Google's developer verification rules for APKs installed outside Play <span class="stage">later</span></li>
+<li id="AND-046" data-s="todo" data-stage="later"><span class="id">AND-046</span> Line up at least 12 testers (new personal Play accounts need them for 14 days) <span class="stage">later</span></li>
+</ul>
+<h3>Release</h3>
+<ul class="list">
+<li id="AND-047" data-s="todo" data-stage="later"><span class="id">AND-047</span> App icon in Android's formats (from <code>branding/icon.svg</code>) <span class="stage">later</span></li>
+<li id="AND-048" data-s="todo" data-stage="later"><span class="id">AND-048</span> App signing key, stored safely and backed up <span class="stage">later</span></li>
+<li id="AND-049" data-s="done" data-stage="later"><span class="id">AND-049</span> Privacy policy page on readmd.org<div class="log">2026-12-26: ticked while merging the lists; readmd.org/privacy covers the apps.</div></li>
+<li id="AND-050" data-s="todo" data-stage="later"><span class="id">AND-050</span> Closed test with 12+ testers for 14 days, then production <span class="stage">later</span></li>
+<li id="AND-051" data-s="todo" data-stage="later"><span class="id">AND-051</span> APK on GitHub Releases <span class="stage">later</span></li>
+<li id="AND-052" data-s="todo" data-stage="later"><span class="id">AND-052</span> F-Droid submission (no Google libraries) <span class="stage">later</span></li>
+<li id="AND-053" data-s="todo" data-stage="later"><span class="id">AND-053</span> Update the README Status table and website <span class="stage">later</span></li>
+<li id="AND-054" data-s="todo" data-stage="later"><span class="id">AND-054</span> Raise the file size limit from 10 MB to the 20 MB target <span class="stage">later</span></li>
+</ul>
+<details><summary>About the Android app</summary><p>Kotlin + Android's own views (no WebView, no Jetpack Compose). Calls the shared C++ core through JNI.</p><p><b>Goal:</b> the snappiest reader: tap a file, read it, close it.</p></details>
+</section>
+<section id="OTH">
+<h2>macOS, iOS and Linux <span class="count"></span></h2>
+<h3>Not started</h3>
+<ul class="list">
+<li id="OTH-001" data-s="later" data-stage="later"><span class="id">OTH-001</span> Linux app (C++17 + GTK 4) <span class="stage">later</span></li>
+<li id="OTH-002" data-s="later" data-stage="later"><span class="id">OTH-002</span> macOS app (Swift) <span class="stage">later</span></li>
+<li id="OTH-003" data-s="later" data-stage="later"><span class="id">OTH-003</span> iPhone and iPad app (Swift) <span class="stage">later</span></li>
+</ul>
+</section>
+<section id="LEG">
+<h2>Privacy, licences and legal <span class="count"></span></h2>
+<h3>Licences and privacy</h3>
+<ul class="list">
+<li id="LEG-001" data-s="done" data-stage="first"><span class="id">LEG-001</span> Open source licence with no proprietary parts: GPL-3.0 with App Store exception; md4c is MIT</li>
+<li id="LEG-002" data-s="done" data-stage="first"><span class="id">LEG-002</span> Licence notices travel with the program: <code>LICENSES.txt</code> is installed with the app and packed in the Store package</li>
+<li id="LEG-003" data-s="done" data-stage="first"><span class="id">LEG-003</span> About box: version, licence and privacy links</li>
+<li id="LEG-004" data-s="done" data-stage="first"><span class="id">LEG-004</span> Privacy policy matches what the app does: nothing is sent on its own, reports go only by the user's own email</li>
+<li id="LEG-005" data-s="todo" data-stage="signed"><span class="id">LEG-005</span> Ask SignPath whether the App Store licence exception is acceptable <span class="stage">signed release</span></li>
+</ul>
+</section>
+<section id="TST">
+<h2>Testing and quality <span class="count"></span></h2>
+<h3>Windows quality</h3>
+<ul class="list">
+<li id="TST-001" data-s="done" data-stage="first"><span class="id">TST-001</span> Big files: open Markdown up to 50 MB quickly. Tested in the Windows 10 VM, x64 and x86: 10 MB opens in 0.5 s, 50 MB in about 2.4 s, 3000 images open at once, all reader features still work (run BIG2 in <a href="testing.md">testing.md</a>); measured on Windows 11 (run BIG). Marked done by the owner on 2026-12-26; the big-file layout has not been run on Windows 7 (BIG-18)</li>
+<li id="TST-002" data-s="todo" data-stage="first"><span class="id">TST-002</span> Startup time under 100 ms <span class="stage">first release</span></li>
+<li id="TST-003" data-s="done" data-stage="first"><span class="id">TST-003</span> Fix: the contents panel highlighted the previous heading after jumping to the last one (BIG2-O1): fixed and tested in the Windows 10 VM, x64 and x86 (run TOC in <a href="testing.md">testing.md</a>)</li>
+<li id="TST-004" data-s="todo" data-stage="first"><span class="id">TST-004</span> Never crashes on bad or huge files (core fuzzing + manual tests) <span class="stage">first release</span></li>
+<li id="TST-005" data-s="todo" data-stage="first"><span class="id">TST-005</span> Screen reader support (UI Automation) <span class="stage">first release</span></li>
+<li id="TST-006" data-s="todo" data-stage="later"><span class="id">TST-006</span> Multiple languages for the app's own text (menus, messages, dialogs): move every string into one table, pick the language from Windows, decide which languages to start with and how translations are contributed, and check right-to-left languages (Arabic, Hebrew) for both the UI and documents <span class="stage">later</span></li>
+<li id="TST-007" data-s="todo" data-stage="first"><span class="id">TST-007</span> Memory and handle leak check <span class="stage">first release</span></li>
+</ul>
+<h3>Records</h3>
+<ul class="list">
+<li id="TST-008" data-s="done" data-stage="first"><span class="id">TST-008</span> Every test run is written down, failures included: <a href="testing.md">test report</a></li>
+<li id="TST-009" data-s="todo" data-stage="first"><span class="id">TST-009</span> Check on screen: installer text, feedback and crash report window, and a real email opening from it <span class="stage">first release</span><div class="log">2026-12-26: installer text and both windows checked on Windows 11 (<a href="testing.md">run FBK</a>). A real email program is still untried.</div></li>
+</ul>
+<details><summary>Android: tested so far</summary><p>Android 16 emulator only, not a real phone and not Android 8.0: home page and recent files, open from the file picker, open and share by intent, a 2 MB file (first build), bold and other inline styles, selection with handles, find, contents, settings (theme, text size, font), saved reading place, rotation (first build), Bangla, Arabic and emoji. Added 13/12/2026: tables (alignment, wide, 8,000 rows), code scrolling, find and selection inside a table, pictures (<code>data:</code>, web placeholder, next to the file after choosing the folder), dark mode, a 2 MB file. Not tested: pictures in a file opened from another app, pictures from cloud storage, pinch zoom, copy and share of a selection, links opening a browser, keep screen on.</p></details>
+</section>
+<section id="SIG">
+<h2>Signing and releases <span class="count"></span></h2>
+<h3>Windows release</h3>
+<ul class="list">
+<li id="SIG-001" data-s="done" data-stage="first"><span class="id">SIG-001</span> Automatic Windows builds on GitHub Actions (x64 + x86, dependency and Windows 7 checks, artifacts with SHA-256), needed before applying to SignPath Foundation (2026-12-08)</li>
+<li id="SIG-002" data-s="todo" data-stage="signed"><span class="id">SIG-002</span> Test the installer on Windows 7 and 10, and the administrator prompt for an everyone install from a normal account <span class="stage">signed release</span></li>
+<li id="SIG-003" data-s="todo" data-stage="first"><span class="id">SIG-003</span> GitHub Releases with checksums (2026-12-26: a <code>v1.2.3</code> tag makes the workflow create a draft pre-release with the installer and checksum, plus a build attestation once the repo is public) <span class="stage">first release</span></li>
+<li id="SIG-004" data-s="todo" data-stage="first"><span class="id">SIG-004</span> Microsoft Store: MSIX package, listing, screenshots, privacy policy URL (readmd.org). <b>Submitted for certification 2026-12-26</b>; publishing is held until the owner selects Publish now <span class="stage">first release</span><div class="log">2026-12-26: in certification.</div></li>
+<li id="SIG-005" data-s="later" data-stage="later"><span class="id">SIG-005</span> winget package <span class="stage">later</span></li>
+<li id="SIG-006" data-s="later" data-stage="later"><span class="id">SIG-006</span> <code>.msi</code> for IT admins (later) <span class="stage">later</span></li>
+<li id="SIG-007" data-s="todo" data-stage="later"><span class="id">SIG-007</span> Decide on an update check (none, or a quiet opt-in check) <span class="stage">later</span></li>
+</ul>
+<h3>SignPath readiness (a ticked line must stay true)</h3>
+<ul class="list">
+<li id="SIG-008" data-s="done" data-stage="signed"><span class="id">SIG-008</span> Installer says what it adds before installing and where the privacy policy is; file association is a checkbox</li>
+<li id="SIG-009" data-s="done" data-stage="signed"><span class="id">SIG-009</span> Can be uninstalled: <code>Uninstall.exe</code> and Windows Settings, tested on every build</li>
+<li id="SIG-010" data-s="done" data-stage="signed"><span class="id">SIG-010</span> One product name and version on every program: <code>windows/src/version.h</code> (plus the numeric <code>FILEVERSION</code> lines in both <code>.rc</code> files); GitHub checks it</li>
+<li id="SIG-011" data-s="done" data-stage="signed"><span class="id">SIG-011</span> Code signing policy page: required wording, roles with names linked to GitHub, privacy statement; linked from the home page and release notes</li>
+<li id="SIG-012" data-s="done" data-stage="signed"><span class="id">SIG-012</span> Built from our source by GitHub-hosted runners; a version tag makes the draft release</li>
+<li id="SIG-013" data-s="done" data-stage="signed"><span class="id">SIG-013</span> What ReadMD does is described on readmd.org and in the README</li>
+<li id="SIG-014" data-s="done" data-stage="signed"><span class="id">SIG-014</span> Two-factor sign-in on GitHub</li>
+<li id="SIG-015" data-s="todo" data-stage="signed"><span class="id">SIG-015</span> Make the repo public, then point the website's <code>/get/source</code> link at it (it goes to the licence page for now) <span class="stage">signed release</span></li>
+<li id="SIG-016" data-s="todo" data-stage="signed"><span class="id">SIG-016</span> Publish the first pre-release on GitHub (they only take released projects) <span class="stage">signed release</span></li>
+<li id="SIG-017" data-s="todo" data-stage="signed"><span class="id">SIG-017</span> Verifiable reputation (their judgement, no stated threshold): see the list below <span class="stage">signed release</span></li>
+<li id="SIG-018" data-s="todo" data-stage="signed"><span class="id">SIG-018</span> SignPath account with two-factor sign-in, and manual approval of every signing <span class="stage">signed release</span></li>
+<li id="SIG-019" data-s="todo" data-stage="signed"><span class="id">SIG-019</span> Look at the installer text and the feedback and crash report window on screen <span class="stage">signed release</span></li>
+<li id="SIG-020" data-s="done" data-stage="signed"><span class="id">SIG-020</span> <code>README.md</code> as the project front page: what ReadMD is, screenshots (<code>branding/store/</code>), link to readmd.org, how to get it, how to build it</li>
+<li id="SIG-021" data-s="done" data-stage="signed"><span class="id">SIG-021</span> Repo settings: description, website readmd.org, topics, Issues turned on</li>
+<li id="SIG-022" data-s="done" data-stage="signed"><span class="id">SIG-022</span> Short <code>SECURITY.md</code> (report privately to hello@readmd.org) and <code>CONTRIBUTING.md</code>, plus issue templates and labels</li>
+<li id="SIG-023" data-s="todo" data-stage="signed"><span class="id">SIG-023</span> Once the Microsoft Store listing is live, link it from the README (probably the strongest outside evidence) <span class="stage">signed release</span></li>
+</ul>
+<h3>Order of steps and reputation</h3>
+<ul class="list">
+<li id="SIG-024" data-s="todo" data-stage="signed"><span class="id">SIG-024</span> Make the repo public (see Before going public below) <span class="stage">signed release</span></li>
+<li id="SIG-025" data-s="todo" data-stage="signed"><span class="id">SIG-025</span> First release on GitHub, unsigned, built by GitHub Actions <span class="stage">signed release</span></li>
+<li id="SIG-026" data-s="todo" data-stage="signed"><span class="id">SIG-026</span> Apply to SignPath Foundation <span class="stage">signed release</span></li>
+<li id="SIG-027" data-s="todo" data-stage="signed"><span class="id">SIG-027</span> Add the SignPath signing step to the build and release signed files <span class="stage">signed release</span></li>
+</ul>
+<details><summary>SignPath readiness</summary><p>From <a href="https://signpath.org/terms">SignPath's terms</a>, checked 2026-12-26. <b>A ticked line must stay true:</b> check this list before changing the app, installer, website or release steps, and again before applying.</p><p>Done:</p><p>Open:</p><p>Before applying to SignPath, so the project can be verified (they ask for a "verifiable reputation" and give no threshold). The front page is the repo's <code>README.md</code>; readmd.org stays the site for users:</p><p>Website:</p></details>
+</section>
+<section id="STR">
+<h2>Store listings <span class="count"></span></h2>
+<h3>Microsoft Store</h3>
+<ul class="list">
+<li id="STR-001" data-s="done" data-stage="first"><span class="id">STR-001</span> MSIX package, listing text and screenshots; submitted for certification (2026-12-26)</li>
+<li id="STR-002" data-s="todo" data-stage="first"><span class="id">STR-002</span> Pass certification, then select <b>Publish now</b> in Partner Center <span class="stage">first release</span></li>
+<li id="STR-003" data-s="todo" data-stage="first"><span class="id">STR-003</span> Version 1.0.1 to the Store: feedback and crash reports by email, licence notices, About links <span class="stage">first release</span></li>
+<li id="STR-004" data-s="todo" data-stage="first"><span class="id">STR-004</span> Link the listing from readmd.org once it is live <span class="stage">first release</span></li>
+</ul>
+<h3>Google Play</h3>
+<ul class="list">
+<li id="STR-005" data-s="later" data-stage="later"><span class="id">STR-005</span> Google Play listing: description, screenshots, feature graphic, Data safety form ("no data collected"), content rating <span class="stage">later</span></li>
+</ul>
+<h3>Apple App Store</h3>
+<ul class="list">
+<li id="STR-006" data-s="later" data-stage="later"><span class="id">STR-006</span> App Store listing, when the Mac and iOS apps exist <span class="stage">later</span></li>
+</ul>
+<details><summary>Microsoft Store listing, as submitted</summary><p>Submitted 2026-12-26. Because the package declares <code>runFullTrust</code>, Partner Center set the privacy question to "Yes, my product uses personal information" and required the policy link; that answer was left in place. Age ratings: the lowest in every system (IARC 3+).</p><p>Screenshots are in <code>branding/store/</code> (1600x860, taken in the <code>Win10</code> VM from the plain x64 <code>.exe</code>, 2026-12-26).</p><ul><li><b>Category:</b> Productivity. <b>Price:</b> free. <b>Markets:</b> all</li><li><b>Privacy policy:</b> https://readmd.org/privacy  <b>Website:</b> https://readmd.org  <b>Support:</b> hello@readmd.org</li><li><b>Age rating:</b> answer the questionnaire with "no" to all content, sharing, purchase and data-collection questions</li></ul><p><b>Short description</b></p><blockquote><p>A small, fast reader for Markdown files. Open a .md file and read it, without ads, accounts or tracking.</p></blockquote><p><b>Description</b></p><blockquote><p>ReadMD opens Markdown (.md) files and shows them as clean, formatted pages. It is small, starts quickly and does one job: reading.</p><p>Headings, lists, task lists, tables, quotes, note boxes, code blocks, links and local images are all shown. A contents panel lets you jump between sections, and Find takes you to any word.</p><p>Read in a light or dark theme, or let ReadMD follow Windows. Zoom from 50% to 300%. The page reloads by itself when the file changes, so it works well beside the editor you already use.</p><p>ReadMD collects nothing. There is no account, no ads and no analytics, and your files are never uploaded. It works offline.</p><p>ReadMD is a reader: it does not edit or print files.</p></blockquote><p><b>Product features</b> (one per box)</p><ul><li>Opens .md, .markdown, .mdown, .mkd and .mkdn files</li><li>Tables, task lists, note boxes, code blocks and local images</li><li>Contents panel and Find</li><li>Light, dark and follow-Windows themes</li><li>Zoom from 50% to 300%</li><li>Reloads when the file changes</li><li>Recent files, drag and drop, and several windows</li><li>No ads, accounts or tracking</li></ul><p><b>Search terms</b> (as submitted): md file, md viewer, readme, read markdown, Markdown viewer offline, Markdown reader, Markdown file viewer</p><p><b>Why the app needs <code>runFullTrust</code></b> (submission options):</p><blockquote><p>ReadMD is a classic Win32 desktop app written in C++ and packaged as MSIX. It needs full trust to run as a desktop process and to open the files the user chooses, including from Explorer. It does not request administrator rights, install drivers or services, or use the network.</p></blockquote></details>
+</section>
+<section id="WEB">
+<h2>Website <span class="count"></span></h2>
+<h3>Before the download buttons go live</h3>
+<ul class="list">
+<li id="WEB-001" data-s="todo" data-stage="signed"><span class="id">WEB-001</span> Downloads live: put the real addresses in <code>website/_redirects</code>, publish checksums, then remove the "Coming soon" stamp (the <code>soon</code> wrapper in <code>website/index.html</code>) and give the buttons their links back (<code>&lt;a class=&quot;get&quot; href=&quot;/get/&lt;platform&gt;&quot;&gt;</code>) <span class="stage">signed release</span></li>
+<li id="WEB-002" data-s="todo" data-stage="signed"><span class="id">WEB-002</span> Recount the prompts on the Author page and remove the red highlight (<code>update-me</code> in <code>website/author.html</code>) <span class="stage">signed release</span></li>
+</ul>
+<h3>Hosting and domain</h3>
+<ul class="list">
+<li id="WEB-003" data-s="done" data-stage="first"><span class="id">WEB-003</span> Hosting: Cloudflare Pages (tried as a Worker first, then switched back on 2026-12-26)</li>
+<li id="WEB-004" data-s="done" data-stage="first"><span class="id">WEB-004</span> Point readmd.org's DNS at Cloudflare (change nameservers at the registrar) (checked 2026-12-12)</li>
+<li id="WEB-005" data-s="done" data-stage="first"><span class="id">WEB-005</span> Pages project <code>readmd</code> (<code>readmd-8sg.pages.dev</code>): production branch <code>main</code>, output folder <code>website/</code>, no build step. Custom domain <code>readmd.org</code>, live since 2026-12-26; repo files are not published</li>
+<li id="WEB-006" data-s="done" data-stage="first"><span class="id">WEB-006</span> HTTPS on: <code>http://</code> goes to <code>https://</code></li>
+<li id="WEB-007" data-s="done" data-stage="first"><span class="id">WEB-007</span> <code>www.readmd.org</code> redirects to <code>readmd.org</code> (301 redirect rule, 2026-12-26)</li>
+<li id="WEB-008" data-s="done" data-stage="first"><span class="id">WEB-008</span> Cloudflare Web Analytics off for readmd.org (it is added by default, and the privacy page says there are no scripts or analytics), checked 2026-12-26</li>
+<li id="WEB-009" data-s="done" data-stage="first"><span class="id">WEB-009</span> Email routing: <code>hello@readmd.org</code> → your inbox (tested 2026-12-13)</li>
+</ul>
+<h3>Phase 1: first page</h3>
+<ul class="list">
+<li id="WEB-010" data-s="done" data-stage="first"><span class="id">WEB-010</span> One page: logo, one-line description, "coming to Windows, Android, Mac, iOS and Linux", "free and open source"</li>
+<li id="WEB-011" data-s="done" data-stage="first"><span class="id">WEB-011</span> Favicon and social preview image (Open Graph) so shared links look good</li>
+<li id="WEB-012" data-s="done" data-stage="first"><span class="id">WEB-012</span> No trackers, no Google Fonts, no external scripts (system fonts only, so nothing is loaded from anywhere)</li>
+<li id="WEB-013" data-s="done" data-stage="first"><span class="id">WEB-013</span> Security headers (<code>_headers</code>)</li>
+<li id="WEB-014" data-s="done" data-stage="first"><span class="id">WEB-014</span> Light theme only (no dark mode, by choice), works on phones, 404 page</li>
+</ul>
+<h3>Phase 2: launch site</h3>
+<ul class="list">
+<li id="WEB-015" data-s="todo" data-stage="first"><span class="id">WEB-015</span> Home: what ReadMD is, screenshots, why it's different (tiny, no web engine, works offline, free forever). Built 2026-12-12; screenshots are on the user guide, not yet on the home page <span class="stage">first release</span></li>
+<li id="WEB-016" data-s="todo" data-stage="signed"><span class="id">WEB-016</span> Download section on the home page (the separate page was removed 2026-12-26): one button per platform, file sizes and checksums. Buttons built (they point at <code>website/_redirects</code>, which needs the real addresses); sizes and checksums still to add <span class="stage">signed release</span></li>
+<li id="WEB-017" data-s="done" data-stage="first"><span class="id">WEB-017</span> <b>Privacy policy (required by every app store):</b> ReadMD collects nothing</li>
+<li id="WEB-018" data-s="done" data-stage="first"><span class="id">WEB-018</span> Code signing policy page (needed to apply to SignPath): readmd.org/code-signing, live since 2026-12-26</li>
+<li id="WEB-019" data-s="done" data-stage="first"><span class="id">WEB-019</span> Support / contact page</li>
+<li id="WEB-020" data-s="done" data-stage="first"><span class="id">WEB-020</span> Changelog / release notes</li>
+<li id="WEB-021" data-s="done" data-stage="first"><span class="id">WEB-021</span> Simple user guide: opening files, shortcuts, themes (Windows app; shortcuts copied from its F1 list)</li>
+<li id="WEB-022" data-s="todo" data-stage="signed"><span class="id">WEB-022</span> License page (GPL-3.0 + App Store exception) and link to source code. Page built; add the source link when the repo goes public <span class="stage">signed release</span></li>
+<li id="WEB-023" data-s="todo" data-stage="signed"><span class="id">WEB-023</span> Store badges (Microsoft Store, Google Play, App Store, F-Droid): the official badge on each card once that app is listed, unchanged, stored in <code>website/</code>, never loaded from the store's servers. No Windows or bare Apple logo <span class="stage">signed release</span></li>
+<li id="WEB-024" data-s="todo" data-stage="signed"><span class="id">WEB-024</span> Just before going live, recount the prompts and update the number on the Author page (more than 350 on 2026-12-26; it shows in red until the <code>update-me</code> tag is removed from <code>website/author.html</code>) <span class="stage">signed release</span></li>
+</ul>
+<h3>Quality</h3>
+<ul class="list">
+<li id="WEB-025" data-s="done" data-stage="first"><span class="id">WEB-025</span> Works well on phones</li>
+<li id="WEB-026" data-s="done" data-stage="first"><span class="id">WEB-026</span> Light theme only (decided 2026-12-07: no dark mode)</li>
+<li id="WEB-027" data-s="done" data-stage="first"><span class="id">WEB-027</span> Fast: tiny pages, compressed images</li>
+<li id="WEB-028" data-s="done" data-stage="first"><span class="id">WEB-028</span> Basic SEO: titles, descriptions, <code>sitemap.xml</code>, <code>robots.txt</code></li>
+<li id="WEB-029" data-s="done" data-stage="first"><span class="id">WEB-029</span> Accessibility: alt text, contrast, keyboard navigation, skip link</li>
+</ul>
+<details><summary>Hosting and domain</summary><h4>How to set up Cloudflare Pages (dashboard steps, done by you)</h4><ol><li><b>Add the domain.</b> Cloudflare dashboard → <i>Add a domain</i> → <code>readmd.org</code> → Free plan. Cloudflare shows two nameservers. At your registrar, replace readmd.org's nameservers with those two. Wait until Cloudflare says the domain is <i>Active</i> (minutes to a day).</li><li><b>Create the Pages project.</b> <i>Workers &amp; Pages</i> → <i>Create</i> → <i>Pages</i> → <i>Connect to Git</i> → GitHub. When GitHub asks for access, choose <i>Only select repositories</i> → <code>JeezItsMe/readmd</code> (private repos work).</li><li><b>Build settings.</b> Project name <code>readmd</code>. Production branch <code>main</code>. Framework preset <i>None</i>. Build command: leave empty. Build output directory: <code>website</code>. Save and deploy. It goes live at a <code>pages.dev</code> address (the <code>_headers</code> file keeps <code>*.pages.dev</code> out of search results).</li><li><b>Only <code>main</code> goes live.</b> <i>Settings → Builds → Branch control</i>: production branch <code>main</code>, and set preview branches to <i>None</i> so work-in-progress branches don't get public preview URLs.</li><li><b>Custom domains.</b> In the project: <i>Custom domains</i> → <i>Set up a domain</i> → <code>readmd.org</code>. Repeat for <code>www.readmd.org</code>. Cloudflare creates the DNS records and the HTTPS certificates itself.</li><li><b>Redirect <code>www</code> to <code>readmd.org</code>.</b> <i>readmd.org → Rules → Redirect Rules → Create rule</i> (or the <i>Redirect from WWW to root</i> template): when hostname equals <code>www.readmd.org</code>, redirect dynamically to <code>concat(&quot;https://readmd.org&quot;, http.request.uri.path)</code>, status 301, keep query string.</li><li><b>HTTPS.</b> <i>SSL/TLS → Edge Certificates</i>: turn on <i>Always Use HTTPS</i>. Leave HSTS there off: the site already sends it from <code>_headers</code>.</li><li><b>Check.</b> Open https://readmd.org, http://readmd.org and https://www.readmd.org; all should end on <code>https://readmd.org/</code>. Paste the link into a chat app to see the preview image.</li></ol><p><b>The site went live before the conditions under Writing rule were met.</b> The download buttons only jump back to the download section, so don't share the address yet.</p></details>
+<details><summary>Phase 1: first page</summary><p>The favicon and iPhone icon are made from <code>branding/icon.svg</code>; the header logo and preview image use <code>branding/logo.svg</code> (see Branding in <a href="#top">PROJECT.md</a>).</p></details>
+</section>
+<section id="FB">
+<h2>Feedback and support <span class="count"></span></h2>
+<h3>Windows</h3>
+<ul class="list">
+<li id="FB-001" data-s="done" data-stage="first"><span class="id">FB-001</span> Catch crashes and write a short text report to <code>%LOCALAPPDATA%\ReadMD\Crashes</code> (the last 5): ReadMD version, x64 or x86, Windows version, DPI and theme, exception code and call stack as module+offset. No minidump: an email link cannot attach one</li>
+<li id="FB-002" data-s="done" data-stage="first"><span class="id">FB-002</span> On the next start after a crash, show the report and offer <b>Open email</b>, <b>Copy</b> or <b>Don't send</b></li>
+<li id="FB-003" data-s="done" data-stage="first"><span class="id">FB-003</span> Never include document text, file names, folder paths or the user name: the report holds no memory contents (the smoke test checks for paths and the user name)</li>
+<li id="FB-004" data-s="done" data-stage="first"><span class="id">FB-004</span> Help → Report a Problem…: email the last saved report or delete the saved ones, or describe a problem that didn't crash</li>
+<li id="FB-005" data-s="todo" data-stage="signed"><span class="id">FB-005</span> Keep the debug symbols (<code>.pdb</code>) of every released build: GitHub keeps them as a workflow artifact for 90 days only, so save them with each release <span class="stage">signed release</span></li>
+<li id="FB-006" data-s="todo" data-stage="first"><span class="id">FB-006</span> Test with a forced crash on Windows 7, 10 and 11, x64 and x86 (GitHub Actions does it on Windows Server 2022, x64 and x86) <span class="stage">first release</span><div class="log">2026-12-26: passed on Windows 11, x64 and x86. Windows 7 and 10 still open.</div></li>
+<li id="FB-007" data-s="done" data-stage="first"><span class="id">FB-007</span> Help → Send Feedback…: opens an email with the subject and version details filled in</li>
+<li id="FB-008" data-s="done" data-stage="first"><span class="id">FB-008</span> No email program: <b>Copy</b> puts the address, subject and text on the clipboard</li>
+<li id="FB-009" data-s="done" data-stage="first"><span class="id">FB-009</span> Privacy policy on readmd.org says what a report holds, when it is sent and how to have it deleted</li>
+<li id="FB-014" data-s="todo" data-stage="first"><span class="id">FB-014</span> Say what to do when no email program is set up (today Edge opens a blank tab) <span class="stage">first release</span></li>
+<li id="FB-015" data-s="todo" data-stage="first"><span class="id">FB-015</span> Do not select the whole report when its window opens, so typing cannot wipe it <span class="stage">first release</span></li>
+<li id="FB-016" data-s="todo" data-stage="first"><span class="id">FB-016</span> Next version: receive feedback and crash reports on our server, with email kept as the fallback <span class="stage">first release</span></li>
+</ul>
+<h3>Every app</h3>
+<ul class="list">
+<li id="FB-010" data-s="todo" data-stage="later"><span class="id">FB-010</span> Every app collects its own crash reports and sends them only with the user's consent, never with document content <span class="stage">later</span></li>
+<li id="FB-011" data-s="todo" data-stage="later"><span class="id">FB-011</span> Every app has menu entries for Send Feedback (comments and suggestions) and Report a Problem <span class="stage">later</span></li>
+<li id="FB-012" data-s="done" data-stage="later"><span class="id">FB-012</span> One place receives reports and feedback from all apps (to be decided)<div class="log">2026-12-26: decided, hello@readmd.org.</div></li>
+<li id="FB-013" data-s="todo" data-stage="later"><span class="id">FB-013</span> The privacy policy covers both <span class="stage">later</span></li>
+</ul>
+<details><summary>Windows</summary><p>Added 2026-12-12. Do it <b>before the first public release</b> (Milestone 7); it is numbered 8 only so the older milestones keep their numbers. The collector is built into <code>ReadMD.exe</code>, with no third-party service or library in the app. <b>Nothing is ever sent without the user's consent.</b></p><p>Decided 2026-12-26: everything goes <b>by email</b> to hello@readmd.org, from the user's own email program. ReadMD makes no network connection and there is no server. Reports are kept in our inbox only as long as they help fix the problem, and deleted on request. Code: <code>windows/src/feedback.cpp</code>.</p><p><b>Crash reports</b></p><p><b>Comments and suggestions</b></p><p><b>Privacy</b></p></details>
+<details><summary>Every app</summary><p>Windows first: <a href="#WIN">Milestone 8</a>. The other apps follow the same rules.</p></details>
+</section>
+
+<script>
+var lines = document.querySelectorAll('ul.list > li');
+function wanted(li, f) {
+  var s = li.dataset.s, open = s === 'todo' || s === 'later';
+  if (f === 'all') return true;
+  if (f === 'gone') return s === 'dropped' || s === 'skipped';
+  if (f === 'open') return open;
+  if (f === 'later') return open && li.dataset.stage === 'later';
+  return open && li.dataset.stage === f;
+}
+document.querySelectorAll('nav button').forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll('nav button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+    lines.forEach(function (li) { li.classList.toggle('off', !wanted(li, b.dataset.f)); });
+    document.querySelectorAll('h3').forEach(function (h) {
+      var list = h.nextElementSibling;
+      if (!list || list.tagName !== 'UL') return;
+      var none = !list.querySelector('li:not(.off)');
+      h.classList.toggle('off', none); list.classList.toggle('off', none);
+    });
+  };
+});
+document.querySelectorAll('section').forEach(function (s) {
+  var all = s.querySelectorAll('ul.list > li'), done = s.querySelectorAll('li[data-s=done]').length,
+      open = s.querySelectorAll('li[data-s=todo], li[data-s=later]').length;
+  s.querySelector('.count').textContent = done + ' done, ' + open + ' open';
+  var a = document.createElement('a');
+  a.href = '#' + s.id; a.textContent = s.querySelector('h2').firstChild.textContent.trim();
+  document.getElementById('jump').append(a, ' \u00b7 ');
+});
+</script>
+</body>
+</html>

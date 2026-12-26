@@ -27,10 +27,10 @@ Last updated: 2026-12-26
 
 | Part | State | Checklist |
 |---|---|---|
-| Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [docs/core.md](docs/core.md) |
-| Windows (Win32 + Direct2D/DirectWrite) | Reader and installer built. Still to do: printing, portable zip, quality checks (startup time, crash testing, screen reader, languages, leaks), signed release. | [docs/windows.md](docs/windows.md) |
-| Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [docs/android.md](docs/android.md) |
-| Website | Live at readmd.org. Downloads marked coming soon. | [docs/website.md](docs/website.md) |
+| Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [Core](docs/authors-checklist.html#CORE) |
+| Windows (Win32 + Direct2D/DirectWrite) | Reader and installer built. Still to do: printing, portable zip, quality checks (startup time, crash testing, screen reader, languages, leaks), signed release. | [Windows](docs/authors-checklist.html#WIN) |
+| Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [Android](docs/authors-checklist.html#AND) |
+| Website | Live at readmd.org. Downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
 | macOS, iOS, Linux | Not started. | |
 
 ## How it is tested
@@ -54,7 +54,7 @@ cmake -S windows -B build/windows -G "Visual Studio 17 2022" -A x64
 cmake --build build/windows --config Release
 ```
 
-The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistributable. See [docs/windows.md](docs/windows.md) for the installer and for testing unsigned builds.
+The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistributable. See [CONTRIBUTING.md](CONTRIBUTING.md#windows-build-notes) for the installer and for testing unsigned builds.
 
 **Android.** Needs the Android SDK, NDK and CMake versions listed in `android/app/build.gradle.kts`. In the `android/` folder:
 
@@ -71,7 +71,7 @@ The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistrib
 | `android/` | Android app |
 | `website/` | readmd.org (static files) |
 | `branding/` | Icon, logo and Store screenshots |
-| `docs/` | [Decisions](docs/PROJECT.md), per-platform checklists and the test report |
+| `docs/` | The [Author's checklist](docs/authors-checklist.html) (decisions and to-dos) and the test report |
 
 ## Contributing and security
 

@@ -1,5 +1,5 @@
 # ReadMD for Windows: a single ReadMD.exe, Windows 7 SP1 through 11.
-# Build commands are in docs/windows.md.
+# Build commands are in CONTRIBUTING.md.
 cmake_minimum_required(VERSION 3.20)
 
 # Static C runtime (/MT, /MTd): no Visual C++ redistributable needed.

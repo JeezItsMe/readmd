@@ -1,6 +1,6 @@
 # ReadMD test report (user acceptance testing)
 
-The record of what was tested, on what, by whom and with what result. Failures are kept in the table, with the fix, so the history stays honest. Each new test run is added as a new section at the bottom. The to-do list stays in [windows.md](windows.md) and the other platform checklists.
+The record of what was tested, on what, by whom and with what result. Failures are kept in the table, with the fix, so the history stays honest. Each new test run is added as a new section at the bottom. The to-do list is the [Author's checklist](authors-checklist.html).
 
 **Result words:** **PASSED**, **FAILED** (a real problem, listed under "Failures found and fixed"), **NOT RUN** (with the reason).
 **Performed by** means who ran the test. **Verified by** means who has checked the result themselves. The owner fills it in, or asks for it to be filled in, after looking at the run.
@@ -76,11 +76,11 @@ The record of what was tested, on what, by whom and with what result. Failures a
 - The tests were run by an AI assistant, not by a person at the keyboard. They are repeatable, but a human check (the "Verified by" line) is still open.
 - The Windows 7 image is unofficial and was used only in an offline VM. A run on a real Windows 7 PC, or on an official image, would be stronger evidence.
 - The virtual machine has no real graphics card (Direct2D draws in software), no touch screen, and one monitor. Multi-monitor scaling is not covered.
-- The Windows 11 tests of Milestones 1 to 3 (Windows Sandbox) are recorded as ticks in [windows.md](windows.md) and are not repeated here.
+- The Windows 11 tests of Milestones 1 to 3 (Windows Sandbox) are recorded as ticks in `windows.md` (now part of the [Author's checklist](authors-checklist.html#WIN)) and are not repeated here.
 
 ### Documentation check of run W7 (2026-12-12)
 
-Run W7 is fully recorded above: 40 entries (W7-01 to W7-40), of which 2 failed, were fixed and passed on re-test, and 2 were not run (touch, Windows 8.1). It matches the Milestone 4 notes in [windows.md](windows.md). Nothing was added to or changed in its results.
+Run W7 is fully recorded above: 40 entries (W7-01 to W7-40), of which 2 failed, were fixed and passed on re-test, and 2 were not run (touch, Windows 8.1). It matches the Milestone 4 notes in `windows.md` (now part of the [Author's checklist](authors-checklist.html#WIN)). Nothing was added to or changed in its results.
 
 Checks that run W11 below added and run W7 does **not** record, so they are still open on Windows 7: triple-click and Shift+click selection, F3 to the next match, the link right-click menu, Ctrl+click, dropping several files, `#anchor` on the command line, clearing the recent list, the F1 and About boxes, settings remembered after restart, a narrow window, non-ASCII file names, empty, random-byte, deeply nested, UTF-16 and very large files.
 
@@ -652,3 +652,63 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 Still not run: Windows 10 1809 (no image for it on the test PC).
 
 After this run the Make default message was reworded for Windows 10 (it points to **Choose default apps by file type**). The new message was seen on Windows 10 22H2 with the plain x64 `.exe`; the Windows 11 wording was not re-run.
+
+## Run FBK-2026-12-26: installer text, feedback and crash reports by email (Windows 11, x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-26 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), driving the app with a PowerShell script inside Windows Sandbox (window messages and screenshots) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox (build 26100) on the test PC, no network, 125% scaling |
+| **Builds tested** | The code of `main` after pull request 11 (worktree commit `bb37662`, which differs only in documents), built locally, unsigned. `ReadMD-Setup.exe` SHA-256 `CDE3EE47B2A8970B9D68F1049CD597A743267FD3E0DD2226462A02CE323AC716`; x86 `ReadMD.exe` SHA-256 `3F1A3286AE9FA8DE89E6ADEA72939348DE74835BF188813B8F367BED0DB4FBF1` |
+| **Email** | No real email program. A stand-in script took the `mailto:` link and saved it, so the address, subject and text ReadMD hands over were checked, not the sending of a message |
+| **Security setting** | Smart App Control was turned off inside the Sandbox only, with the owner's approval. With it on, the unsigned installer was blocked from starting |
+| **Evidence** | Screenshots and the saved links were taken during the run. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| FBK-01 | The installer window opens with its new text (licence, privacy) | **PASSED** | Closed with Cancel; Install was not clicked |
+| FBK-02 | Silent install (`/S`) | **PASSED** | |
+| FBK-03 | `LICENSES.txt` is installed, with the GPL and MIT texts | **PASSED** | |
+| FBK-04 | About box: version, licence, privacy | **PASSED** | |
+| FBK-05 | Help: Send Feedback window opens with version and Windows filled in | **PASSED** | See FBK-F2 |
+| FBK-06 | Copy puts the address, subject and text on the clipboard | **PASSED** | |
+| FBK-07 | Open email with **no** email program set up: the user is told what to do | **FAILED** | See FBK-F1 |
+| FBK-08 | Feedback: address, subject `ReadMD 1.0.0 feedback` and text reach the email program | **PASSED** | |
+| FBK-09 | Report a Problem: opens, and the email has subject `ReadMD 1.0.0 problem report` | **PASSED** | |
+| FBK-10 | x64 forced crash: ReadMD closes and writes one report | **PASSED** | |
+| FBK-11 | x64 report holds no folder path, user name or document text | **PASSED** | |
+| FBK-12 | x64 next start offers the report | **PASSED** | |
+| FBK-13 | x64 crash email: subject, exception and architecture | **PASSED** | |
+| FBK-14 | x64 the same crash is not offered a second time | **PASSED** | |
+| FBK-15 | x64 Report a Problem includes the saved crash | **PASSED** | |
+| FBK-16 | x64 Delete saved reports removes them | **PASSED** | |
+| FBK-17 | x86: FBK-10 to FBK-16 repeated | **PASSED** | All seven. The x86 call stack is shorter (5 frames) than the x64 one |
+| FBK-18 | Uninstall leaves no program folder | **PASSED** | |
+| FBK-19 | A real email sent from a real email program | **NOT RUN** | The Sandbox has no email program or network |
+| FBK-20 | A very long report is shortened to fit the link | **NOT RUN** | The test reports were short |
+| FBK-21 | Windows 7 and Windows 10 | **NOT RUN** | This run was Windows 11 only |
+
+### Failures found (status in the Fix and Re-test columns)
+
+| ID | What went wrong | Found | Fix | Re-test |
+|---|---|---|---|---|
+| FBK-F1 | With no email program, Windows 11 gives the link to Edge, which shows a blank new tab. ReadMD takes this as success, closes its window and never says that no email program answered | 2026-12-26, Sandbox | Open | Open |
+| FBK-F2 | The text in the feedback, problem and crash report windows opens fully selected, so the first key typed would replace all of it, including the version and crash details | 2026-12-26, seen in the screenshots; typing over it was not tried | Open | Open |
+
+### Problems during the run and retries
+
+| # | Problem | What was done | Outcome |
+|---|---|---|---|
+| 1 | Smart App Control in the Sandbox blocked the unsigned installer | Turned it off inside the Sandbox, with approval | Ran |
+| 2 | The stand-in email program was not used, because Edge owns `mailto:`, so the email checks failed | The stand-in was also set on Edge's handler, and the whole run repeated | All email checks passed |
+| 3 | The second Sandbox did not start | Started again | Ran |
+
+### Limits of this run
+
+- Windows 11 Sandbox only, unsigned local builds.
+- Buttons were pressed by window messages, not by mouse.
+- The email program was a stand-in.
