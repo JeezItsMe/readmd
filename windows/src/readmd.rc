@@ -8,18 +8,21 @@
 2 ICON "../res/mdfile.ico"
 
 // The window behind Send Feedback, Report a Problem and the crash report.
-100 DIALOGEX 0, 0, 320, 210
+100 DIALOGEX 0, 0, 320, 232
 STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "ReadMD"
 FONT 8, "MS Shell Dlg"
 BEGIN
-    LTEXT "", 101, 8, 8, 304, 28
-    EDITTEXT 102, 8, 40, 304, 142, ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON "&Delete saved reports", 104, 8, 188, 80, 14
-    DEFPUSHBUTTON "&Send", IDOK, 94, 188, 50, 14
-    PUSHBUTTON "Open &email", 105, 148, 188, 56, 14
-    PUSHBUTTON "&Copy", 103, 208, 188, 50, 14
-    PUSHBUTTON "Close", IDCANCEL, 262, 188, 50, 14
+    LTEXT "", 101, 8, 6, 304, 28
+    LTEXT "", 107, 8, 38, 304, 9
+    EDITTEXT 106, 8, 49, 304, 44, ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Sent with it (cannot be changed):", -1, 8, 99, 304, 9
+    EDITTEXT 102, 8, 110, 304, 94, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON "&Delete saved reports", 104, 8, 210, 80, 14
+    DEFPUSHBUTTON "&Send", IDOK, 94, 210, 50, 14
+    PUSHBUTTON "Open &email", 105, 148, 210, 56, 14
+    PUSHBUTTON "&Copy", 103, 208, 210, 50, 14
+    PUSHBUTTON "Close", IDCANCEL, 262, 210, 50, 14
 END
 
 // Windows shows FileDescription as the app's name in "Open with".

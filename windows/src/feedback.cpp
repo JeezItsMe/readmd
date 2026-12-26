@@ -1,6 +1,7 @@
-// Crash reports, problem reports and feedback. The user sees the text, may
-// edit it, and chooses how it goes: sent to the report server, or by email.
-// Nothing leaves the PC unless they press a button.
+// Crash reports, problem reports and feedback. The user writes a comment, sees
+// the details that go with it (which cannot be changed), and chooses how it
+// goes: sent anonymously to the report server, or by email. Nothing leaves the
+// PC unless they press a button.
 //
 // A report holds versions, the DPI and theme, the exception code and the
 // call stack as "module+offset". It never holds memory contents, so no
@@ -24,14 +25,14 @@ namespace {
 constexpr wchar_t kAddress[] = L"hello@readmd.org";
 constexpr wchar_t kVersion[] = L"" READMD_VERSION;
 constexpr wchar_t kServer[] = L"report.readmd.org";  // server/report/worker.js
-constexpr int kMaxTyped = 5000;                        // characters; fits the server's limit
-constexpr wchar_t kReplyLine[] = L"Your email address, only if you want a reply: \r\n\r\n";
+constexpr int kMaxTyped = 3000;  // characters; with the details it fits the server's limit
 constexpr std::size_t kKeepReports = 5;
 constexpr std::size_t kMaxMailUrl = 2000;  // longer mailto: links get cut off
 constexpr DWORD kRuntimeFailure = 0xE0000001;
 
 // Dialog 100 in readmd.rc.
 constexpr int kDialog = 100, kIntro = 101, kText = 102, kCopy = 103, kDelete = 104, kEmail = 105;
+constexpr int kComment = 106, kCommentLabel = 107;
 
 // Everything the crash handler needs is prepared beforehand: a crashed
 // process may not be able to allocate memory.
@@ -152,7 +153,8 @@ struct Mail {
     const wchar_t* title;
     const wchar_t* intro;
     std::wstring subject;
-    std::wstring body;
+    const wchar_t* question;  // the label over the comment box, and its heading in what is sent
+    std::wstring details;     // versions, and the crash report if there is one
     const wchar_t* close;
     bool can_delete;
     const wchar_t* kind;  // "crash", "problem" or "feedback"
@@ -232,12 +234,16 @@ bool send_to_server(const wchar_t* kind, const std::wstring& text) {
     return sent;
 }
 
-// The text as it now stands in the window, with what the user typed.
-std::wstring dialog_text(HWND dialog) {
-    HWND edit = GetDlgItem(dialog, kText);
+std::wstring comment_text(HWND dialog) {
+    HWND edit = GetDlgItem(dialog, kComment);
     std::wstring text(static_cast<std::size_t>(GetWindowTextLengthW(edit)) + 1, L'\0');
     text.resize(static_cast<std::size_t>(GetWindowTextW(edit, &text[0], static_cast<int>(text.size()))));
     return text;
+}
+
+// What goes out: the question, the user's comment, then the details.
+std::wstring whole_text(HWND dialog, const Mail& mail) {
+    return std::wstring(mail.question) + L"\r\n" + comment_text(dialog) + L"\r\n\r\n" + mail.details;
 }
 
 // Opens the user's email program with the address, subject and text filled in.
@@ -259,25 +265,25 @@ INT_PTR CALLBACK mail_dialog(HWND dialog, UINT msg, WPARAM wp, LPARAM lp) {
         const Mail& mail = *reinterpret_cast<const Mail*>(lp);
         SetWindowTextW(dialog, mail.title);
         SetDlgItemTextW(dialog, kIntro, mail.intro);
-        SetDlgItemTextW(dialog, kText, mail.body.c_str());
+        SetDlgItemTextW(dialog, kCommentLabel, mail.question);
+        SetDlgItemTextW(dialog, kText, mail.details.c_str());
         SetDlgItemTextW(dialog, IDCANCEL, mail.close);
         if (!mail.can_delete) ShowWindow(GetDlgItem(dialog, kDelete), SW_HIDE);
-        // The cursor goes on the empty line under the first question; nothing is selected,
-        // so typing cannot wipe the report.
-        HWND edit = GetDlgItem(dialog, kText);
-        SendMessageW(edit, EM_SETLIMITTEXT, kMaxTyped, 0);
-        SetFocus(edit);
-        std::size_t line = mail.body.find(L'\n');
-        std::size_t caret = line == std::wstring::npos ? 0 : line + 1;
-        SendMessageW(edit, EM_SETSEL, caret, static_cast<LPARAM>(caret));
+        SendDlgItemMessageW(dialog, kComment, EM_SETLIMITTEXT, kMaxTyped, 0);
+        SetFocus(GetDlgItem(dialog, kComment));
         return FALSE;  // the focus is already set
     }
     if (msg != WM_COMMAND) return FALSE;
     const Mail& mail = *reinterpret_cast<const Mail*>(GetWindowLongPtrW(dialog, DWLP_USER));
     switch (LOWORD(wp)) {
     case IDOK: {
+        // Feedback with nothing written would tell us nothing.
+        if (lstrcmpW(mail.kind, L"feedback") == 0 && comment_text(dialog).find_first_not_of(L" \r\n\t") == std::wstring::npos) {
+            MessageBoxW(dialog, L"Write your comment first.", mail.title, MB_OK | MB_ICONINFORMATION);
+            return TRUE;
+        }
         HCURSOR before = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
-        bool sent = send_to_server(mail.kind, dialog_text(dialog));
+        bool sent = send_to_server(mail.kind, whole_text(dialog, mail));
         SetCursor(before);
         if (sent) {
             MessageBoxW(dialog, L"Sent. Thank you.", mail.title, MB_OK | MB_ICONINFORMATION);
@@ -290,7 +296,7 @@ INT_PTR CALLBACK mail_dialog(HWND dialog, UINT msg, WPARAM wp, LPARAM lp) {
         return TRUE;
     }
     case kEmail:
-        if (open_email(dialog, mail, dialog_text(dialog)))
+        if (open_email(dialog, mail, whole_text(dialog, mail)))
             EndDialog(dialog, IDOK);
         else
             MessageBoxW(dialog,
@@ -300,7 +306,7 @@ INT_PTR CALLBACK mail_dialog(HWND dialog, UINT msg, WPARAM wp, LPARAM lp) {
         return TRUE;
     case kCopy:
         copy_to_clipboard(dialog, std::wstring(L"To: ") + kAddress + L"\r\nSubject: " + mail.subject + L"\r\n\r\n" +
-                                      dialog_text(dialog));
+                                      whole_text(dialog, mail));
         SetDlgItemTextW(dialog, kCopy, L"Copied");
         return TRUE;
     case kDelete:
@@ -368,29 +374,26 @@ void offer_crash_report(HWND owner) {
     }
     if (newest.empty()) return;
     show(owner, {L"ReadMD crash report",
-                 L"ReadMD closed unexpectedly last time. Send passes the report below to us, to help fix it. "
-                 L"It holds no document text, file names or folder names. Nothing is sent unless you choose to.",
-                 subject(L"crash report"),
-                 L"What were you doing when it closed? (optional)\r\n\r\n\r\n" + std::wstring(kReplyLine) +
-                     read_report(newest),
+                 L"ReadMD closed unexpectedly last time. Send passes this report to us, to help fix it. Send is "
+                 L"anonymous: no name, email address or ID goes with it, and no document text or file names.",
+                 subject(L"crash report"), L"What were you doing when it closed? (optional)", read_report(newest),
                  L"Don't send", false, L"crash"});
 }
 
 void send_feedback(HWND owner) {
-    show(owner, {L"Send Feedback", L"Write your comment or suggestion below. Send passes this text to us.",
-                 subject(L"feedback"),
-                 L"Your comment or suggestion:\r\n\r\n\r\n" + std::wstring(kReplyLine) + system_text(), L"Close",
-                 false, L"feedback"});
+    show(owner, {L"Send Feedback",
+                 L"Send passes your comment to us, with the details below. Send is anonymous: no name, email "
+                 L"address or ID goes with it. If you want a reply, use Open email instead.",
+                 subject(L"feedback"), L"Your comment or suggestion:", system_text(), L"Close", false, L"feedback"});
 }
 
 void report_problem(HWND owner) {
     std::vector<std::wstring> names = saved_reports();
-    std::wstring body = L"What went wrong?\r\n\r\n\r\n" + std::wstring(kReplyLine);
-    body += names.empty() ? system_text() : read_report(names.back());
     show(owner, {L"Report a Problem",
-                 names.empty() ? L"Describe the problem below. Send passes this text to us."
-                               : L"Describe the problem below. Send passes this text, with your last crash report, to us.",
-                 subject(L"problem report"), body, L"Close", !names.empty(), L"problem"});
+                 L"Send passes your description to us, with the details below. Send is anonymous: no name, email "
+                 L"address or ID goes with it. If you want a reply, use Open email instead.",
+                 subject(L"problem report"), L"What went wrong?",
+                 names.empty() ? system_text() : read_report(names.back()), L"Close", !names.empty(), L"problem"});
 }
 
 }  // namespace readmd_win

@@ -749,3 +749,46 @@ After this run the Make default message was reworded for Windows 10 (it points t
 - Windows 11 Sandbox only, unsigned local builds.
 - The server was a stand-in. Nothing was tried against Cloudflare.
 - Text was typed by sending characters to the box, not with a keyboard.
+
+## Run SEND2-2026-12-26: locked details, comment box, anonymous Send (Windows 11, x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-26 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), driving the app with a PowerShell script inside Windows Sandbox (window messages and screenshots) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox (build 26100) on the test PC, no network, 125% scaling |
+| **Builds tested** | Commit `94ce857`, built locally, unsigned. `ReadMD-Setup.exe` SHA-256 `8451D6430A4D67BDA5E1D9736A6101527E47FEB04E59DAD54752FC03FA3D51C3`; x86 `ReadMD.exe` SHA-256 `554D491B6950D551122F92D8E6153E93EA4179611DDA7C5335EE8DFA0D2A1657` |
+| **Server** | The same stand-in as run SEND |
+| **Security setting** | Smart App Control was turned off inside the Sandbox only, with the owner's approval |
+| **Evidence** | Screenshots and the received requests were taken during the run. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| SEND2-01 | Silent install | **PASSED** | |
+| SEND2-02 | Feedback with an empty comment is not sent | **PASSED** | Asks for a comment first |
+| SEND2-03 | The details box cannot be typed into | **PASSED** | |
+| SEND2-04 | Send posts the comment, then the details, over HTTPS, and says Sent | **PASSED** | |
+| SEND2-05 | No name, email address, machine name or document text is sent | **PASSED** | |
+| SEND2-06 | Server error: says it could not be sent, and the window stays open | **PASSED** | |
+| SEND2-07 | Report a Problem sends | **PASSED** | |
+| SEND2-08 | Crash report: nothing is sent before Send; the comment and report arrive (x64 and x86) | **PASSED** | |
+| SEND2-09 | No server: says it could not be sent | **PASSED** | |
+| SEND2-10 | Copy and Open email include the comment | **PASSED** | Stand-in email program |
+| SEND2-11 | A real report through the deployed receiver | **NOT RUN** | Not deployed yet |
+| SEND2-12 | Windows 7 and Windows 10 | **NOT RUN** | Windows 11 only |
+
+### Problems during the run and retries
+
+| # | Problem | What was done | Outcome |
+|---|---|---|---|
+| 1 | The test script's changes were not applied, so it typed into the locked box and many checks failed | Script corrected | Passed |
+| 2 | One check pressed Send with an empty comment | The script now types first | Passed |
+| 3 | The Sandbox sometimes did not start its test after the last one was closed | Closed it, waited, started again | Ran |
+
+### Limits of this run
+
+- Windows 11 Sandbox only, unsigned local builds.
+- The server was a stand-in. Nothing was tried against Cloudflare.
