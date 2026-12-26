@@ -160,3 +160,44 @@ Added 2026-12-12. Do it **before the first public release** (Milestone 7); it is
 **Before building**
 - [ ] Decide where reports and feedback go (our own endpoint on readmd.org, an email the user sends, or GitHub issues) and how long they are kept
 - [ ] Privacy policy on readmd.org says what is collected, why, and how to have it deleted (also needed for the Microsoft Store listing)
+
+## Microsoft Store listing (draft)
+
+Screenshots are in `branding/store/` (1600x860, taken in the `Win10` VM from the plain x64 `.exe`, 2026-12-26).
+
+- **Category:** Productivity. **Price:** free. **Markets:** all
+- **Privacy policy:** https://readmd.org/privacy  **Website:** https://readmd.org  **Support:** hello@readmd.org
+- **Age rating:** answer the questionnaire with "no" to all content, sharing, purchase and data-collection questions
+
+**Short description**
+
+> A small, fast reader for Markdown files. Open a .md file and read it, without ads, accounts or tracking.
+
+**Description**
+
+> ReadMD opens Markdown (.md) files and shows them as clean, formatted pages. It is small, starts quickly and does one job: reading.
+>
+> Headings, lists, task lists, tables, quotes, note boxes, code blocks, links and local images are all shown. A contents panel lets you jump between sections, and Find takes you to any word.
+>
+> Read in a light or dark theme, or let ReadMD follow Windows. Zoom from 50% to 300%. The page reloads by itself when the file changes, so it works well beside the editor you already use.
+>
+> ReadMD collects nothing. There is no account, no ads and no analytics, and your files are never uploaded. It works offline.
+>
+> ReadMD is a reader: it does not edit or print files.
+
+**Product features** (one per box)
+
+- Opens .md, .markdown, .mdown, .mkd and .mkdn files
+- Tables, task lists, note boxes, code blocks and local images
+- Contents panel and Find
+- Light, dark and follow-Windows themes
+- Zoom from 50% to 300%
+- Reloads when the file changes
+- Recent files, drag and drop, and several windows
+- No ads, accounts or tracking
+
+**Search terms:** markdown, markdown reader, markdown viewer, md file, md viewer, readme, read markdown
+
+**Why the app needs `runFullTrust`** (submission options):
+
+> ReadMD is a classic Win32 desktop app written in C++ and packaged as MSIX. It needs full trust to run as a desktop process and to open the files the user chooses, including from Explorer. It does not request administrator rights, install drivers or services, or use the network.
