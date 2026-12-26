@@ -1,45 +1,82 @@
 # ReadMD
 
-A free, open-source, super lightweight Markdown reader. One native app per platform, with no web engine, no frameworks and no runtime dependencies. Website: [readmd.org](https://readmd.org).
+**A free, open-source Markdown reader that opens a `.md` file and lets you read it.** A small native app for each platform, with no web engine inside, no frameworks and nothing extra to install. Website: [readmd.org](https://readmd.org)
 
-> **Private, work in progress.** Nothing is released yet.
+`.md` files are everywhere now: notes, project documents, AI output. Most tools that open them are editors or run a whole browser engine to draw them. ReadMD only reads, and tries to do that well.
 
-## Status
+![ReadMD showing a document with its table of contents](branding/store/1-reading.png)
+
+| Dark theme | Code and lists | Find |
+|---|---|---|
+| ![Dark theme](branding/store/2-dark.png) | ![Code blocks and lists](branding/store/3-code-and-lists.png) | ![Find in the document](branding/store/4-find.png) |
+
+## What it does (Windows)
+
+- Headings, lists, task lists, tables, code blocks, quotes, footnotes, note boxes, images and links
+- Table of contents, find, text selection, recent files, drag and drop
+- Light and dark themes, zoom, several windows, sharp text on high-DPI screens
+- Reloads a file when it changes on disk; opens files up to 50 MB, in UTF-8 or UTF-16
+- Runs on Windows 7 SP1 to 11, 64-bit and 32-bit; the installer is under 2 MB
+- No account, no ads, no tracking. Your files stay on your device, and images are never loaded from the web ([privacy](https://readmd.org/privacy))
+
+## Where things stand
+
+**Nothing is released yet.** The first Windows version was submitted to the Microsoft Store on 2026-12-26 and is waiting for certification. Direct downloads will follow, with [code signing](https://readmd.org/code-signing).
 
 Last updated: 2026-12-26
 
 | Part | State | Checklist |
 |---|---|---|
-| Shared core (C++17 + md4c) | Parsing done: blocks, inline styles, tables, task lists, footnotes, note boxes. Layout still lives in the Windows app. | [docs/core.md](docs/core.md) |
-| Windows (Win32 + Direct2D/DirectWrite, Windows 7–11) | Milestones 1–4 done, apart from printing: full Markdown rendering, links, images, tables, selection, Find, themes, zoom, table of contents, recent files, drag and drop, auto-reload, per-monitor DPI, multiple windows, files up to 50 MB and UTF-16. Tested on Windows 7 SP1, 10 and 11 (x64 and x86); all failures found are fixed. The big-file rework has not been run on Windows 7; touch and multi-monitor DPI are untested; Windows 8.1 is not tested separately. Installer built. Still to do: quality checks (startup time, crash testing, screen reader, languages, leaks), portable zip, release and signing, crash reports and feedback. Test report: [docs/testing.md](docs/testing.md). | [docs/windows.md](docs/windows.md) |
-| Website | Live at readmd.org, written as released, with the code signing policy page; downloads marked coming soon. | [docs/website.md](docs/website.md) |
-| Android | Reader works: home with recent files, styled text, top bar, contents, find, selection, settings, light and dark. Colours and sizes come from the core. Tables, images and sideways scrolling for wide tables and code. Tested on an emulator only. | [docs/android.md](docs/android.md) |
-| macOS, iOS, Linux | Not started. | — |
+| Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [docs/core.md](docs/core.md) |
+| Windows (Win32 + Direct2D/DirectWrite) | Reader and installer built. Still to do: printing, portable zip, quality checks (startup time, crash testing, screen reader, languages, leaks), crash reports and feedback, signed release. | [docs/windows.md](docs/windows.md) |
+| Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [docs/android.md](docs/android.md) |
+| Website | Live at readmd.org. Downloads marked coming soon. | [docs/website.md](docs/website.md) |
+| macOS, iOS, Linux | Not started. | |
 
-Decisions and project-wide to-dos: [docs/PROJECT.md](docs/PROJECT.md).
+## How it is tested
 
-## Build (Windows)
+- Every change to the core runs its tests with AddressSanitizer and UndefinedBehaviorSanitizer.
+- Every change to the Windows app is built for x64 and x86 on GitHub Actions, checked for unwanted DLL dependencies and Windows 7 compatibility, smoke tested, and installed and uninstalled.
+- The Windows app has been tried on Windows 7 SP1, 10 and 11. Each run, including what failed and what was not run, is recorded in the [test report](docs/testing.md), with who performed and who verified it.
 
-Needs Visual Studio 2022 Build Tools ("Desktop development with C++") and CMake 3.20+. From the repo root:
+Windows 8.1, touch screens and mixed-DPI monitors have not been tested separately.
+
+## How it is made
+
+ReadMD is made by one person, [Emrul Kayes Raceme](https://emrulkayes.com) (Rays Studio), working with Claude, an AI model, which does much of the coding and testing under their direction. The history, the decisions and the test records are all here so you can judge the work yourself. More on the [author page](https://readmd.org/author).
+
+## Build
+
+**Windows.** Needs Visual Studio 2022 Build Tools ("Desktop development with C++") and CMake 3.20+. From the repo root:
 
 ```powershell
 cmake -S windows -B build/windows -G "Visual Studio 17 2022" -A x64
 cmake --build build/windows --config Release
 ```
 
-The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistributable. More details, including how to test unsigned builds in Windows Sandbox, are in [docs/windows.md](docs/windows.md).
+The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistributable. See [docs/windows.md](docs/windows.md) for the installer and for testing unsigned builds.
+
+**Android.** Needs the Android SDK, NDK and CMake versions listed in `android/app/build.gradle.kts`. In the `android/` folder:
+
+```powershell
+./gradlew assembleDebug
+```
 
 ## Repo layout
 
 | Folder | What |
 |---|---|
 | `core/` | Shared C++ core; md4c copy in `core/third_party/md4c` |
-| `windows/` | Windows app |
+| `windows/` | Windows app, installer and Store package |
 | `android/` | Android app |
 | `website/` | readmd.org (static files) |
-| `branding/` | Icon and logo masters |
-| `docs/` | Decisions and per-platform checklists |
+| `branding/` | Icon, logo and Store screenshots |
+| `docs/` | [Decisions](docs/PROJECT.md), per-platform checklists and the test report |
+
+## Contributing and security
+
+Bug reports and ideas are welcome in Issues. See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-GPL-3.0 ([LICENSE](LICENSE)) with an App Store exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). md4c is MIT. The Red Hat fonts are under the SIL Open Font License (core/fonts/OFL.txt). The ReadMD name and domain aren't covered by the license.
+GPL-3.0 ([LICENSE](LICENSE)) with an App Store exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). md4c is MIT. The Red Hat fonts are under the SIL Open Font License ([core/fonts/OFL.txt](core/fonts/OFL.txt)). The ReadMD name and domain aren't covered by the license.

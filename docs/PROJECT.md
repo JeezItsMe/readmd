@@ -84,9 +84,9 @@ In order, for code signing:
 - [ ] Add the SignPath signing step to the build and release signed files
 
 Before applying to SignPath, so the project can be verified (they ask for a "verifiable reputation" and give no threshold). The front page is the repo's `README.md`; readmd.org stays the site for users:
-- [ ] `README.md` as the project front page: what ReadMD is, screenshots (`branding/store/`), link to readmd.org, how to get it, how to build it
-- [ ] Repo settings: description, website readmd.org, topics, Issues turned on
-- [ ] Short `SECURITY.md` (report privately to hello@readmd.org) and `CONTRIBUTING.md`, plus issue templates and labels
+- [x] `README.md` as the project front page: what ReadMD is, screenshots (`branding/store/`), link to readmd.org, how to get it, how to build it
+- [x] Repo settings: description, website readmd.org, topics, Issues turned on
+- [x] Short `SECURITY.md` (report privately to hello@readmd.org) and `CONTRIBUTING.md`, plus issue templates and labels
 - [ ] Once the Microsoft Store listing is live, link it from the README (probably the strongest outside evidence)
 
 Website:
