@@ -145,21 +145,22 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 ## Milestone 8: crash reports and feedback
 Added 2026-12-12. Do it **before the first public release** (Milestone 7); it is numbered 8 only so the older milestones keep their numbers. The collector is built into `ReadMD.exe`, with no third-party service or library in the app. **Nothing is ever sent without the user's consent.**
 
+Decided 2026-12-26: everything goes **by email** to hello@readmd.org, from the user's own email program. ReadMD makes no network connection and there is no server. Reports are kept in our inbox only as long as they help fix the problem, and deleted on request. Code: `windows/src/feedback.cpp`.
+
 **Crash reports**
-- [ ] Catch crashes in the app and write a report to the user's own PC (`%LOCALAPPDATA%\ReadMD\Crashes`, keeping only the last few): ReadMD version, x64 or x86, Windows version, DPI and theme, exception code and call stack (a small minidump through `dbghelp.dll`, part of Windows). Must work on Windows 7
-- [ ] On the next start after a crash, ask the user: show what is in the report, an optional "what were you doing?" box, an optional email, then **Send** or **Don't send**
-- [ ] Never include document text, file names, folder paths or the user name. Check this in a real dump, since memory can hold document text
-- [ ] Help → Report a Problem…: send or delete a saved report later, or describe a problem that didn't crash
-- [ ] Keep the debug symbols (`.pdb`) of every released build, so a report can be read
-- [ ] Test with a forced crash on Windows 7, 10 and 11, x64 and x86
+- [x] Catch crashes and write a short text report to `%LOCALAPPDATA%\ReadMD\Crashes` (the last 5): ReadMD version, x64 or x86, Windows version, DPI and theme, exception code and call stack as module+offset. No minidump: an email link cannot attach one
+- [x] On the next start after a crash, show the report and offer **Open email**, **Copy** or **Don't send**
+- [x] Never include document text, file names, folder paths or the user name: the report holds no memory contents (the smoke test checks for paths and the user name)
+- [x] Help → Report a Problem…: email the last saved report or delete the saved ones, or describe a problem that didn't crash
+- [ ] Keep the debug symbols (`.pdb`) of every released build: GitHub keeps them as a workflow artifact for 90 days only, so save them with each release
+- [ ] Test with a forced crash on Windows 7, 10 and 11, x64 and x86 (GitHub Actions does it on Windows Server 2022, x64 and x86)
 
 **Comments and suggestions**
-- [ ] Help → Send Feedback…: a comment or suggestion, an optional email, and the version details that go with it
-- [ ] Offline or failed send: keep the text and offer to try again or copy it
+- [x] Help → Send Feedback…: opens an email with the subject and version details filled in
+- [x] No email program: **Copy** puts the address, subject and text on the clipboard
 
-**Before building**
-- [ ] Decide where reports and feedback go (our own endpoint on readmd.org, an email the user sends, or GitHub issues) and how long they are kept
-- [ ] Privacy policy on readmd.org says what is collected, why, and how to have it deleted (also needed for the Microsoft Store listing)
+**Privacy**
+- [x] Privacy policy on readmd.org says what a report holds, when it is sent and how to have it deleted
 
 ## Microsoft Store listing
 

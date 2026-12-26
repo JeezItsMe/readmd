@@ -71,7 +71,40 @@ function Open-InReadMD($name) {
     }
 }
 
+# Crash reports go to a folder of the test's own, so none of the user's are touched.
+$realAppData = $env:LOCALAPPDATA
+$env:LOCALAPPDATA = $dir
+Add-Type -Namespace ReadMDTest -Name Win -MemberDefinition @"
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string title);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, uint msg, IntPtr wp, IntPtr lp);
+"@
+
 $failures = 0
+
+# A forced crash leaves one report, without folder or user names; the next start
+# offers to send it, once.
+$crash = Start-Process $Exe -ArgumentList '--crash-test' -PassThru
+if (-not $crash.WaitForExit(60000)) { $crash.Kill(); "FAILED  crash test did not close"; $failures++ }
+$reports = @(Get-ChildItem "$dir\ReadMD\Crashes\*.new.txt" -ErrorAction SilentlyContinue)
+if ($reports.Count -ne 1) { "FAILED  crash test left $($reports.Count) reports"; $failures++ }
+else {
+    $text = Get-Content $reports[0] -Raw
+    $text
+    if ($text -notmatch 'Exception 0xC0000005' -or $text -notmatch 'ReadMD\.exe\+0x') { "FAILED  report lacks the crash"; $failures++ }
+    elseif ($text.Contains('\') -or ($env:USERNAME -and $text.Contains($env:USERNAME))) { "FAILED  report holds a path or the user name"; $failures++ }
+    else { "ok      crash report written" }
+    $next = Start-Process $Exe -PassThru
+    $window = [IntPtr]::Zero
+    for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
+        Start-Sleep -Milliseconds 500
+        $window = [ReadMDTest.Win]::FindWindow('#32770', 'ReadMD crash report')
+    }
+    if ($window -eq [IntPtr]::Zero) { "FAILED  next start did not offer the report"; $failures++ }
+    elseif (Get-ChildItem "$dir\ReadMD\Crashes\*.new.txt") { "FAILED  report not marked as asked"; $failures++ }
+    else { "ok      report offered on the next start" }
+    $next.Kill(); $next.WaitForExit()
+}
+
 foreach ($name in 'sample.md', 'empty.md', 'random bytes.md', 'nested.md', 'big.md') {
     $problem = Open-InReadMD $name
     $expected = $name -eq 'big.md' -and $BigFileCrashes
@@ -80,5 +113,6 @@ foreach ($name in 'sample.md', 'empty.md', 'random bytes.md', 'nested.md', 'big.
     elseif ($expected) { "FAILED  $name opened: W11-F2 looks fixed, remove -BigFileCrashes"; $failures++ }
     else { "FAILED  $name $problem"; $failures++ }
 }
+$env:LOCALAPPDATA = $realAppData
 Remove-Item -Recurse -Force $dir
 if ($failures) { throw "$failures smoke test(s) failed" }
