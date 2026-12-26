@@ -83,6 +83,12 @@ In order, for code signing:
 - [ ] Apply to SignPath Foundation
 - [ ] Add the SignPath signing step to the build and release signed files
 
+Before applying to SignPath, so the project can be verified (they ask for a "verifiable reputation" and give no threshold). The front page is the repo's `README.md`; readmd.org stays the site for users:
+- [ ] `README.md` as the project front page: what ReadMD is, screenshots (`branding/store/`), link to readmd.org, how to get it, how to build it
+- [ ] Repo settings: description, website readmd.org, topics, Issues turned on
+- [ ] Short `SECURITY.md` (report privately to hello@readmd.org) and `CONTRIBUTING.md`, plus issue templates and labels
+- [ ] Once the Microsoft Store listing is live, link it from the README (probably the strongest outside evidence)
+
 Website:
 - [ ] Downloads live: put the real addresses in `website/_redirects`, publish checksums, then remove the "Coming soon" stamp (the `soon` wrapper in `website/index.html`) and give the buttons their links back (`<a class="get" href="/get/<platform>">`)
 - [ ] Recount the prompts on the Author page and remove the red highlight (`update-me` in `website/author.html`)
@@ -103,5 +109,4 @@ Windows first: [Milestone 8](windows.md#milestone-8-crash-reports-and-feedback).
 
 ### Going public
 - [ ] Decide whether to squash early history
-- [ ] `CONTRIBUTING.md`, `SECURITY.md`, issue templates and labels
 - [ ] Flip the repo to public and pin it on your profile
