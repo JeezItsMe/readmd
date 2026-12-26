@@ -113,8 +113,8 @@ th { font-weight: 550; width: 45%; }
   .arrow { justify-self: center; transform: rotate(90deg); line-height: 1; }
 }
 
-.coffee { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.1rem; border-radius: 2rem; background: #ffdd00; color: #1b1c1f; font-weight: 650; text-decoration: none; }
-.coffee:hover { background: #f2d200; }
+.coffee { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.1rem; border-radius: 2rem; background: #72a4f2; color: #101828; font-weight: 650; text-decoration: none; }
+.coffee:hover { background: #5f95ea; }
 
 /* Screenshot grid (user guide) */
 .prose.wide { max-width: none; }
