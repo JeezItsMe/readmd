@@ -910,10 +910,11 @@ After this run the Make default message was reworded for Windows 10 (it points t
 | ADM10-03 | "Open ReadMD now?" starts ReadMD as the normal user, without administrator rights | **PASSED** | Process owner `normal` |
 | ADM10-04 | Uninstall from `normal` asks for the administrator, then removes ReadMD | **PASSED** | |
 | ADM10-05 | Answering No at the prompt installs nothing | **PASSED** | See ADM10-O1 |
+| ADM10-06 | After the fix for ADM10-O1: No at the prompt says an administrator's approval is needed and how to install just for yourself | **PASSED** | Setup rebuilt from branch `claude/setup-admin-message`, SHA-256 starts `F821C87E54C8B411` |
 
 ### Observations
 
-- ADM10-O1: after No at the prompt, the setup says only "ReadMD could not be installed." It does not say that administrator approval is needed, or that unticking "Install for everyone" would work. A clearer message is suggested.
+- ADM10-O1: after No at the prompt, the setup says only "ReadMD could not be installed." It does not say that administrator approval is needed, or that unticking "Install for everyone" would work. A clearer message is suggested. Fixed the same day; see ADM10-06.
 
 ### Limits of this run
 

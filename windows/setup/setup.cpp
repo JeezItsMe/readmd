@@ -29,6 +29,9 @@ constexpr wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersi
 constexpr int kDone = 0, kFailed = 1, kInUse = 2;
 constexpr int kX64Resource = 101, kX86Resource = 102, kLicenseResource = 103;
 
+// Set when the administrator prompt was answered No, so the window can say why.
+bool admin_refused = false;
+
 struct Options {
     bool quiet = false;
     bool all_users = false;
@@ -133,7 +136,10 @@ int run_elevated(const std::wstring& args) {
     info.lpFile = exe.c_str();
     info.lpParameters = args.c_str();
     info.nShow = SW_SHOWNORMAL;
-    if (!ShellExecuteExW(&info) || !info.hProcess) return kFailed;  // the user said no
+    if (!ShellExecuteExW(&info) || !info.hProcess) {
+        admin_refused = GetLastError() == ERROR_CANCELLED;  // the user said no
+        return kFailed;
+    }
     WaitForSingleObject(info.hProcess, INFINITE);
     DWORD code = kFailed;
     GetExitCodeProcess(info.hProcess, &code);
@@ -395,11 +401,20 @@ void on_install(HWND hwnd, Window& w) {
     w.options.desktop = IsDlgButtonChecked(hwnd, kIdDesktop) == BST_CHECKED;
     w.options.all_users = IsDlgButtonChecked(hwnd, kIdAll) == BST_CHECKED;
     EnableWindow(hwnd, FALSE);
+    admin_refused = false;
     const int result = install(w.options);
     EnableWindow(hwnd, TRUE);
     SetForegroundWindow(hwnd);
     if (result == kInUse) {
         MessageBoxW(hwnd, L"ReadMD is open. Close it and press Install again.", kTitle, MB_OK | MB_ICONWARNING);
+        return;
+    }
+    if (result != kDone && admin_refused) {
+        MessageBoxW(hwnd,
+                    L"Installing for everyone needs an administrator's approval, so nothing was installed.\n\n"
+                    L"To install ReadMD just for you, untick \"Install for everyone on this PC\" and press "
+                    L"Install again.",
+                    kTitle, MB_OK | MB_ICONWARNING);
         return;
     }
     if (result != kDone) {
