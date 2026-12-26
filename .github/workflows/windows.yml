@@ -105,6 +105,17 @@ jobs:
           (Get-FileHash "$dir/ReadMD-Setup.exe" -Algorithm SHA256).Hash.ToLower() + "  ReadMD-Setup.exe" | Out-File -Encoding ascii "$dir/ReadMD-Setup.exe.sha256"
           Get-Content "$dir/ReadMD-Setup.exe.sha256"
 
+      # SignPath signs only files whose product name is ReadMD and whose product
+      # versions all match.
+      - name: Check names and versions
+        shell: pwsh
+        run: |
+          $info = 'apps/x64/ReadMD.exe', 'apps/x86/ReadMD.exe', 'build/setup/Release/ReadMD-Setup.exe' |
+            ForEach-Object { (Get-Item $_).VersionInfo }
+          $info | ForEach-Object { "$($_.FileName): $($_.ProductName) $($_.ProductVersion)" }
+          if ($info | Where-Object ProductName -ne 'ReadMD') { throw "A product name is not ReadMD" }
+          if (@($info.ProductVersion | Sort-Object -Unique).Count -ne 1) { throw "Product versions differ" }
+
       - name: Test silent install and uninstall
         shell: pwsh
         run: |

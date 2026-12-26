@@ -83,6 +83,26 @@ In order, for code signing:
 - [ ] Apply to SignPath Foundation
 - [ ] Add the SignPath signing step to the build and release signed files
 
+**SignPath's conditions** ([terms](https://signpath.org/terms), checked 2026-12-26). Recheck every line before applying.
+
+| Condition | Where we stand |
+|---|---|
+| Open source licence, no proprietary parts | GPL-3.0 + App Store exception, md4c MIT. **Ask SignPath whether the exception is acceptable** |
+| Licence notices travel with the program | `LICENSES.txt` installed with the app and packed in the Store package; About points to readmd.org/license |
+| Actively maintained | Yes |
+| Already released in the form to be signed | **Open:** first GitHub pre-release |
+| What it does is described where it is downloaded | readmd.org and README |
+| Verifiable reputation | **Open:** see the list below |
+| Privacy policy, matching what the app does | readmd.org/privacy; linked from the installer and About |
+| Warns before changing the system | Installer says what it adds; file association is a checkbox |
+| Can be uninstalled | `Uninstall.exe` and Windows Settings; tested on every build |
+| Code signing policy page: wording, roles, privacy statement | readmd.org/code-signing, linked from the home page and release notes |
+| "Public source code" link works | **Open:** `/get/source` points to the licence page until the repo is public |
+| Same product name and version on every signed file | Version in `windows/src/version.h` and the two `.rc` numbers; GitHub checks it |
+| Built by GitHub-hosted runners from our source | `windows.yml` |
+| Every signing approved by hand | **Open:** set when SignPath is added |
+| Two-factor sign-in | On for GitHub. **Open:** SignPath account |
+
 Before applying to SignPath, so the project can be verified (they ask for a "verifiable reputation" and give no threshold). The front page is the repo's `README.md`; readmd.org stays the site for users:
 - [ ] `README.md` as the project front page: what ReadMD is, screenshots (`branding/store/`), link to readmd.org, how to get it, how to build it
 - [ ] Repo settings: description, website readmd.org, topics, Issues turned on

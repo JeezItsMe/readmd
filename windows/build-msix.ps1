@@ -42,6 +42,10 @@ foreach ($arch in @(@('x64', 'x64'), @('x86', 'Win32'))) {
     New-Item -ItemType Directory $pkg | Out-Null
     Copy-Item "$PSScriptRoot\msix\Assets" $pkg -Recurse
     Copy-Item "$root\build\windows-$name\Release\ReadMD.exe" $pkg
+    $licenses = foreach ($part in 'LICENSE-EXCEPTION.md', 'core/third_party/md4c/LICENSE', 'LICENSE') {
+        "===== $part =====`n`n" + [IO.File]::ReadAllText("$root\$part")
+    }
+    [IO.File]::WriteAllText("$pkg\LICENSES.txt", ($licenses -join "`n"))
     [IO.File]::WriteAllText("$pkg\AppxManifest.xml", $template.Replace('@VERSION@', $Version).Replace('@ARCH@', $name))
     Invoke-Tool $makepri new /pr $pkg /cf "$out\priconfig.xml" /mn "$pkg\AppxManifest.xml" /of "$pkg\resources.pri" /o
     Invoke-Tool $makeappx pack /d $pkg /p "$out\bundle\ReadMD-$name.msix" /o

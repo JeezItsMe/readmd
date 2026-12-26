@@ -16,6 +16,7 @@
 #include <string>
 
 #include "../src/assoc.h"
+#include "../src/version.h"
 
 namespace {
 
@@ -23,10 +24,10 @@ using Microsoft::WRL::ComPtr;
 
 constexpr wchar_t kName[] = L"ReadMD";
 constexpr wchar_t kTitle[] = L"ReadMD Setup";
-constexpr wchar_t kVersion[] = L"1.0.0";
+constexpr wchar_t kVersion[] = L"" READMD_VERSION;
 constexpr wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ReadMD";
 constexpr int kDone = 0, kFailed = 1, kInUse = 2;
-constexpr int kX64Resource = 101, kX86Resource = 102;
+constexpr int kX64Resource = 101, kX86Resource = 102, kLicenseResource = 103;
 
 struct Options {
     bool quiet = false;
@@ -169,6 +170,21 @@ int write_program(const std::wstring& target) {
     return kDone;
 }
 
+// The licences of ReadMD and of the code inside it, which must travel with it.
+bool write_licenses(const std::wstring& target) {
+    HRSRC res = FindResourceW(nullptr, MAKEINTRESOURCEW(kLicenseResource), RT_RCDATA);
+    HGLOBAL loaded = res ? LoadResource(nullptr, res) : nullptr;
+    const void* data = loaded ? LockResource(loaded) : nullptr;
+    if (!data) return false;
+    const DWORD size = SizeofResource(nullptr, res);
+    HANDLE f = CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    DWORD written = 0;
+    const bool ok = WriteFile(f, data, size, &written, nullptr) && written == size;
+    CloseHandle(f);
+    return ok;
+}
+
 // The Add or remove programs entry.
 bool write_uninstall_entry(bool all_users, const std::wstring& dir) {
     HKEY h = nullptr;
@@ -237,6 +253,7 @@ int install(const Options& o) {
         return kFailed;
 
     bool ok = write_uninstall_entry(o.all_users, dir);
+    ok = write_licenses(dir + L"\\LICENSES.txt") && ok;
     ok = make_shortcut(shortcut_path(o.all_users, false), program) && ok;
     if (o.desktop) ok = make_shortcut(shortcut_path(o.all_users, true), program) && ok;
     if (o.associate) ok = readmd_win::register_file_types(program, o.all_users) && ok;
@@ -260,6 +277,7 @@ int remove_files(const Options& o) {
         return kInUse;
     }
     DeleteFileW((dir + L"\\Uninstall.exe").c_str());
+    DeleteFileW((dir + L"\\LICENSES.txt").c_str());
     DeleteFileW(shortcut_path(o.all_users, false).c_str());
     DeleteFileW(shortcut_path(o.all_users, true).c_str());
     readmd_win::unregister_file_types(o.all_users);
@@ -348,7 +366,7 @@ void build_controls(HWND hwnd, const Window& w) {
     HANDLE image = LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, w.px(64), w.px(64), 0);
     SendMessageW(icon, STM_SETICON, reinterpret_cast<WPARAM>(image), 0);
     child(hwnd, w, L"STATIC", kName, 0, 108, 22, 300, 40, 0, big);
-    child(hwnd, w, L"STATIC", L"A free, lightweight Markdown reader.\nVersion 1.0.0", 0, 108, 64, 310, 36, 0, normal);
+    child(hwnd, w, L"STATIC", L"A free, lightweight Markdown reader.\nVersion " READMD_VERSION, 0, 108, 64, 310, 36, 0, normal);
 
     child(hwnd, w, L"BUTTON", L"Open .md files with ReadMD", BS_AUTOCHECKBOX | WS_TABSTOP, 24, 118, 390, 22, kIdAssoc,
           normal);
@@ -360,9 +378,15 @@ void build_controls(HWND hwnd, const Window& w) {
     CheckDlgButton(hwnd, kIdDesktop, w.options.desktop ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(hwnd, kIdAll, w.options.all_users ? BST_CHECKED : BST_UNCHECKED);
 
-    HWND go = child(hwnd, w, L"BUTTON", L"Install", BS_DEFPUSHBUTTON | WS_TABSTOP, 222, 212, 94, 30, kIdInstall,
+    // What installing changes, said before it happens.
+    child(hwnd, w, L"STATIC",
+          L"Adds ReadMD to the Start menu. Remove it any time, like any other app.\n"
+          L"Free software under GPL-3.0. Privacy: readmd.org/privacy",
+          0, 24, 204, 400, 36, 0, normal);
+
+    HWND go = child(hwnd, w, L"BUTTON", L"Install", BS_DEFPUSHBUTTON | WS_TABSTOP, 222, 252, 94, 30, kIdInstall,
                     normal);
-    child(hwnd, w, L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 324, 212, 94, 30, kIdCancel, normal);
+    child(hwnd, w, L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 324, 252, 94, 30, kIdCancel, normal);
     SetFocus(go);
 }
 
@@ -439,7 +463,7 @@ int show_window(HINSTANCE instance, const Options& options) {
     if (!RegisterClassExW(&wc)) return kFailed;
 
     constexpr DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-    RECT r = {0, 0, w.px(442), w.px(262)};
+    RECT r = {0, 0, w.px(442), w.px(302)};
     AdjustWindowRect(&r, style, FALSE);
     const int width = r.right - r.left, height = r.bottom - r.top;
     HWND hwnd = CreateWindowExW(0, wc.lpszClassName, kTitle, style, (GetSystemMetrics(SM_CXSCREEN) - width) / 2,

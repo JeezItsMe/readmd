@@ -20,6 +20,7 @@
 
 #include "assoc.h"
 #include "feedback.h"
+#include "version.h"
 #include "readmd/document.h"
 #include "view.h"
 
@@ -1272,7 +1273,8 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         case IDM_FEEDBACK: send_feedback(hwnd_); return 0;
         case IDM_PROBLEM: report_problem(hwnd_); return 0;
         case IDM_ABOUT:
-            MessageBoxW(hwnd_, L"ReadMD\nA free, lightweight Markdown reader.\nhttps://readmd.org",
+            MessageBoxW(hwnd_, L"ReadMD " READMD_VERSION L"\nA free, lightweight Markdown reader.\nhttps://readmd.org\n\n"
+                        L"Free software under GPL-3.0: readmd.org/license\nPrivacy: readmd.org/privacy",
                         L"About ReadMD", MB_OK | MB_ICONINFORMATION);
             return 0;
         }

@@ -22,9 +22,22 @@ endif()
 file(TO_CMAKE_PATH "${READMD_X64}" READMD_X64_PATH)
 file(TO_CMAKE_PATH "${READMD_X86}" READMD_X86_PATH)
 set(SETUP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../res/setup.ico")
+set(VERSION_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/../src/version.h")
+
+# One text file with the licences of ReadMD and of the code inside it.
+set(LICENSES_PATH "${CMAKE_CURRENT_BINARY_DIR}/LICENSES.txt")
+set(licenses "")
+foreach(part LICENSE-EXCEPTION.md core/third_party/md4c/LICENSE LICENSE)
+    set(path "${CMAKE_CURRENT_SOURCE_DIR}/../../${part}")
+    file(READ "${path}" text)
+    string(APPEND licenses "===== ${part} =====\n\n${text}\n")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+endforeach()
+file(WRITE "${LICENSES_PATH}" "${licenses}")
+
 configure_file(setup.rc.in setup.rc @ONLY)
 set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/setup.rc" PROPERTIES
-    OBJECT_DEPENDS "${READMD_X64_PATH};${READMD_X86_PATH};${SETUP_ICON}")
+    OBJECT_DEPENDS "${READMD_X64_PATH};${READMD_X86_PATH};${SETUP_ICON};${LICENSES_PATH}")
 
 add_executable(ReadMD-Setup WIN32
     setup.cpp

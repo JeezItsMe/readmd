@@ -22,7 +22,7 @@ if ($AllUsers) {
 $shortcut = Join-Path $programs 'ReadMD.lnk'
 $entry = "$hive\Software\Microsoft\Windows\CurrentVersion\Uninstall\ReadMD"
 $capabilities = "$hive\Software\ReadMD\Capabilities"
-$installed = @("$folder\ReadMD.exe", "$folder\Uninstall.exe", $shortcut, $entry, $capabilities)
+$installed = @("$folder\ReadMD.exe", "$folder\LICENSES.txt", "$folder\Uninstall.exe", $shortcut, $entry, $capabilities)
 
 if (Test-Path $folder) { throw "ReadMD is already installed in $folder; not touching it" }
 
