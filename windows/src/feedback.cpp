@@ -1,4 +1,6 @@
-// Crash reports, problem reports and feedback, all by email.
+// Crash reports, problem reports and feedback. The user sees the text, may
+// edit it, and chooses how it goes: sent to the report server, or by email.
+// Nothing leaves the PC unless they press a button.
 //
 // A report holds versions, the DPI and theme, the exception code and the
 // call stack as "module+offset". It never holds memory contents, so no
@@ -6,6 +8,7 @@
 #include "feedback.h"
 
 #include <shellapi.h>
+#include <winhttp.h>
 
 #include <algorithm>
 #include <csignal>
@@ -20,12 +23,15 @@ namespace {
 
 constexpr wchar_t kAddress[] = L"hello@readmd.org";
 constexpr wchar_t kVersion[] = L"" READMD_VERSION;
+constexpr wchar_t kServer[] = L"report.readmd.org";  // server/report/worker.js
+constexpr int kMaxTyped = 5000;                        // characters; fits the server's limit
+constexpr wchar_t kReplyLine[] = L"Your email address, only if you want a reply: \r\n\r\n";
 constexpr std::size_t kKeepReports = 5;
 constexpr std::size_t kMaxMailUrl = 2000;  // longer mailto: links get cut off
 constexpr DWORD kRuntimeFailure = 0xE0000001;
 
 // Dialog 100 in readmd.rc.
-constexpr int kDialog = 100, kIntro = 101, kText = 102, kCopy = 103, kDelete = 104;
+constexpr int kDialog = 100, kIntro = 101, kText = 102, kCopy = 103, kDelete = 104, kEmail = 105;
 
 // Everything the crash handler needs is prepared beforehand: a crashed
 // process may not be able to allocate memory.
@@ -149,6 +155,7 @@ struct Mail {
     std::wstring body;
     const wchar_t* close;
     bool can_delete;
+    const wchar_t* kind;  // "crash", "problem" or "feedback"
 };
 
 std::string utf8(const std::wstring& s) {
@@ -190,10 +197,52 @@ void copy_to_clipboard(HWND owner, const std::wstring& text) {
     CloseClipboard();
 }
 
+// Posts the text to the report server over HTTPS. True once it has been emailed on.
+bool send_to_server(const wchar_t* kind, const std::wstring& text) {
+    HINTERNET session = WinHttpOpen((std::wstring(L"ReadMD/") + kVersion).c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+                                    WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!session) return false;
+    WinHttpSetTimeouts(session, 5000, 5000, 10000, 10000);
+    // Windows 7 and 8 leave TLS 1.2 off for WinHTTP. Where it cannot be turned on, the default stays.
+    DWORD protocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
+    WinHttpSetOption(session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols));
+
+    bool sent = false;
+    std::wstring path = std::wstring(L"/v1/report?kind=") + kind + L"&version=" + kVersion;
+    std::string body = utf8(text);
+    HINTERNET connection = WinHttpConnect(session, kServer, INTERNET_DEFAULT_HTTPS_PORT, 0);
+    HINTERNET request = connection ? WinHttpOpenRequest(connection, L"POST", path.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                                        WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)
+                                   : nullptr;
+    if (request) {
+        DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+        WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof(redirects));
+        DWORD size = static_cast<DWORD>(body.size());
+        DWORD status = 0, status_size = sizeof(status);
+        sent = WinHttpSendRequest(request, L"Content-Type: text/plain; charset=utf-8", static_cast<DWORD>(-1),
+                                  &body[0], size, size, 0) &&
+               WinHttpReceiveResponse(request, nullptr) &&
+               WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                                   WINHTTP_HEADER_NAME_BY_INDEX, &status, &status_size, WINHTTP_NO_HEADER_INDEX) &&
+               status == 200;
+        WinHttpCloseHandle(request);
+    }
+    if (connection) WinHttpCloseHandle(connection);
+    WinHttpCloseHandle(session);
+    return sent;
+}
+
+// The text as it now stands in the window, with what the user typed.
+std::wstring dialog_text(HWND dialog) {
+    HWND edit = GetDlgItem(dialog, kText);
+    std::wstring text(static_cast<std::size_t>(GetWindowTextLengthW(edit)) + 1, L'\0');
+    text.resize(static_cast<std::size_t>(GetWindowTextW(edit, &text[0], static_cast<int>(text.size()))));
+    return text;
+}
+
 // Opens the user's email program with the address, subject and text filled in.
-bool open_email(HWND owner, const Mail& mail) {
+bool open_email(HWND owner, const Mail& mail, std::wstring body) {
     std::wstring url = std::wstring(L"mailto:") + kAddress + L"?subject=" + percent_encode(mail.subject) + L"&body=";
-    std::wstring body = mail.body;
     std::wstring encoded = percent_encode(body);
     while (!body.empty() && url.size() + encoded.size() > kMaxMailUrl) {
         body.resize(body.size() * 9 / 10);
@@ -213,13 +262,35 @@ INT_PTR CALLBACK mail_dialog(HWND dialog, UINT msg, WPARAM wp, LPARAM lp) {
         SetDlgItemTextW(dialog, kText, mail.body.c_str());
         SetDlgItemTextW(dialog, IDCANCEL, mail.close);
         if (!mail.can_delete) ShowWindow(GetDlgItem(dialog, kDelete), SW_HIDE);
-        return TRUE;
+        // The cursor goes on the empty line under the first question; nothing is selected,
+        // so typing cannot wipe the report.
+        HWND edit = GetDlgItem(dialog, kText);
+        SendMessageW(edit, EM_SETLIMITTEXT, kMaxTyped, 0);
+        SetFocus(edit);
+        std::size_t line = mail.body.find(L'\n');
+        std::size_t caret = line == std::wstring::npos ? 0 : line + 1;
+        SendMessageW(edit, EM_SETSEL, caret, static_cast<LPARAM>(caret));
+        return FALSE;  // the focus is already set
     }
     if (msg != WM_COMMAND) return FALSE;
     const Mail& mail = *reinterpret_cast<const Mail*>(GetWindowLongPtrW(dialog, DWLP_USER));
     switch (LOWORD(wp)) {
-    case IDOK:
-        if (open_email(dialog, mail))
+    case IDOK: {
+        HCURSOR before = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+        bool sent = send_to_server(mail.kind, dialog_text(dialog));
+        SetCursor(before);
+        if (sent) {
+            MessageBoxW(dialog, L"Sent. Thank you.", mail.title, MB_OK | MB_ICONINFORMATION);
+            EndDialog(dialog, IDOK);
+        } else {
+            MessageBoxW(dialog,
+                        L"It could not be sent. Check your internet connection, or use Open email or Copy.",
+                        mail.title, MB_OK | MB_ICONWARNING);
+        }
+        return TRUE;
+    }
+    case kEmail:
+        if (open_email(dialog, mail, dialog_text(dialog)))
             EndDialog(dialog, IDOK);
         else
             MessageBoxW(dialog,
@@ -228,8 +299,8 @@ INT_PTR CALLBACK mail_dialog(HWND dialog, UINT msg, WPARAM wp, LPARAM lp) {
                         mail.title, MB_OK | MB_ICONINFORMATION);
         return TRUE;
     case kCopy:
-        copy_to_clipboard(dialog,
-                          std::wstring(L"To: ") + kAddress + L"\r\nSubject: " + mail.subject + L"\r\n\r\n" + mail.body);
+        copy_to_clipboard(dialog, std::wstring(L"To: ") + kAddress + L"\r\nSubject: " + mail.subject + L"\r\n\r\n" +
+                                      dialog_text(dialog));
         SetDlgItemTextW(dialog, kCopy, L"Copied");
         return TRUE;
     case kDelete:
@@ -297,28 +368,29 @@ void offer_crash_report(HWND owner) {
     }
     if (newest.empty()) return;
     show(owner, {L"ReadMD crash report",
-                 L"ReadMD closed unexpectedly last time. You can email this report to help fix it. "
-                 L"It holds no document text, file names or folder names. Nothing is sent unless you send it.",
+                 L"ReadMD closed unexpectedly last time. Send passes the report below to us, to help fix it. "
+                 L"It holds no document text, file names or folder names. Nothing is sent unless you choose to.",
                  subject(L"crash report"),
-                 L"What were you doing when it closed? (optional)\r\n\r\n\r\n" + read_report(newest),
-                 L"Don't send", false});
+                 L"What were you doing when it closed? (optional)\r\n\r\n\r\n" + std::wstring(kReplyLine) +
+                     read_report(newest),
+                 L"Don't send", false, L"crash"});
 }
 
 void send_feedback(HWND owner) {
-    show(owner, {L"Send Feedback",
-                 L"This opens your email program with the text below, so you can add your comment or suggestion.",
-                 subject(L"feedback"), L"Your comment or suggestion:\r\n\r\n\r\n" + system_text(), L"Close", false});
+    show(owner, {L"Send Feedback", L"Write your comment or suggestion below. Send passes this text to us.",
+                 subject(L"feedback"),
+                 L"Your comment or suggestion:\r\n\r\n\r\n" + std::wstring(kReplyLine) + system_text(), L"Close",
+                 false, L"feedback"});
 }
 
 void report_problem(HWND owner) {
     std::vector<std::wstring> names = saved_reports();
-    std::wstring body = L"What went wrong?\r\n\r\n\r\n";
+    std::wstring body = L"What went wrong?\r\n\r\n\r\n" + std::wstring(kReplyLine);
     body += names.empty() ? system_text() : read_report(names.back());
     show(owner, {L"Report a Problem",
-                 names.empty()
-                     ? L"This opens your email program with the text below, so you can describe the problem."
-                     : L"This opens your email program with the text below, including your last crash report.",
-                 subject(L"problem report"), body, L"Close", !names.empty()});
+                 names.empty() ? L"Describe the problem below. Send passes this text to us."
+                               : L"Describe the problem below. Send passes this text, with your last crash report, to us.",
+                 subject(L"problem report"), body, L"Close", !names.empty(), L"problem"});
 }
 
 }  // namespace readmd_win

@@ -697,7 +697,7 @@ After this run the Make default message was reworded for Windows 10 (it points t
 | ID | What went wrong | Found | Fix | Re-test |
 |---|---|---|---|---|
 | FBK-F1 | With no email program, Windows 11 gives the link to Edge, which shows a blank new tab. ReadMD takes this as success, closes its window and never says that no email program answered | 2026-12-26, Sandbox | Open | Open |
-| FBK-F2 | The text in the feedback, problem and crash report windows opens fully selected, so the first key typed would replace all of it, including the version and crash details | 2026-12-26, seen in the screenshots; typing over it was not tried | Open | Open |
+| FBK-F2 | The text in the feedback, problem and crash report windows opens fully selected, so the first key typed would replace all of it, including the version and crash details | 2026-12-26, seen in the screenshots; typing over it was not tried | **Wrong finding:** the box was read-only, so typing could not replace anything | Corrected the same day; see run SEND-2026-12-26 |
 
 ### Problems during the run and retries
 
@@ -712,3 +712,40 @@ After this run the Make default message was reworded for Windows 10 (it points t
 - Windows 11 Sandbox only, unsigned local builds.
 - Buttons were pressed by window messages, not by mouse.
 - The email program was a stand-in.
+
+## Run SEND-2026-12-26: sending reports to the report server (Windows 11, x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-26 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), driving the app with a PowerShell script inside Windows Sandbox (window messages and screenshots) |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox (build 26100) on the test PC, no network, 125% scaling |
+| **Builds tested** | Commit `5997579` (branch `claude/report-server`), built locally, unsigned. `ReadMD-Setup.exe` SHA-256 `50CA7A83947E92DA7B7F9FFC3DFEF33E43926F5B360FFDFAC5D166CA489A66D1`; x86 `ReadMD.exe` SHA-256 `9586CBF27FCE175BBB6BD32AF1007A1A2D647A7F530ECA619B5121A99727CA70` |
+| **Server** | A stand-in inside the Sandbox: `report.readmd.org` pointed at the Sandbox itself, with a temporary certificate. The real Cloudflare receiver is not deployed; its own tests run with `node --test` |
+| **Security setting** | Smart App Control was turned off inside the Sandbox only, with the owner's approval |
+| **Evidence** | Screenshots and the received requests were taken during the run. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| SEND-01 | Silent install | **PASSED** | |
+| SEND-02 | Feedback: Send posts the kind, version and text over HTTPS, and says Sent | **PASSED** | |
+| SEND-03 | Typing in the box adds to the text and wipes nothing | **PASSED** | |
+| SEND-04 | No document text in what is sent | **PASSED** | |
+| SEND-05 | Server error: says it could not be sent, and the window stays open | **PASSED** | |
+| SEND-06 | Report a Problem sends | **PASSED** | |
+| SEND-07 | Crash report: nothing is sent before Send is pressed (x64 and x86) | **PASSED** | Watched for 3 seconds |
+| SEND-08 | Crash report sends, without the user name (x64 and x86) | **PASSED** | |
+| SEND-09 | No server: says it could not be sent | **PASSED** | |
+| SEND-10 | Copy includes what was typed | **PASSED** | |
+| SEND-11 | Open email includes what was typed | **PASSED** | Stand-in email program |
+| SEND-12 | A real report through the deployed receiver to the inbox | **NOT RUN** | The receiver is not deployed yet |
+| SEND-13 | Windows 7 and Windows 10 | **NOT RUN** | This run was Windows 11 only |
+
+### Limits of this run
+
+- Windows 11 Sandbox only, unsigned local builds.
+- The server was a stand-in. Nothing was tried against Cloudflare.
+- Text was typed by sending characters to the box, not with a keyboard.

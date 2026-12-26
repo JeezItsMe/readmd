@@ -86,6 +86,13 @@ Needs Android Studio's SDK with platform 36, NDK 29.0.14206865 and CMake 3.31.6,
 
 The app is `android/app/build/outputs/apk/debug/app-debug.apk`. `assembleRelease` makes the small, unsigned release build.
 
+## Report server
+
+`server/report/` is the Cloudflare Worker at report.readmd.org that emails reports on.
+
+- Test: `node --test` in that folder.
+- Deploy: `npx wrangler deploy`, then `npx wrangler secret put REPORT_TO` with an address already verified in Cloudflare Email Routing. Never commit that address.
+
 ## Pull requests
 
 - Work on a branch and open a pull request. The maintainer reviews every change before it is merged.
