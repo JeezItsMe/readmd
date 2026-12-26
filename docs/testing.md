@@ -1,6 +1,6 @@
 # ReadMD test report (user acceptance testing)
 
-The record of what was tested, on what, by whom and with what result. Failures are kept in the table, with the fix, so the history stays honest. Each new test run is added as a new section at the bottom. The to-do list stays in [windows.md](windows.md) and the other platform checklists.
+The record of what was tested, on what, by whom and with what result. Failures are kept in the table, with the fix, so the history stays honest. Each new test run is added as a new section at the bottom. The to-do list is the [Author's checklist](authors-checklist.html).
 
 **Result words:** **PASSED**, **FAILED** (a real problem, listed under "Failures found and fixed"), **NOT RUN** (with the reason).
 **Performed by** means who ran the test. **Verified by** means who has checked the result themselves. The owner fills it in, or asks for it to be filled in, after looking at the run.
@@ -76,11 +76,11 @@ The record of what was tested, on what, by whom and with what result. Failures a
 - The tests were run by an AI assistant, not by a person at the keyboard. They are repeatable, but a human check (the "Verified by" line) is still open.
 - The Windows 7 image is unofficial and was used only in an offline VM. A run on a real Windows 7 PC, or on an official image, would be stronger evidence.
 - The virtual machine has no real graphics card (Direct2D draws in software), no touch screen, and one monitor. Multi-monitor scaling is not covered.
-- The Windows 11 tests of Milestones 1 to 3 (Windows Sandbox) are recorded as ticks in [windows.md](windows.md) and are not repeated here.
+- The Windows 11 tests of Milestones 1 to 3 (Windows Sandbox) are recorded as ticks in `windows.md` (now part of the [Author's checklist](authors-checklist.html#WIN)) and are not repeated here.
 
 ### Documentation check of run W7 (2026-12-12)
 
-Run W7 is fully recorded above: 40 entries (W7-01 to W7-40), of which 2 failed, were fixed and passed on re-test, and 2 were not run (touch, Windows 8.1). It matches the Milestone 4 notes in [windows.md](windows.md). Nothing was added to or changed in its results.
+Run W7 is fully recorded above: 40 entries (W7-01 to W7-40), of which 2 failed, were fixed and passed on re-test, and 2 were not run (touch, Windows 8.1). It matches the Milestone 4 notes in `windows.md` (now part of the [Author's checklist](authors-checklist.html#WIN)). Nothing was added to or changed in its results.
 
 Checks that run W11 below added and run W7 does **not** record, so they are still open on Windows 7: triple-click and Shift+click selection, F3 to the next match, the link right-click menu, Ctrl+click, dropping several files, `#anchor` on the command line, clearing the recent list, the F1 and About boxes, settings remembered after restart, a narrow window, non-ASCII file names, empty, random-byte, deeply nested, UTF-16 and very large files.
 

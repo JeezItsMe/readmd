@@ -17,7 +17,7 @@ permissions:
 jobs:
   build:
     name: Windows ${{ matrix.name }}
-    # Same toolchain as docs/windows.md: Visual Studio 2022 Build Tools + CMake.
+    # Same toolchain as CONTRIBUTING.md: Visual Studio 2022 Build Tools + CMake.
     runs-on: windows-2022
     strategy:
       fail-fast: false
