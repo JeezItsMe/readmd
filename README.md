@@ -28,7 +28,7 @@ Last updated: 2026-12-26
 | Part | State | Checklist |
 |---|---|---|
 | Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [docs/core.md](docs/core.md) |
-| Windows (Win32 + Direct2D/DirectWrite) | Reader and installer built. Still to do: printing, portable zip, quality checks (startup time, crash testing, screen reader, languages, leaks), crash reports and feedback, signed release. | [docs/windows.md](docs/windows.md) |
+| Windows (Win32 + Direct2D/DirectWrite) | Reader and installer built. Still to do: printing, portable zip, quality checks (startup time, crash testing, screen reader, languages, leaks), signed release. | [docs/windows.md](docs/windows.md) |
 | Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [docs/android.md](docs/android.md) |
 | Website | Live at readmd.org. Downloads marked coming soon. | [docs/website.md](docs/website.md) |
 | macOS, iOS, Linux | Not started. | |
