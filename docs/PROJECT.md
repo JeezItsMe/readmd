@@ -28,7 +28,7 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 
 **Windows.** Supports 7 SP1, 8, 8.1, 10 and 11, as a single `ReadMD.exe`. Distributed as a custom C++ `ReadMD-Setup.exe`, a portable zip and the Microsoft Store, with `.msi` and winget later.
 
-**Code signing.** Every file we ship is signed through SignPath Foundation. No unsigned releases: Windows 11 Smart App Control blocks them outright, as we saw with Tinta's unsigned exe. Until SignPath approves the project, the Store build (signed by Microsoft) is the safe way to distribute.
+**Code signing.** Every file we ship is signed through SignPath Foundation. No unsigned releases: Windows 11 Smart App Control blocks them outright, as we saw with Tinta's unsigned exe. The one exception is the first GitHub pre-release, which SignPath requires before it will take a project on; it is marked unsigned and the website does not link to it. Until SignPath approves the project, the Store build (signed by Microsoft) is the safe way to distribute.
 
 **One design system.** Colours, text sizes and spacing live in the core (`core/include/readmd/theme.h`) so every app looks the same. The document text uses the same fonts everywhere, from `core/fonts/`: Red Hat Text, and Red Hat Mono for code. On Windows, menus, dialogs and other window parts keep the native Windows font.
 

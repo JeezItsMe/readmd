@@ -136,7 +136,7 @@ Hand-tested 2026-12-09 in a Hyper-V VM (Windows 7 Ultimate SP1 x64, 1024x768, UK
 - [ ] Before applying to SignPath Foundation: make the repo public, turn on two-factor sign-in on GitHub (and later SignPath) for everyone who approves signing, publish a code signing policy with the required attribution (e.g. on readmd.org)
 - [ ] Test the installer on Windows 7 and 10, and the administrator prompt for an everyone install from a normal account
 - [ ] **Every shipped `.exe` is signed** (SignPath; no unsigned releases): add the SignPath signing step to the GitHub workflow
-- [ ] GitHub Releases with checksums
+- [ ] GitHub Releases with checksums (2026-12-26: a `v1.2.3` tag makes the workflow create a draft pre-release with the installer and checksum, plus a build attestation once the repo is public)
 - [ ] Microsoft Store: MSIX package, listing, screenshots, privacy policy URL (readmd.org). **Submitted for certification 2026-12-26**; publishing is held until the owner selects Publish now
 - [ ] winget package
 - [ ] `.msi` for IT admins (later)
