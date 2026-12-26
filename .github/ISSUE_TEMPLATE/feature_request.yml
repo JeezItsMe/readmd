@@ -1,0 +1,15 @@
+name: Idea
+description: Suggest something ReadMD could do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: ReadMD stays a reader, so editing features are out of scope.
