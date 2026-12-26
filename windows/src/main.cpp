@@ -19,6 +19,8 @@
 #include <vector>
 
 #include "assoc.h"
+#include "feedback.h"
+#include "version.h"
 #include "readmd/document.h"
 #include "view.h"
 
@@ -59,6 +61,8 @@ enum CommandId : UINT {
     IDM_TOP,
     IDM_BOTTOM,
     IDM_SHORTCUTS,
+    IDM_FEEDBACK,
+    IDM_PROBLEM,
     IDM_ABOUT,
     IDM_RECENT_FIRST = 1000,  // + index into the recent list
 };
@@ -74,6 +78,7 @@ constexpr UINT_PTR kReloadTimer = 1;
 constexpr UINT_PTR kZoomBadgeTimer = 2;
 constexpr UINT kZoomBadgeMs = 1500;  // how long the zoom percentage stays up
 constexpr UINT kReloadDelayMs = 300;  // editors often write a file in steps
+constexpr UINT kWmOfferCrashReport = WM_APP + 1;
 constexpr UINT kWmDpiChanged = 0x02E0;  // WM_DPICHANGED (Windows 8.1+)
 
 const int kZoomSteps[] = {50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300};
@@ -850,6 +855,7 @@ void App::apply_theme() {
     bool changed = dark != view_.dark();
     view_.set_dark(dark);
     apply_dark_frame(hwnd_, dark);
+    set_crash_context(window_dpi(hwnd_), dark);
     if (changed) {
         relayout_if_needed();
         InvalidateRect(hwnd_, nullptr, FALSE);
@@ -1264,13 +1270,18 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         case IDM_BOTTOM: scroll_to(view_.content_height()); return 0;
         case IDM_SHORTCUTS: show_shortcuts(); return 0;
         case IDM_SET_DEFAULT: make_default_app(); return 0;
+        case IDM_FEEDBACK: send_feedback(hwnd_); return 0;
+        case IDM_PROBLEM: report_problem(hwnd_); return 0;
         case IDM_ABOUT:
-            MessageBoxW(hwnd_, L"ReadMD\nA free, lightweight Markdown reader.\nhttps://readmd.org",
+            MessageBoxW(hwnd_, L"ReadMD " READMD_VERSION L"\nA free, lightweight Markdown reader.\nhttps://readmd.org\n\n"
+                        L"Free software under GPL-3.0: readmd.org/license\nPrivacy: readmd.org/privacy",
                         L"About ReadMD", MB_OK | MB_ICONINFORMATION);
             return 0;
         }
         break;
     }
+
+    case kWmOfferCrashReport: offer_crash_report(hwnd_); return 0;
 
     case WM_INITMENUPOPUP: {
         HMENU popup = reinterpret_cast<HMENU>(wp);
@@ -1653,6 +1664,10 @@ HMENU App::build_menu() {
 
     HMENU help = CreatePopupMenu();
     AppendMenuW(help, MF_STRING, IDM_SHORTCUTS, L"&Keyboard Shortcuts\tF1");
+    AppendMenuW(help, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(help, MF_STRING, IDM_FEEDBACK, L"Send &Feedback...");
+    AppendMenuW(help, MF_STRING, IDM_PROBLEM, L"Report a &Problem...");
+    AppendMenuW(help, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(help, MF_STRING, IDM_ABOUT, L"&About ReadMD");
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(help), L"&Help");
     return menu;
@@ -1733,6 +1748,8 @@ bool App::init(HINSTANCE instance, int show) {
     apply_theme();
     ShowWindow(hwnd_, show);
     UpdateWindow(hwnd_);
+    // Posted, so it is asked after the window and any file have opened.
+    PostMessageW(hwnd_, kWmOfferCrashReport, 0, 0);
     return true;
 }
 
@@ -1766,6 +1783,7 @@ int App::run() {
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
+    install_crash_handler();
     HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     int rc = 1;
     {
@@ -1774,6 +1792,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             int argc = 0;
             LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
             if (argv) {
+                // For the smoke test: crash on purpose, to check the report.
+                if (argc > 1 && lstrcmpW(argv[1], L"--crash-test") == 0) {
+                    volatile int* nothing = nullptr;
+                    *nothing = 0;
+                }
                 if (argc > 1 && app.open_file(argv[1], OpenMode::User) && argc > 2 && argv[2][0] == L'#')
                     app.show_anchor(narrow(argv[2] + 1));
                 LocalFree(argv);

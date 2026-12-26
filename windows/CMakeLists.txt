@@ -24,6 +24,8 @@ add_executable(ReadMD WIN32
     src/view.h
     src/assoc.cpp
     src/assoc.h
+    src/feedback.cpp
+    src/feedback.h
     src/readmd.rc
     src/app.manifest
 )
@@ -39,7 +41,10 @@ target_compile_definitions(ReadMD PRIVATE
     WIN32_LEAN_AND_MEAN NOMINMAX
 )
 # /GR- /EHs-c- _HAS_EXCEPTIONS=0 come from readmd_core (PUBLIC).
-target_compile_options(ReadMD PRIVATE /W4 /permissive- /utf-8)
+# Frame pointers (/Oy-) give a crash report a usable call stack on x86, and the
+# .pdb (kept by us, not shipped) turns its offsets back into source lines.
+target_compile_options(ReadMD PRIVATE /W4 /permissive- /utf-8 $<$<EQUAL:${CMAKE_SIZEOF_VOID_P},4>:/Oy-> $<$<CONFIG:Release>:/Zi>)
 target_link_options(ReadMD PRIVATE
     $<$<CONFIG:Release,MinSizeRel>:/OPT:REF /OPT:ICF>
+    $<$<CONFIG:Release>:/DEBUG /PDBALTPATH:ReadMD.pdb>
 )

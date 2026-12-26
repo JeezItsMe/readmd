@@ -50,6 +50,7 @@ This file holds the settled decisions and the project-wide to-dos. Each platform
 | `android/` | Android build and lint |
 | Documentation | None |
 
+- **Before changing the app, installer, website or release steps,** read [Signing readiness](#signing-readiness-signpath) and keep every ticked line true.
 - **A fixed bug gets a test** in the core tests or the smoke test. A test for a bug that is still open is marked as expected to fail, and the fix removes the mark.
 - The checks do not judge how things look: try each release by hand.
 - While the repo is private GitHub cannot enforce this. When it goes public, protect `main` (path-filtered checks that are skipped would block a required check, so plan for that).
@@ -82,6 +83,30 @@ In order, for code signing:
 - [ ] First release on GitHub, unsigned, built by GitHub Actions
 - [ ] Apply to SignPath Foundation
 - [ ] Add the SignPath signing step to the build and release signed files
+
+#### Signing readiness (SignPath)
+From [SignPath's terms](https://signpath.org/terms), checked 2026-12-26. **A ticked line must stay true:** check this list before changing the app, installer, website or release steps, and again before applying.
+
+Done:
+- [x] Open source licence with no proprietary parts: GPL-3.0 with App Store exception; md4c is MIT
+- [x] Licence notices travel with the program: `LICENSES.txt` is installed with the app and packed in the Store package
+- [x] About box: version, licence and privacy links
+- [x] Installer says what it adds before installing and where the privacy policy is; file association is a checkbox
+- [x] Can be uninstalled: `Uninstall.exe` and Windows Settings, tested on every build
+- [x] One product name and version on every program: `windows/src/version.h` (plus the numeric `FILEVERSION` lines in both `.rc` files); GitHub checks it
+- [x] Privacy policy matches what the app does: nothing is sent on its own, reports go only by the user's own email
+- [x] Code signing policy page: required wording, roles with names linked to GitHub, privacy statement; linked from the home page and release notes
+- [x] Built from our source by GitHub-hosted runners; a version tag makes the draft release
+- [x] What ReadMD does is described on readmd.org and in the README
+- [x] Two-factor sign-in on GitHub
+
+Open:
+- [ ] Ask SignPath whether the App Store licence exception is acceptable
+- [ ] Make the repo public, then point the website's `/get/source` link at it (it goes to the licence page for now)
+- [ ] Publish the first pre-release on GitHub (they only take released projects)
+- [ ] Verifiable reputation (their judgement, no stated threshold): see the list below
+- [ ] SignPath account with two-factor sign-in, and manual approval of every signing
+- [ ] Look at the installer text and the feedback and crash report window on screen
 
 Before applying to SignPath, so the project can be verified (they ask for a "verifiable reputation" and give no threshold). The front page is the repo's `README.md`; readmd.org stays the site for users:
 - [x] `README.md` as the project front page: what ReadMD is, screenshots (`branding/store/`), link to readmd.org, how to get it, how to build it

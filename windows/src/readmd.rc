@@ -1,8 +1,25 @@
-// Icons and version information for ReadMD.exe.
+#include <winres.h>
+#include "version.h"
+
+// Icons, the email window and version information for ReadMD.exe.
 // Icon 1 is the app (Explorer shows the lowest ID for the exe itself);
 // icon 2 is for Markdown files (registered as "ReadMD.exe,-2" in assoc.cpp).
 1 ICON "../res/readmd.ico"
 2 ICON "../res/mdfile.ico"
+
+// The window behind Send Feedback, Report a Problem and the crash report.
+100 DIALOGEX 0, 0, 320, 210
+STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "ReadMD"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "", 101, 8, 8, 304, 28
+    EDITTEXT 102, 8, 40, 304, 142, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON "&Delete saved reports", 104, 8, 188, 80, 14
+    DEFPUSHBUTTON "Open &email", IDOK, 132, 188, 56, 14
+    PUSHBUTTON "&Copy", 103, 194, 188, 56, 14
+    PUSHBUTTON "Close", IDCANCEL, 256, 188, 56, 14
+END
 
 // Windows shows FileDescription as the app's name in "Open with".
 1 VERSIONINFO
@@ -22,7 +39,7 @@ BEGIN
             VALUE "LegalCopyright", "Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception."
             VALUE "OriginalFilename", "ReadMD.exe"
             VALUE "ProductName", "ReadMD"
-            VALUE "ProductVersion", "1.0.0"
+            VALUE "ProductVersion", READMD_VERSION
         END
     END
     BLOCK "VarFileInfo"
