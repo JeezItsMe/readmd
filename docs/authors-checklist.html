@@ -9,7 +9,8 @@ body{font:15px/1.55 "Segoe UI",system-ui,sans-serif;color:#1d2129;margin:0 auto;
 h1{margin:0 0 4px}h2{border-bottom:1px solid #d8dde6;padding-bottom:4px;margin-top:36px}h3{font-size:15px;margin:18px 0 6px}
 a{color:#3451d1}code,pre{font-family:Consolas,monospace;font-size:13px;background:#f3f5f9}pre{padding:10px;overflow:auto}
 .count{font-size:13px;font-weight:normal;color:#667}
-nav{position:sticky;top:0;background:#fff;padding:10px 0;border-bottom:1px solid #d8dde6}
+nav{position:sticky;top:0;z-index:1;background:#fff;padding:10px 0 6px;border-bottom:1px solid #d8dde6}
+#jump{margin:8px 0 0}section{scroll-margin-top:56px}
 button{font:inherit;margin:0 4px 4px 0;padding:3px 10px;border:1px solid #c5ccd8;border-radius:6px;background:#fff;cursor:pointer}
 button[aria-pressed=true]{background:#3451d1;border-color:#3451d1;color:#fff}
 ul.list{list-style:none;padding:0;margin:0}
@@ -64,6 +65,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="DEC-011" data-s="done" data-stage=""><span class="id">DEC-011</span> Publisher name "Rays Studio" on every store (2026-12-08)</li>
 <li id="DEC-012" data-s="done" data-stage=""><span class="id">DEC-012</span> Crash reports and feedback go by email from the user's own email program (2026-12-26)</li>
 <li id="DEC-013" data-s="done" data-stage=""><span class="id">DEC-013</span> Website text is written as if ReadMD is released<div class="log">2026-12-26: one exception. The download section is greyed out with "Coming soon" until downloads exist.</div></li>
+<li id="DEC-023" data-s="done" data-stage=""><span class="id">DEC-023</span> Git history is never squashed; all of it is kept (2026-12-26)</li>
 </ul>
 <h3>Dropped or skipped</h3>
 <ul class="list">
@@ -96,7 +98,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 </ul>
 <h3>Going public</h3>
 <ul class="list">
-<li id="PRJ-004" data-s="todo" data-stage="signed"><span class="id">PRJ-004</span> Decide whether to squash early history <span class="stage">signed release</span></li>
+<li id="PRJ-004" data-s="dropped" data-stage="signed"><span class="id">PRJ-004</span> Decide whether to squash early history<div class="log">2026-12-26: decided, no squashing. We keep all history.</div></li>
 <li id="PRJ-005" data-s="todo" data-stage="signed"><span class="id">PRJ-005</span> Flip the repo to public and pin it on your profile <span class="stage">signed release</span></li>
 <li id="PRJ-006" data-s="todo" data-stage="signed"><span class="id">PRJ-006</span> Protect <code>main</code> once the repo is public <span class="stage">signed release</span></li>
 <li id="PRJ-007" data-s="todo" data-stage="signed"><span class="id">PRJ-007</span> Turn on GitHub's private security reports once the repo is public <span class="stage">signed release</span></li>
@@ -373,7 +375,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <h3>Records</h3>
 <ul class="list">
 <li id="TST-008" data-s="done" data-stage="first"><span class="id">TST-008</span> Every test run is written down, failures included: <a href="testing.md">test report</a></li>
-<li id="TST-009" data-s="todo" data-stage="first"><span class="id">TST-009</span> Check on screen: installer text, feedback and crash report window, and a real email opening from it <span class="stage">first release</span></li>
+<li id="TST-009" data-s="todo" data-stage="first"><span class="id">TST-009</span> Check on screen: installer text, feedback and crash report window, and a real email opening from it <span class="stage">first release</span><div class="log">2026-12-26: installer text and both windows checked on Windows 11 (<a href="testing.md">run FBK</a>). A real email program is still untried.</div></li>
 </ul>
 <details><summary>Android: tested so far</summary><p>Android 16 emulator only, not a real phone and not Android 8.0: home page and recent files, open from the file picker, open and share by intent, a 2 MB file (first build), bold and other inline styles, selection with handles, find, contents, settings (theme, text size, font), saved reading place, rotation (first build), Bangla, Arabic and emoji. Added 13/12/2026: tables (alignment, wide, 8,000 rows), code scrolling, find and selection inside a table, pictures (<code>data:</code>, web placeholder, next to the file after choosing the folder), dark mode, a 2 MB file. Not tested: pictures in a file opened from another app, pictures from cloud storage, pinch zoom, copy and share of a selection, links opening a browser, keep screen on.</p></details>
 </section>
@@ -494,10 +496,12 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="FB-003" data-s="done" data-stage="first"><span class="id">FB-003</span> Never include document text, file names, folder paths or the user name: the report holds no memory contents (the smoke test checks for paths and the user name)</li>
 <li id="FB-004" data-s="done" data-stage="first"><span class="id">FB-004</span> Help → Report a Problem…: email the last saved report or delete the saved ones, or describe a problem that didn't crash</li>
 <li id="FB-005" data-s="todo" data-stage="signed"><span class="id">FB-005</span> Keep the debug symbols (<code>.pdb</code>) of every released build: GitHub keeps them as a workflow artifact for 90 days only, so save them with each release <span class="stage">signed release</span></li>
-<li id="FB-006" data-s="todo" data-stage="first"><span class="id">FB-006</span> Test with a forced crash on Windows 7, 10 and 11, x64 and x86 (GitHub Actions does it on Windows Server 2022, x64 and x86) <span class="stage">first release</span></li>
+<li id="FB-006" data-s="todo" data-stage="first"><span class="id">FB-006</span> Test with a forced crash on Windows 7, 10 and 11, x64 and x86 (GitHub Actions does it on Windows Server 2022, x64 and x86) <span class="stage">first release</span><div class="log">2026-12-26: passed on Windows 11, x64 and x86. Windows 7 and 10 still open.</div></li>
 <li id="FB-007" data-s="done" data-stage="first"><span class="id">FB-007</span> Help → Send Feedback…: opens an email with the subject and version details filled in</li>
 <li id="FB-008" data-s="done" data-stage="first"><span class="id">FB-008</span> No email program: <b>Copy</b> puts the address, subject and text on the clipboard</li>
 <li id="FB-009" data-s="done" data-stage="first"><span class="id">FB-009</span> Privacy policy on readmd.org says what a report holds, when it is sent and how to have it deleted</li>
+<li id="FB-014" data-s="todo" data-stage="first"><span class="id">FB-014</span> Say what to do when no email program is set up (today Edge opens a blank tab) <span class="stage">first release</span></li>
+<li id="FB-015" data-s="todo" data-stage="first"><span class="id">FB-015</span> Do not select the whole report when its window opens, so typing cannot wipe it <span class="stage">first release</span></li>
 </ul>
 <h3>Every app</h3>
 <ul class="list">
