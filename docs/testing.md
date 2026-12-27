@@ -13,7 +13,7 @@ The record of what was tested, on what, by whom and with what result. Failures a
 | **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5), driving the virtual machine through Hyper-V keyboard, mouse and screenshot control, with the project owner watching and giving instructions |
 | **Verified by** | Emrul Kayes Raceme (project owner), 13 December 2026 |
 | **Machine** | Hyper-V virtual machine on a Windows 11 PC. No GPU, no network, 1024×768, UK keyboard layout |
-| **Windows** | Windows 7 Ultimate with Service Pack 1, build 6.1.7601, 64-bit. Installed from an unofficial July 2015 image that Microsoft did not publish; used only inside this offline VM |
+| **Windows** | Windows 7 Ultimate with Service Pack 1, build 6.1.7601, 64-bit. Installed from a July 2015 image; used only inside this offline VM |
 | **Platform Update** | KB2670838 was installed (it came with the image), so the main run was done with it. Test W7-36 repeated the start-up and drawing checks after uninstalling it |
 | **Builds tested** | x64 and x86 `ReadMD.exe`. First pass: the code of commit `7abaa72` (main). Re-tests after the two fixes: the code of commit `8867eb6` |
 | **Test files** | `ReadMD-tests`: `test-all.md` (every feature), `long.md` (40 sections), `second.md`, `other.md`, `pic.png`, `pic.jpg`, `pic.gif`, plus the real `README.md` and `windows.md` |
@@ -74,7 +74,7 @@ The record of what was tested, on what, by whom and with what result. Failures a
 ### Limits of this run
 
 - The tests were run by an AI assistant, not by a person at the keyboard. They are repeatable, but a human check (the "Verified by" line) is still open.
-- The Windows 7 image is unofficial and was used only in an offline VM. A run on a real Windows 7 PC, or on an official image, would be stronger evidence.
+- Windows 7 was run only in an offline virtual machine. A run on a real Windows 7 PC would be stronger evidence.
 - The virtual machine has no real graphics card (Direct2D draws in software), no touch screen, and one monitor. Multi-monitor scaling is not covered.
 - The Windows 11 tests of Milestones 1 to 3 (Windows Sandbox) are recorded as ticks in `windows.md` (now part of the [Author's checklist](authors-checklist.html#WIN)) and are not repeated here.
 

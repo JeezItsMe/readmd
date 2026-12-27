@@ -1,8 +1,10 @@
 # ReadMD
 
-**A free, open-source Markdown reader that opens a `.md` file and lets you read it.** A small native app for each platform, with no web engine inside, no frameworks and nothing extra to install. Website: [readmd.org](https://readmd.org)
+<a href="https://apps.microsoft.com/detail/9NP455H9L23R"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get ReadMD from the Microsoft Store"></a>
 
-**[Get ReadMD from the Microsoft Store](https://apps.microsoft.com/detail/9NP455H9L23R)** (Windows 10 version 1809 or later, and 11). Other downloads are on the way. Questions and feedback: hello@readmd.org
+Windows 10 (version 1809 or later) and 11. Other downloads are on the way. [readmd.org](https://readmd.org) · hello@readmd.org
+
+**A free, open-source Markdown reader that opens a `.md` file and lets you read it.** A small native app for each platform, with no web engine inside, no frameworks and nothing extra to install. Website: [readmd.org](https://readmd.org)
 
 `.md` files are everywhere now: notes, project documents, AI output. Most tools that open them are editors or run a whole browser engine to draw them. ReadMD only reads, and tries to do that well.
 

@@ -101,6 +101,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <ul class="list">
 <li id="PRJ-004" data-s="done" data-stage="signed"><span class="id">PRJ-004</span> Decide whether to squash early history<div class="log">2026-12-26: decided, no squashing. We keep all history.</div></li>
 <li id="PRJ-005" data-s="todo" data-stage="signed"><span class="id">PRJ-005</span> Flip the repo to public and pin it on your profile <span class="stage">signed release</span></li>
+<li id="PRJ-008" data-s="todo" data-stage="signed"><span class="id">PRJ-008</span> Once public, turn on GitHub Pages so the checklist and test report read as pages, not code, and point the README at them <span class="stage">signed release</span></li>
 <li id="PRJ-006" data-s="todo" data-stage="signed"><span class="id">PRJ-006</span> Protect <code>main</code> once the repo is public <span class="stage">signed release</span></li>
 <li id="PRJ-007" data-s="todo" data-stage="signed"><span class="id">PRJ-007</span> Turn on GitHub's private security reports once the repo is public <span class="stage">signed release</span></li>
 </ul>
@@ -189,7 +190,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="WIN-001" data-s="done" data-stage="first"><span class="id">WIN-001</span> Install Visual Studio 2022 Build Tools (the C++ part) and CMake (2026-12-07: MSVC 14.44, Windows SDK 10.0.26100, bundled CMake 3.31)</li>
 <li id="WIN-002" data-s="done" data-stage="first"><span class="id">WIN-002</span> Confirm the compiler can build a Windows 7-compatible <code>.exe</code> with the C runtime linked in (static CRT, OS/subsystem version 6.00, imports only system DLLs, no post-Windows 7 kernel32 calls; still to run on the Windows 7 VM)</li>
 <li id="WIN-003" data-s="done" data-stage="first"><span class="id">WIN-003</span> Turn on Hyper-V on the dev PC (already on; the owner is in the "Hyper-V Administrators" group so Claude sessions can manage VMs)</li>
-<li id="WIN-004" data-s="done" data-stage="first"><span class="id">WIN-004</span> Get a Windows 7 SP1 64-bit ISO (no official source left: an unofficial July 2015 Ultimate SP1 x64 build from the owner's own drive, used only inside the offline VM)</li>
+<li id="WIN-004" data-s="done" data-stage="first"><span class="id">WIN-004</span> Get a Windows 7 SP1 64-bit ISO (July 2015 Ultimate SP1 x64 build from the owner's own drive, used only inside the offline VM)<div class="log">2026-12-27: wording shortened at the owner's request.</div></li>
 <li id="WIN-005" data-s="done" data-stage="first"><span class="id">WIN-005</span> Windows 7 SP1 VM <code>Win7</code> (2026-12-09) with checkpoint "SP1 clean" and a transfer ISO; other checkpoints: "Platform Update installed + ReadMD files" (baseline) and "Platform Update removed (KB2670838 uninstalled)"</li>
 <li id="WIN-006" data-s="done" data-stage="first"><span class="id">WIN-006</span> <code>windows/</code> folder with a CMake build that uses <code>core/</code></li>
 </ul>
