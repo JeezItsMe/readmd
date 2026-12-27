@@ -2,6 +2,8 @@
 
 **A free, open-source Markdown reader that opens a `.md` file and lets you read it.** A small native app for each platform, with no web engine inside, no frameworks and nothing extra to install. Website: [readmd.org](https://readmd.org)
 
+**[Get ReadMD from the Microsoft Store](https://apps.microsoft.com/detail/9NP455H9L23R)** (Windows 10 version 1809 or later, and 11). Other downloads are on the way. Questions and feedback: hello@readmd.org
+
 `.md` files are everywhere now: notes, project documents, AI output. Most tools that open them are editors or run a whole browser engine to draw them. ReadMD only reads, and tries to do that well.
 
 ![ReadMD showing a document with its table of contents](branding/store/1-reading.png)
@@ -21,14 +23,14 @@
 
 ## Where things stand
 
-**ReadMD 1.0.0 for Windows 10 and 11 is in the [Microsoft Store](https://apps.microsoft.com/detail/9NP455H9L23R)** (released 2026-12-27). Direct downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
+ReadMD 1.0.0 was released in the Microsoft Store on 2026-12-27. The next version, 1.0.1, adds feedback and crash reports that you choose to send. Direct downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
 
 Last updated: 2026-12-27
 
 | Part | State | Checklist |
 |---|---|---|
 | Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [Core](docs/authors-checklist.html#CORE) |
-| Windows (Win32 + Direct2D/DirectWrite) | Reader and installer built. Still to do: printing, portable zip, quality checks (startup time, crash testing, screen reader, languages, leaks), signed release. | [Windows](docs/authors-checklist.html#WIN) |
+| Windows (Win32 + Direct2D/DirectWrite) | Version 1.0.0 is in the Microsoft Store. Still to do: printing, portable zip, quality checks (startup time, bad and huge files, screen reader, languages, leaks) and a signed direct download. | [Windows](docs/authors-checklist.html#WIN) |
 | Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [Android](docs/authors-checklist.html#AND) |
 | Website | Live at readmd.org. Links to the Microsoft Store; other downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
 | macOS, iOS, Linux | Not started. | |
@@ -37,7 +39,7 @@ Last updated: 2026-12-27
 
 - Every change to the core runs its tests with AddressSanitizer and UndefinedBehaviorSanitizer.
 - Every change to the Windows app is built for x64 and x86 on GitHub Actions, checked for unwanted DLL dependencies and Windows 7 compatibility, smoke tested, and installed and uninstalled.
-- The Windows app has been tried on Windows 7 SP1, 10 and 11. Each run, including what failed and what was not run, is recorded in the [test report](docs/testing.md), with who performed and who verified it.
+- The Windows app has been tried on Windows 7 SP1, 10 and 11. Each run, including what failed and what was not run, is recorded in the [test report](docs/testing.md), with who performed it and whether a person has verified it.
 
 Windows 8.1, touch screens and mixed-DPI monitors have not been tested separately.
 
