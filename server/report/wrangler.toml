@@ -14,14 +14,14 @@ enabled = false
 name = "EMAIL"
 allowed_sender_addresses = ["reports@readmd.org"]
 
-# The daily cap: one counter shared by every location (see DailyCount in worker.js).
+# The hourly cap: one counter shared by every location (see HourlyCount in worker.js).
 [[durable_objects.bindings]]
-name = "DAILY"
-class_name = "DailyCount"
+name = "HOURLY"
+class_name = "HourlyCount"
 
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["DailyCount"]
+new_sqlite_classes = ["HourlyCount"]
 
 # Counted by each Cloudflare location on its own.
 [[ratelimits]]

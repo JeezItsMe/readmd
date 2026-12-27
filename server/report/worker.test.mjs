@@ -1,21 +1,21 @@
 // node --test server/report/
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import worker, { DailyCount, MAX_BYTES, PER_DAY } from './worker.js';
+import worker, { HourlyCount, MAX_BYTES, PER_HOUR } from './worker.js';
 
-// A real DailyCount over a Map standing in for Cloudflare's storage.
-function dailyCounter() {
+// A real HourlyCount over a Map standing in for Cloudflare's storage.
+function hourlyCounter() {
   const data = new Map();
-  const object = new DailyCount({ storage: { get: async (k) => data.get(k), put: async (k, v) => data.set(k, v) } });
+  const object = new HourlyCount({ storage: { get: async (k) => data.get(k), put: async (k, v) => data.set(k, v) } });
   return { data, binding: { idFromName: (n) => n, get: () => object } };
 }
 
 function setup({ allow = true, fail = false } = {}) {
   const sent = [];
   const limiter = { limit: async () => ({ success: allow }) };
-  const daily = dailyCounter();
+  const hourly = hourlyCounter();
   const env = {
-    DAILY: daily.binding,
+    HOURLY: hourly.binding,
     REPORT_TO: 'owner@example.com',
     PER_SENDER: limiter,
     OVERALL: limiter,
@@ -26,7 +26,7 @@ function setup({ allow = true, fail = false } = {}) {
       },
     },
   };
-  return { env, sent, daily };
+  return { env, sent, hourly };
 }
 
 const post = (env, { query = 'kind=crash&version=1.0.1', body = 'It closed.', path = '/v1/report', ...init } = {}) =>
@@ -66,17 +66,17 @@ test('a failed email is reported to the app, so it can offer email instead', asy
   assert.equal((await post(setup({ fail: true }).env)).status, 502);
 });
 
-test('no more than the daily cap is emailed, and the next day starts again', async () => {
-  const { env, sent, daily } = setup();
-  for (let i = 0; i < PER_DAY; i++) assert.equal((await post(env)).status, 200);
+test('no more than the hourly cap is emailed, and the next hour starts again', async () => {
+  const { env, sent, hourly } = setup();
+  for (let i = 0; i < PER_HOUR; i++) assert.equal((await post(env)).status, 200);
   assert.equal((await post(env)).status, 429);
-  assert.equal(sent.length, PER_DAY);
-  daily.data.set('count', { day: '2000-01-01', used: PER_DAY });
+  assert.equal(sent.length, PER_HOUR);
+  hourly.data.set('count', { hour: '2000-01-01T00', used: PER_HOUR });
   assert.equal((await post(env)).status, 200);
 });
 
-test('refused requests do not use up the day', async () => {
-  const { env, daily } = setup();
+test('refused requests do not use up the hour', async () => {
+  const { env, hourly } = setup();
   await post(env, { body: ' ' });
-  assert.equal(daily.data.size, 0);
+  assert.equal(hourly.data.size, 0);
 });
