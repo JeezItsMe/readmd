@@ -7,6 +7,8 @@
 export const MAX_BYTES = 16 * 1024;
 const FROM = 'reports@readmd.org';
 const SUBJECTS = { crash: 'crash report', problem: 'problem report', feedback: 'feedback' };
+// The most emails in one day (UTC), for everyone together.
+export const PER_DAY = 100;
 
 const reply = (status, text) =>
   new Response(text + '\n', { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
@@ -22,6 +24,23 @@ async function readBody(request) {
     parts.push(chunk);
   }
   return new Blob(parts).text();
+}
+
+// One counter for the whole world, so the daily cap cannot be got round by
+// sending from many places. It holds only today's date and a number.
+export class DailyCount {
+  constructor(state) {
+    this.storage = state.storage;
+  }
+
+  async fetch() {
+    const day = new Date().toISOString().slice(0, 10);
+    const saved = await this.storage.get('count');
+    const used = saved?.day === day ? saved.used : 0;
+    if (used >= PER_DAY) return new Response(null, { status: 429 });
+    await this.storage.put('count', { day, used: used + 1 });
+    return new Response(null, { status: 204 });
+  }
 }
 
 export default {
@@ -49,6 +68,10 @@ export default {
     const text = await readBody(request);
     if (text === null) return reply(413, 'Report too long');
     if (!text.trim()) return reply(400, 'Empty report');
+
+    // Counted last, so refused requests do not use up the day.
+    const daily = await env.DAILY.get(env.DAILY.idFromName('all')).fetch('https://daily/take');
+    if (!daily.ok) return reply(429, 'Too many reports today, try again tomorrow');
 
     try {
       await env.EMAIL.send({
