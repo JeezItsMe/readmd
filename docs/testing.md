@@ -920,3 +920,26 @@ After this run the Make default message was reworded for Windows 10 (it points t
 
 - The administrator account had a blank password, which Windows accepted at the prompt on this machine. Typing a password there was not tried.
 - Windows 10 only; the prompt was not tried on Windows 7 or 11.
+
+## Run RCV-2026-12-27: the live report receiver
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Owner (deployed the receiver and set the address); Claude Code (AI assistant, model Claude Sonnet 5.6) sent the test request |
+| **Verified by** | Owner saw the email arrive and sent a screenshot. Owner sign-off: ____________  Date: __________ |
+| **Receiver** | `server/report/` deployed with Wrangler 4.177.0 to https://report.readmd.org |
+| **Evidence** | The owner's screenshot of the email. It is not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| RCV-01 | A GET request is refused | **PASSED** | 405 |
+| RCV-02 | A feedback report posted over HTTPS is accepted | **PASSED** | 200 "Sent" |
+| RCV-03 | The email arrives in the inbox | **PASSED** | 27/12/2026 13:54, from `reports@readmd.org`, subject "ReadMD 1.0.1 feedback", signed by readmd.org, TLS |
+
+### Limits of this run
+
+- The request was sent from the development PC, not from ReadMD's **Send** button.
+- Crash and problem reports, the size limit and the flood limits were not tried on the live receiver (the last two are covered by the unit tests).
