@@ -7,3 +7,7 @@ build/
 *.user
 Thumbs.db
 .DS_Store
+
+# Cloudflare Wrangler: local working files and local secrets
+.wrangler/
+.dev.vars
