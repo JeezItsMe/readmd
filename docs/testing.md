@@ -1071,3 +1071,37 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 
 - Some script runs reported one print as failed because the Print window did not have the keyboard when the script pressed Enter; this is a fault of the test script.
 - Not tried: a physical printer, page ranges, a large log file, a log that grows while open, Windows 7 and 10, the Store package and Android.
+
+## Run PRB-2026-12-27: printing large files, and the frozen feedback window (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox with 8 GB of memory on the Windows 11 test PC (16 GB), networking and printer sharing off. Smart App Control turned off inside the Sandbox only, with the owner's approval. Microsoft Print To PDF, printing to a file |
+| **Builds tested** | `ReadMD.exe` x64 (797,184 bytes) and x86 (698,880 bytes) with the feedback fix, unsigned; an earlier 1.1.0 x64 build without the fix for comparison |
+| **Test files** | Generated: Markdown of 5 MB and 50 MB (headings, styled text, emoji names, lists, tables, code) and log files of 5 MB and 50 MB |
+| **Evidence** | Results, progress logs, Windows print events, PDFs and screenshots. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PRB-01 | Send Feedback to a server that never answers, build without the fix | **FAILED** | The window stopped responding, as the owner saw |
+| PRB-02 | The same with the fix, x64 and x86 | **PASSED** | Window answered 8 of 8 checks, Send greyed out, "could not be sent" after 32 s |
+| PRB-03 | Print a 5 MB log to PDF | **PASSED** | 1,919 pages. Not responding for 34 s, finished in about 3 minutes |
+| PRB-04 | Print a 50 MB log to PDF | **PASSED** | 18,805 pages. Not responding for 5.4 minutes, finished in about 30 minutes, ReadMD peak 278 MB |
+| PRB-05 | Print a 5 MB Markdown file to PDF | **FAILED** | 1,205 of 3,861 pages. Not responding for 1.6 to 1.8 minutes (two runs) |
+| PRB-06 | Print a 50 MB Markdown file to PDF | **FAILED** | 1,103 of 38,157 pages. Not responding for about 15 minutes (two runs), ReadMD peak 785 MB |
+
+### Findings
+
+- PRB-F1: Send Feedback did the network request on the window's own thread. Fixed. The case where the report leaves but no answer comes back (a new message says it may have arrived) was not exercised.
+- PRB-F2: for both Markdown files Windows' PDF printing ran out of memory (error 0x8007000E, print events 824 and 372) after ReadMD had handed over the document. ReadMD shows no error and a shortened PDF is left. Open. The cause has not been looked for.
+- PRB-F3: during a long print the window does not respond, with no progress and no Cancel. Open.
+
+### Limits of this run
+
+- Not tried: a physical printer or another PDF driver, a PC with more memory, x86 printing of large files, the size at which Markdown printing starts to fail.
+- The PDFs were not looked through page by page; page counts come from Windows' print events and the log PDFs.
