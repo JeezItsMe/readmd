@@ -199,17 +199,19 @@ void copy_to_clipboard(HWND owner, const std::wstring& text) {
     CloseClipboard();
 }
 
-// Posts the text to the report server over HTTPS. True once it has been emailed on.
-bool send_to_server(const wchar_t* kind, const std::wstring& text) {
+enum class Sent { yes, no, unknown };  // unknown: it left, but no answer came back
+
+// Posts the text to the report server over HTTPS.
+Sent send_to_server(const wchar_t* kind, const std::wstring& text) {
     HINTERNET session = WinHttpOpen((std::wstring(L"ReadMD/") + kVersion).c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                                     WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!session) return false;
-    WinHttpSetTimeouts(session, 5000, 5000, 10000, 10000);
+    if (!session) return Sent::no;
+    WinHttpSetTimeouts(session, 5000, 5000, 10000, 30000);  // the server emails before it answers
     // Windows 7 and 8 leave TLS 1.2 off for WinHTTP. Where it cannot be turned on, the default stays.
     DWORD protocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
     WinHttpSetOption(session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof(protocols));
 
-    bool sent = false;
+    Sent sent = Sent::no;
     std::wstring path = std::wstring(L"/v1/report?kind=") + kind + L"&version=" + kVersion;
     std::string body = utf8(text);
     HINTERNET connection = WinHttpConnect(session, kServer, INTERNET_DEFAULT_HTTPS_PORT, 0);
@@ -221,12 +223,15 @@ bool send_to_server(const wchar_t* kind, const std::wstring& text) {
         WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof(redirects));
         DWORD size = static_cast<DWORD>(body.size());
         DWORD status = 0, status_size = sizeof(status);
-        sent = WinHttpSendRequest(request, L"Content-Type: text/plain; charset=utf-8", static_cast<DWORD>(-1),
-                                  &body[0], size, size, 0) &&
-               WinHttpReceiveResponse(request, nullptr) &&
-               WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-                                   WINHTTP_HEADER_NAME_BY_INDEX, &status, &status_size, WINHTTP_NO_HEADER_INDEX) &&
-               status == 200;
+        if (WinHttpSendRequest(request, L"Content-Type: text/plain; charset=utf-8", static_cast<DWORD>(-1), &body[0], size,
+                               size, 0)) {
+            if (WinHttpReceiveResponse(request, nullptr) &&
+                WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                                    WINHTTP_HEADER_NAME_BY_INDEX, &status, &status_size, WINHTTP_NO_HEADER_INDEX))
+                sent = status == 200 ? Sent::yes : Sent::no;
+            else
+                sent = Sent::unknown;
+        }
         WinHttpCloseHandle(request);
     }
     if (connection) WinHttpCloseHandle(connection);
@@ -239,6 +244,30 @@ std::wstring comment_text(HWND dialog) {
     std::wstring text(static_cast<std::size_t>(GetWindowTextLengthW(edit)) + 1, L'\0');
     text.resize(static_cast<std::size_t>(GetWindowTextW(edit, &text[0], static_cast<int>(text.size()))));
     return text;
+}
+
+// Sending can take many seconds, so it runs beside the window, which stays usable.
+constexpr UINT kSendDone = WM_APP + 1;
+
+struct Job {
+    HWND dialog;
+    const wchar_t* kind;
+    std::wstring text;
+};
+
+DWORD WINAPI send_thread(void* param) {
+    Job* job = static_cast<Job*>(param);
+    const Sent result = send_to_server(job->kind, job->text);
+    PostMessageW(job->dialog, kSendDone, static_cast<WPARAM>(result), 0);  // fails if the window was closed
+    delete job;
+    return 0;
+}
+
+// Greys out the ways of sending while one is under way, so nothing goes twice.
+void set_sending(HWND dialog, bool sending) {
+    if (sending) SendMessageW(dialog, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(GetDlgItem(dialog, IDCANCEL)), TRUE);
+    SetDlgItemTextW(dialog, IDOK, sending ? L"Sending..." : L"&Send");
+    for (int id : {IDOK, kEmail, kDelete}) EnableWindow(GetDlgItem(dialog, id), !sending);
 }
 
 // What goes out: the question, the user's comment, then the details.
@@ -273,8 +302,23 @@ INT_PTR CALLBACK mail_dialog(HWND dialog, UINT msg, WPARAM wp, LPARAM lp) {
         SetFocus(GetDlgItem(dialog, kComment));
         return FALSE;  // the focus is already set
     }
-    if (msg != WM_COMMAND) return FALSE;
+    if (msg != WM_COMMAND && msg != kSendDone) return FALSE;
     const Mail& mail = *reinterpret_cast<const Mail*>(GetWindowLongPtrW(dialog, DWLP_USER));
+    if (msg == kSendDone) {
+        set_sending(dialog, false);
+        const Sent result = static_cast<Sent>(wp);
+        if (result == Sent::yes) {
+            MessageBoxW(dialog, L"Sent. Thank you.", mail.title, MB_OK | MB_ICONINFORMATION);
+            EndDialog(dialog, IDOK);
+        } else {
+            MessageBoxW(dialog,
+                        result == Sent::unknown
+                            ? L"No answer came back, so it may or may not have arrived. Sending again could send it twice."
+                            : L"It could not be sent. Check your internet connection, or use Open email or Copy.",
+                        mail.title, MB_OK | MB_ICONWARNING);
+        }
+        return TRUE;
+    }
     switch (LOWORD(wp)) {
     case IDOK: {
         // Feedback with nothing written would tell us nothing.
@@ -282,16 +326,14 @@ INT_PTR CALLBACK mail_dialog(HWND dialog, UINT msg, WPARAM wp, LPARAM lp) {
             MessageBoxW(dialog, L"Write your comment first.", mail.title, MB_OK | MB_ICONINFORMATION);
             return TRUE;
         }
-        HCURSOR before = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
-        bool sent = send_to_server(mail.kind, whole_text(dialog, mail));
-        SetCursor(before);
-        if (sent) {
-            MessageBoxW(dialog, L"Sent. Thank you.", mail.title, MB_OK | MB_ICONINFORMATION);
-            EndDialog(dialog, IDOK);
+        if (!IsWindowEnabled(GetDlgItem(dialog, IDOK))) return TRUE;  // already on its way
+        set_sending(dialog, true);
+        Job* job = new Job{dialog, mail.kind, whole_text(dialog, mail)};
+        if (HANDLE thread = CreateThread(nullptr, 0, send_thread, job, 0, nullptr)) {
+            CloseHandle(thread);
         } else {
-            MessageBoxW(dialog,
-                        L"It could not be sent. Check your internet connection, or use Open email or Copy.",
-                        mail.title, MB_OK | MB_ICONWARNING);
+            delete job;
+            PostMessageW(dialog, kSendDone, static_cast<WPARAM>(Sent::no), 0);
         }
         return TRUE;
     }
