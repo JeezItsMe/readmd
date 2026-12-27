@@ -479,6 +479,7 @@ private:
     bool on_gesture(LPARAM lp);  // false: pass to DefWindowProc
     void show_shortcuts();
     void make_default_app();
+    void offer_default_app();
     void paint_zoom_badge(float right, float bottom);
     void show_zoom_badge();
 
@@ -1089,6 +1090,16 @@ void App::scroll_to_anchor(const std::string& fragment) {
 // links to Markdown files open in ReadMD. Nothing else is launched.
 void App::activate_link(const std::string& href, bool new_window) {
     if (href.empty()) return;
+    if (href.compare(0, 12, "readmd:fold:") == 0) {  // a <details> summary line
+        const double at = position();
+        view_.toggle_fold(std::atoi(href.c_str() + 12));
+        stop_glide();
+        view_.layout(doc_view_width());
+        scroll_ = view_.realize(view_.scroll_for_position(at), doc_view_height());
+        update_scrollbar();
+        InvalidateRect(hwnd_, nullptr, FALSE);
+        return;
+    }
     if (href[0] == '#' && new_window) {
         launch_window(path_, href.substr(1));
         return;
@@ -1182,7 +1193,7 @@ void App::make_default_app() {
         return;
     }
     if (is_default_markdown_app()) {
-        MessageBoxW(hwnd_, L"ReadMD already opens .md files.", kAppName, MB_OK | MB_ICONINFORMATION);
+        MessageBoxW(hwnd_, L"ReadMD opens your .md files.", kAppName, MB_OK | MB_ICONINFORMATION);
         return;
     }
     if (default_apps_in_settings()) {
@@ -1204,6 +1215,22 @@ void App::make_default_app() {
                     L"Could not open the Windows settings.\n\nRight-click any .md file, then Open with > Choose "
                     L"default program > ReadMD.",
                     kAppName, MB_OK | MB_ICONINFORMATION);
+}
+
+// Asked once, on the first start where another app (or none) opens .md files.
+// A Store package runs nothing at install time, so this is the earliest chance.
+void App::offer_default_app() {
+    {
+        RegKey key;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, kSettingsKey, 0, KEY_READ, &key.h) == ERROR_SUCCESS &&
+            read_dword(key.h, L"AskedDefault", 0) != 0)
+            return;
+    }
+    if (is_default_markdown_app()) return;
+    save_dword(L"AskedDefault", 1);  // before asking, so a second window does not ask too
+    if (MessageBoxW(hwnd_, L"Open .md files with ReadMD?\n\nYou can also do this later from the File menu.",
+                    kAppName, MB_YESNO | MB_ICONQUESTION) == IDYES)
+        make_default_app();
 }
 
 void App::show_shortcuts() {
@@ -1336,7 +1363,10 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         break;
     }
 
-    case kWmOfferCrashReport: offer_crash_report(hwnd_); return 0;
+    case kWmOfferCrashReport:
+        offer_crash_report(hwnd_);
+        offer_default_app();  // after the report window, never over it
+        return 0;
 
     case WM_INITMENUPOPUP: {
         HMENU popup = reinterpret_cast<HMENU>(wp);

@@ -14,6 +14,8 @@ endif()
 
 add_library(readmd_core STATIC
     src/document.cpp
+    src/extras.cpp
+    src/extras.h
     include/readmd/document.h
     include/readmd/theme.h
 )

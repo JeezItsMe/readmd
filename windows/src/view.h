@@ -49,7 +49,8 @@ struct DocPoint {
 // Colors of the current theme (light or dark), shared by the document and
 // the table of contents.
 enum Color { kText, kMuted, kLink, kCodeBg, kInlineCodeBg, kRule, kTableHeadBg, kZebra,
-             kSelection, kCheckBorder, kCheckFill, kWhite, kBackground, kSidebar, kColorCount };
+             kSelection, kCheckBorder, kCheckFill, kWhite, kBackground, kSidebar, kMark, kSynKeyword,
+             kSynString, kSynComment, kSynNumber, kColorCount };
 UINT32 theme_color(Color c, bool dark);
 
 // A heading as the table of contents needs it.
@@ -75,6 +76,8 @@ public:
     void set_document(readmd::Document&& doc, const std::wstring& base_dir);
     bool has_document() const { return has_doc_; }
     const readmd::Document& document() const { return doc_; }
+    // Opens or closes a <details> section (id as in Block::fold_head).
+    void toggle_fold(int id);
 
     // Device resources. Call with null when the render target is discarded.
     void set_render_target(ID2D1RenderTarget* rt);
@@ -147,6 +150,7 @@ private:
         bool muted = false;           // block quote text
         std::vector<Range> links;
         std::vector<Range> codes;     // inline code, for the grey background
+        std::vector<Range> marks;     // ==highlighted== text
     };
     struct Fill { D2D1_RECT_F r; int color; float radius; };
     struct Line { D2D1_POINT_2F a, b; int color; float width; };
@@ -183,6 +187,9 @@ private:
     struct FoundImage { int image; int link; };
 
     void build_units();
+    void reset_units();
+    bool hidden(const readmd::Block& b) const;
+    void add_backgrounds(const std::vector<Range>& ranges, const TextItem& item, int color, Laid& out);
     float gap_of(int unit) const;
     float estimate(int unit) const;
     double top_of(int unit) const;
@@ -225,6 +232,7 @@ private:
     std::vector<Image> images_;
     std::map<std::wstring, int> image_index_;
     std::vector<HeadingInfo> headings_;
+    bool color_fonts_ = false;  // colour emoji: Windows 8.1 and later
     unsigned generation_ = 0;
     bool dark_ = false;
     ID2D1RenderTarget* rt_ = nullptr;  // not owned; the App keeps it alive

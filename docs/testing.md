@@ -972,3 +972,36 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 
 - Files over 10 MB, Windows 7 and Windows 11 were not tried.
 - The writer was a script, not an AI assistant.
+
+## Run MD11-2026-12-27: first-start question and new Markdown features (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox on the Windows 11 test PC, build 26100, networking off. Smart App Control turned off inside the Sandbox only, with the owner's approval |
+| **Builds tested** | `ReadMD.exe` x64 and x86, unsigned, built on the development PC from the unpushed 1.1.0 changes |
+| **Evidence** | Results file and screenshots from the Sandbox. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| MD11-01 | First start asks "Open .md files with ReadMD?" over the open file; **No** closes it and it is not asked again | **PASSED** | x64 and x86 |
+| MD11-02 | After a crash, the report window comes first and the question follows | **PASSED** | x64 |
+| MD11-03 | **Yes** when nothing else owns `.md` | **PASSED** | ReadMD said it opens `.md` files |
+| MD11-04 | **Yes** leads to the Settings instructions when another app owns `.md` | **NOT RUN** | The Sandbox could not be set up so that another app truly owned `.md`; this path is the existing File menu item |
+| MD11-05 | Front matter, highlight, superscript, subscript, underline, keys, emoji, code colours (C, Python, HTML) and HTML paragraphs are drawn | **PASSED** | Screenshots, x64, light and dark |
+| MD11-06 | A fold-out section opens and closes when its line is clicked | **PASSED** | x64, light and dark |
+| MD11-07 | Core tests with AddressSanitizer: parsing, UTF-16 and 6000 random inputs | **PASSED** | |
+
+### Findings
+
+- MD11-F1: a linked picture or bold text at the start of an HTML paragraph lost its link or style. Found by MD11-07 and fixed the same day.
+- `align="center"` in HTML is ignored; the text stays on the left.
+
+### Limits of this run
+
+- Not tried: the Store package, Windows 7 and 10, the installer with this build, Android, and large documents on screen.
+- The screenshots ran on the build before the MD11-F1 fix; the core tests ran after it.

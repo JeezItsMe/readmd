@@ -150,8 +150,8 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="CORE-009" data-s="done" data-stage="first"><span class="id">CORE-009</span> GitHub extensions: tables, task lists, strikethrough, autolinks (plus footnotes and <code>[!NOTE]</code> admonitions)</li>
 <li id="CORE-010" data-s="done" data-stage="first"><span class="id">CORE-010</span> UTF-8 input; detect and handle a UTF-8 BOM, UTF-16 files and invalid bytes<div class="log">2026-12-26: ticked while merging the lists; the core tests cover encodings (<code>parse</code>, <code>utf16</code>).</div></li>
 <li id="CORE-011" data-s="todo" data-stage="first"><span class="id">CORE-011</span> Plain-text files (<code>.txt</code>, <code>.log</code>, <code>.ini</code>, <code>.csv</code> and similar): show them as plain text instead of parsing them as Markdown (today <code>.txt</code> is parsed as Markdown). Decide which extensions, and whether to wrap long lines <span class="stage">first release</span></li>
-<li id="CORE-012" data-s="todo" data-stage="first"><span class="id">CORE-012</span> Raw HTML in Markdown: decide what to do (show as text, or support a safe subset) <span class="stage">first release</span></li>
-<li id="CORE-013" data-s="todo" data-stage="first"><span class="id">CORE-013</span> Front matter (<code>---</code> YAML at the top): hide it or show it as a box <span class="stage">first release</span></li>
+<li id="CORE-012" data-s="done"><span class="id">CORE-012</span> Raw HTML in Markdown: decide what to do (show as text, or support a safe subset)<div class="log">2026-12-27: common tags are drawn (br, sup, sub, b, i, u, s, code, kbd, mark, a, img, p, div, headings, details); any other HTML still shows as written. built for Windows 1.1.0 and tested in Windows Sandbox (run MD11); not released.</div></li>
+<li id="CORE-013" data-s="done"><span class="id">CORE-013</span> Front matter (<code>---</code> YAML at the top): hide it or show it as a box<div class="log">2026-12-27: shown as a coloured box. built for Windows 1.1.0 and tested in Windows Sandbox (run MD11); not released.</div></li>
 </ul>
 <h3>Layout (platform-neutral)</h3>
 <ul class="list">
@@ -177,9 +177,11 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 </ul>
 <h3>Later features</h3>
 <ul class="list">
-<li id="CORE-027" data-s="later" data-stage="later"><span class="id">CORE-027</span> Code syntax highlighting (our own small tokenizer per language) <span class="stage">later</span></li>
-<li id="CORE-028" data-s="later" data-stage="later"><span class="id">CORE-028</span> Math (LaTeX) rendering <span class="stage">later</span></li>
-<li id="CORE-029" data-s="later" data-stage="later"><span class="id">CORE-029</span> Mermaid diagrams <span class="stage">later</span></li>
+<li id="CORE-027" data-s="done"><span class="id">CORE-027</span> Code syntax highlighting (our own small tokenizer per language)<div class="log">2026-12-27: built for Windows 1.1.0 and tested in Windows Sandbox (run MD11); not released.</div></li>
+<li id="CORE-028" data-s="skipped"><span class="id">CORE-028</span> Math (LaTeX) rendering<div class="log">2026-12-27: not needed, the owner's choice.</div></li>
+<li id="CORE-029" data-s="skipped"><span class="id">CORE-029</span> Mermaid diagrams<div class="log">2026-12-27: not needed, the owner's choice.</div></li>
+<li id="CORE-030" data-s="done"><span class="id">CORE-030</span> Highlight (==text==), superscript (^x^) and subscript (~x~)<div class="log">2026-12-27: built for Windows 1.1.0 and tested in Windows Sandbox (run MD11); not released.</div></li>
+<li id="CORE-031" data-s="done"><span class="id">CORE-031</span> Emoji names such as :rocket: (the common ones, about 300; others stay as written)<div class="log">2026-12-27: built for Windows 1.1.0 and tested in Windows Sandbox (run MD11); not released.</div></li>
 </ul>
 <details><summary>About the core</summary><p>Used by every app. Windows and Linux link it directly. Swift and Kotlin call it through a plain C interface.</p></details>
 </section>
@@ -225,7 +227,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="WIN-027" data-s="done" data-stage="first"><span class="id">WIN-027</span> Keyboard shortcuts for everything (Help → Keyboard Shortcuts, F1). Back/Forward after following links (Alt+Left/Right, Backspace, mouse side buttons), next/previous heading (Ctrl+Down/Up)</li>
 <li id="WIN-028" data-s="done" data-stage="first"><span class="id">WIN-028</span> Touch screens: one-finger pan with inertia, pinch to zoom (<code>WM_GESTURE</code>, Windows 7+); tap clicks links, press-and-hold opens the right-click menu. Untested on real touch hardware</li>
 <li id="WIN-029" data-s="done" data-stage="first"><span class="id">WIN-029</span> Decide: tabs, multiple windows, or one file at a time. <b>Decided 2026-12-07: multiple windows, as many as you like, no tabs.</b> Each window is its own process (as when Explorer opens several files), so one window can't take the others down. File → New Window (Ctrl+N); File → Open with several files, or dropping several, opens the first here and each of the others in its own window; middle-click, Ctrl+click or right-click → "Open link in new window" on a <code>.md</code> link. Settings are written one value at a time so windows don't overwrite each other, the recent list is shared, and a theme change reaches every open window</li>
-<li id="WIN-030" data-s="later" data-stage="later"><span class="id">WIN-030</span> Print (later) <span class="stage">later</span></li>
+<li id="WIN-030" data-s="later" data-stage="later"><span class="id">WIN-030</span> Print (later) <span class="stage">later</span><div class="log">2026-12-27: brought forward; broken down into WIN-054 to WIN-056.</div></li>
 <li id="WIN-051" data-s="done" data-stage="first"><span class="id">WIN-051</span> Smooth scrolling for the mouse wheel, arrow and page keys and scrollbar clicks, with native code only; off when Windows animations are off <span class="stage">first release</span><div class="log">2026-12-27: built and measured on Windows 10, x64 and x86, up to 49 MB. Owner to try it before it is pushed and merged.</div><div class="log">2026-12-27: owner tried it in the Windows 10 VM and it still jumped. Reworked: touchpad movements scroll by exactly that distance, and a wheel notch glides more slowly. Waiting for the owner to try it again.</div><div class="log">2026-12-27: owner tried it in the Windows 10 VM: working, looks great.</div></li>
 <li id="WIN-052" data-s="done" data-stage="first"><span class="id">WIN-052</span> The About window shows the version that is installed <span class="stage">first release</span><div class="log">2026-12-27: it already did; now on its own line, "Version 1.0.1". Checked on Windows 10.</div></li>
 <li id="WIN-053" data-s="done" data-stage="first"><span class="id">WIN-053</span> Other programs, such as an AI assistant, can change the open file; ReadMD never locks it and shows the change <span class="stage">first release</span><div class="log">2026-12-27: already worked. Tested on Windows 10, x64 and x86, up to 10 MB (run LIVE-2026-12-27 in docs/testing.md).</div></li>
@@ -255,6 +257,10 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="WIN-048" data-s="done" data-stage="first"><span class="id">WIN-048</span> Upgrades over an installed copy (refused while ReadMD is open); not yet tried from an older version number</li>
 <li id="WIN-049" data-s="done" data-stage="first"><span class="id">WIN-049</span> Silent install flags for IT admins: <code>/S</code>, <code>/allusers</code>, <code>/desktop</code>, <code>/noassoc</code>; <code>Uninstall.exe /uninstall /S</code></li>
 <li id="WIN-050" data-s="todo" data-stage="first"><span class="id">WIN-050</span> Portable build: <code>ReadMD-Portable.zip</code> <span class="stage">first release</span></li>
+<li id="WIN-054" data-s="todo" data-stage="first"><span class="id">WIN-054</span> Print (File &gt; Print, Ctrl+P) with the Windows print dialog: printer, pages, copies, and the printer's own Preferences <span class="stage">first release</span><div class="log">2026-12-27: added for the next update at the owner's request; not built.</div></li>
+<li id="WIN-055" data-s="todo" data-stage="first"><span class="id">WIN-055</span> Page setup with the Windows dialog: paper size, portrait or landscape, margins <span class="stage">first release</span><div class="log">2026-12-27: added for the next update at the owner's request; not built.</div></li>
+<li id="WIN-056" data-s="todo" data-stage="first"><span class="id">WIN-056</span> Print preview window with page turning and zoom (decide after Print works) <span class="stage">first release</span><div class="log">2026-12-27: added for the next update at the owner's request; not built.</div></li>
+<li id="WIN-057" data-s="done"><span class="id">WIN-057</span> Ask once, on first start, whether to open .md files with ReadMD<div class="log">2026-12-27: built for 1.1.0; the question, No, and not asking again tested in Windows Sandbox (run MD11). Not released.</div></li>
 </ul>
 <details><summary>About the Windows app</summary><p>C++17 + Win32 + Direct2D/DirectWrite. Windows 7 SP1 → 11. A single <code>ReadMD.exe</code> with no dependencies.</p></details>
 <details><summary>Setup</summary><p> Windows 8.1 VM: not needed, the 8.1 test is skipped (2026-12-26). Windows 10 non-Sandbox checks are done in the <code>Win10</code> VM</p></details>
@@ -342,6 +348,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="AND-052" data-s="todo" data-stage="later"><span class="id">AND-052</span> F-Droid submission (no Google libraries) <span class="stage">later</span></li>
 <li id="AND-053" data-s="todo" data-stage="later"><span class="id">AND-053</span> Update the README Status table and website <span class="stage">later</span></li>
 <li id="AND-054" data-s="todo" data-stage="later"><span class="id">AND-054</span> Raise the file size limit from 10 MB to the 20 MB target <span class="stage">later</span></li>
+<li id="AND-055" data-s="todo" data-stage="first"><span class="id">AND-055</span> Show highlight, superscript, subscript, code colours and fold-out sections (the shared core parses them since 1.1.0; Android does not draw them yet) <span class="stage">first release</span><div class="log">2026-12-27: not built or tried on Android.</div></li>
 </ul>
 <details><summary>About the Android app</summary><p>Kotlin + Android's own views (no WebView, no Jetpack Compose). Calls the shared C++ core through JNI.</p><p><b>Goal:</b> the snappiest reader: tap a file, read it, close it.</p></details>
 </section>
