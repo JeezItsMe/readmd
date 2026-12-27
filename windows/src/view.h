@@ -79,6 +79,12 @@ public:
     // Opens or closes a <details> section (id as in Block::fold_head).
     void toggle_fold(int id);
 
+    // Printing (print.cpp). A copy with every section open; page boundaries
+    // for a page of the given size in DIPs; and one page drawn with GDI.
+    void copy_for_print(DocumentView& out) const;
+    std::vector<double> paginate(float width, double page_height);
+    void print_page(HDC dc, const RECT& area, float sx, float sy, double top, double bottom);
+
     // Device resources. Call with null when the render target is discarded.
     void set_render_target(ID2D1RenderTarget* rt);
 

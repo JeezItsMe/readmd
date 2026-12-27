@@ -1005,3 +1005,36 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 
 - Not tried: the Store package, Windows 7 and 10, the installer with this build, Android, and large documents on screen.
 - The screenshots ran on the build before the MD11-F1 fix; the core tests ran after it.
+
+## Run PRN-2026-12-27: Print and Page setup (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox on the Windows 11 test PC, build 26100, networking off. Smart App Control turned off inside the Sandbox only, with the owner's approval. Microsoft Print To PDF driver added inside the Sandbox, printing to a file |
+| **Builds tested** | `ReadMD.exe` x64 (790,528 bytes) and x86 (693,248 bytes), unsigned, built on the development PC from the unpushed 1.1.0 changes |
+| **Evidence** | Results file, PDFs and screenshots from the Sandbox. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PRN-01 | Print opens the Windows print dialog, with printer, pages, copies and Preferences | **PASSED** | x64; screenshot |
+| PRN-02 | A4 portrait: a long document with headings, code, emoji, a picture, task list, table and footnote | **PASSED** | x64; 6 pages, light colours, closed section printed open, text selectable |
+| PRN-03 | A4 landscape, taken from the saved page setup | **PASSED** | x86; 8 pages |
+| PRN-04 | Page Setup opens; landscape and margins are saved | **PASSED** | x64 |
+| PRN-05 | Text lines and table rows are not cut between pages | **PASSED** | After the fix for PRN-F1 |
+
+### Findings
+
+- PRN-F1: a table row was split across two pages. Found by PRN-02, fixed and reprinted the same day.
+- Emoji print as black outlines, not in colour.
+- Text copied from the PDF puts superscripts and subscripts out of order.
+- A table's header row is not repeated on the next page. There are no page numbers.
+
+### Limits of this run
+
+- Not tried: a physical printer, page ranges, more than one copy, Letter paper, margins typed by hand, Windows 7 and 10, the Store package, and very large documents.
+- An earlier Sandbox run listed this PC's printers inside the Sandbox. The job went only to the test PDF printer; later runs had printer sharing off.

@@ -20,6 +20,7 @@
 
 #include "assoc.h"
 #include "feedback.h"
+#include "print.h"
 #include "version.h"
 #include "readmd/document.h"
 #include "view.h"
@@ -64,6 +65,8 @@ enum CommandId : UINT {
     IDM_FEEDBACK,
     IDM_PROBLEM,
     IDM_ABOUT,
+    IDM_PRINT,
+    IDM_PAGE_SETUP,
     IDM_RECENT_FIRST = 1000,  // + index into the recent list
 };
 
@@ -1239,6 +1242,7 @@ void App::show_shortcuts() {
                 L"Ctrl+N\tNew window\n"
                 L"F5, Ctrl+R\tReload\n"
                 L"Alt+F, R\tOpen a recent file\n"
+                L"Ctrl+P\tPrint\n"
                 L"\n"
                 L"Ctrl+C\tCopy\n"
                 L"Ctrl+A\tSelect all\n"
@@ -1327,6 +1331,11 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             save_recent(settings_.recent);
             return 0;
         case IDM_EXIT: DestroyWindow(hwnd_); return 0;
+        case IDM_PRINT:
+            if (view_.has_document())
+                print_document(hwnd_, view_, d2d_.Get(), dwrite_.Get(), path_.substr(path_.find_last_of(L'\\') + 1));
+            return 0;
+        case IDM_PAGE_SETUP: show_page_setup(hwnd_); return 0;
         case IDM_COPY: copy_selection(); return 0;
         case IDM_SELECT_ALL:
             view_.select_all();
@@ -1712,6 +1721,9 @@ HMENU App::build_menu() {
     AppendMenuW(file, MF_POPUP, reinterpret_cast<UINT_PTR>(recent_menu_), L"Open &Recent");
     AppendMenuW(file, MF_STRING, IDM_RELOAD, L"Re&load\tF5");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(file, MF_STRING, IDM_PAGE_SETUP, L"Page Set&up...");
+    AppendMenuW(file, MF_STRING, IDM_PRINT, L"&Print...\tCtrl+P");
+    AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, IDM_SET_DEFAULT, L"Make ReadMD the &default for .md files...");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, IDM_EXIT, L"E&xit\tAlt+F4");
@@ -1794,6 +1806,7 @@ bool App::init(HINSTANCE instance, int show) {
     ACCEL accels[] = {
         {FCONTROL | FVIRTKEY, 'O', IDM_OPEN},
         {FCONTROL | FVIRTKEY, 'N', IDM_NEW_WINDOW},
+        {FCONTROL | FVIRTKEY, 'P', IDM_PRINT},
         {FVIRTKEY, VK_F5, IDM_RELOAD},
         {FCONTROL | FVIRTKEY, 'R', IDM_RELOAD},
         {FCONTROL | FVIRTKEY, 'C', IDM_COPY},
