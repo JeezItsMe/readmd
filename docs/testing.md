@@ -938,8 +938,9 @@ After this run the Make default message was reworded for Windows 10 (it points t
 | RCV-01 | A GET request is refused | **PASSED** | 405 |
 | RCV-02 | A feedback report posted over HTTPS is accepted | **PASSED** | 200 "Sent" |
 | RCV-03 | The email arrives in the inbox | **PASSED** | 27/12/2026 13:54, from `reports@readmd.org`, subject "ReadMD 1.0.1 feedback", signed by readmd.org, TLS |
+| RCV-04 | **Send** in ReadMD 1.0.1 (x64, built from `894eaeb`, unsigned) in Windows Sandbox reaches the live receiver | **PASSED** | Windows 11 build 26100; the app said "Sent. Thank you." and the owner confirmed the email |
 
 ### Limits of this run
 
-- The request was sent from the development PC, not from ReadMD's **Send** button.
+- RCV-01 to 03 were sent from the development PC; RCV-04 covers feedback from the app, on x64 and Windows 11 only.
 - Crash and problem reports, the size limit and the flood limits were not tried on the live receiver (the last two are covered by the unit tests).
