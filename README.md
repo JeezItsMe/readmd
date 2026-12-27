@@ -25,7 +25,7 @@ Windows 10 (version 1809 or later) and 11. Other downloads are on the way. [read
 
 ## Where things stand
 
-ReadMD 1.0.0 was released in the Microsoft Store on 2026-12-27. The next version, 1.0.1, adds feedback and crash reports that you choose to send. Direct downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
+ReadMD 1.0.1 is the current version in the Microsoft Store (2026-12-27). It adds feedback and crash reports that you choose to send, and smoother scrolling. Direct downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
 
 Last updated: 2026-12-27
 
