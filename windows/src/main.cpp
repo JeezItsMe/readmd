@@ -76,6 +76,8 @@ constexpr int kMaxRecent = 10;
 constexpr int kMaxHistory = 100;
 constexpr UINT_PTR kReloadTimer = 1;
 constexpr UINT_PTR kZoomBadgeTimer = 2;
+constexpr UINT_PTR kGlideTimer = 3;
+constexpr double kGlideMs = 45.0;  // smooth scrolling: each 45 ms covers about two thirds of what is left
 constexpr UINT kZoomBadgeMs = 1500;  // how long the zoom percentage stays up
 constexpr UINT kReloadDelayMs = 300;  // editors often write a file in steps
 constexpr UINT kWmOfferCrashReport = WM_APP + 1;
@@ -440,6 +442,10 @@ private:
     void scroll_to(double y);
     void scroll_by(float dy) { scroll_to(scroll_ + dy); }
     void scroll_by_dips(float d) { scroll_by(d / zoom_); }
+    void glide_by_dips(float d);  // smooth, for the wheel and keys
+    void glide_step();
+    void stop_glide();
+    void move_to(double y);
     void update_scrollbar();
     void relayout_if_needed();
     double position() const { return view_.position_at(scroll_); }
@@ -499,6 +505,9 @@ private:
     double scroll_ = 0.0;  // document units
     int wheel_remainder_ = 0;
     int zoom_wheel_remainder_ = 0;
+    double glide_left_ = 0.0;  // document units still to scroll
+    DWORD glide_tick_ = 0;
+    bool gliding_ = false;
 
     bool mouse_down_ = false;
     bool selecting_ = false;
@@ -589,6 +598,7 @@ void App::relayout_if_needed() {
     // Keep the same text at the top: its offset changes with the width.
     const bool keep = view_.is_laid_out();
     const double at = keep ? position() : 0.0;
+    stop_glide();
     view_.layout(w);
     if (keep) scroll_ = view_.scroll_for_position(at);
     scroll_ = view_.realize(scroll_, doc_view_height());
@@ -638,7 +648,51 @@ void App::update_scrollbar() {
     SetScrollInfo(hwnd_, SB_VERT, &si, TRUE);
 }
 
+// Scrolls towards the target over a few frames. The distance left is kept, not
+// the target position: a big file's positions shift as its blocks are measured.
+void App::glide_by_dips(float d) {
+    BOOL animate = TRUE;  // Windows' own "animations" setting
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0);
+    if (!animate) {
+        scroll_by_dips(d);
+        return;
+    }
+    const double add = d / zoom_;
+    if ((add < 0) != (glide_left_ < 0)) glide_left_ = 0;  // turned round
+    glide_left_ += add;
+    if (gliding_) return;
+    gliding_ = true;
+    glide_tick_ = GetTickCount() - 16;
+    SetTimer(hwnd_, kGlideTimer, 10, nullptr);
+    glide_step();
+}
+
+void App::glide_step() {
+    const DWORD now = GetTickCount();
+    const double share = 1.0 - std::exp(-static_cast<double>(now - glide_tick_) / kGlideMs);
+    glide_tick_ = now;
+    if (share <= 0) return;
+    const double step = std::abs(glide_left_) < 1.0 ? glide_left_ : glide_left_ * share;
+    const double before = scroll_;
+    move_to(scroll_ + step);
+    glide_left_ -= step;
+    if (scroll_ == before || glide_left_ == 0) stop_glide();  // arrived, or at an end
+}
+
+void App::stop_glide() {
+    glide_left_ = 0;
+    if (!gliding_) return;
+    gliding_ = false;
+    KillTimer(hwnd_, kGlideTimer);
+}
+
+// A jump: the contents panel, links, Find, Home, End and the scrollbar thumb.
 void App::scroll_to(double y) {
+    stop_glide();
+    move_to(y);
+}
+
+void App::move_to(double y) {
     double max_scroll = std::max(0.0, view_.content_height() - doc_view_height());
     y = std::min(std::max(0.0, y), max_scroll);
     if (y == scroll_) return;
@@ -648,6 +702,7 @@ void App::scroll_to(double y) {
 }
 
 void App::restore_position(double position) {
+    stop_glide();
     relayout_if_needed();
     scroll_ = view_.realize(view_.scroll_for_position(position), doc_view_height());
     update_scrollbar();
@@ -701,6 +756,7 @@ bool App::open_file(const std::wstring& path_in, OpenMode mode) {
     }
     if (mode == OpenMode::User) add_recent(path);
 
+    stop_glide();
     scroll_ = 0;
     relayout_if_needed();
     if (mode == OpenMode::Reload) restore_position(keep);
@@ -1355,6 +1411,10 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             on_file_changed();
             return 0;
         }
+        if (wp == kGlideTimer) {
+            glide_step();
+            return 0;
+        }
         if (wp == kZoomBadgeTimer) {
             KillTimer(hwnd_, kZoomBadgeTimer);
             zoom_badge_ = false;
@@ -1413,10 +1473,10 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         GetScrollInfo(hwnd_, SB_VERT, &si);
         float page = std::max(kLineStep, client_height() - 2 * kLineStep);
         switch (LOWORD(wp)) {
-        case SB_LINEUP: scroll_by_dips(-kLineStep * 2); break;
-        case SB_LINEDOWN: scroll_by_dips(kLineStep * 2); break;
-        case SB_PAGEUP: scroll_by_dips(-page); break;
-        case SB_PAGEDOWN: scroll_by_dips(page); break;
+        case SB_LINEUP: glide_by_dips(-kLineStep * 2); break;
+        case SB_LINEDOWN: glide_by_dips(kLineStep * 2); break;
+        case SB_PAGEUP: glide_by_dips(-page); break;
+        case SB_PAGEDOWN: glide_by_dips(page); break;
         case SB_THUMBTRACK:
         case SB_THUMBPOSITION: scroll_to(static_cast<float>(si.nTrackPos)); break;
         case SB_TOP: scroll_to(0); break;
@@ -1454,9 +1514,9 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         wheel_remainder_ -= notches * WHEEL_DELTA;
         if (notches != 0) {
             if (lines == WHEEL_PAGESCROLL)
-                scroll_by_dips(-static_cast<float>(notches) * (client_height() - 2 * kLineStep));
+                glide_by_dips(-static_cast<float>(notches) * (client_height() - 2 * kLineStep));
             else
-                scroll_by_dips(-static_cast<float>(notches) * static_cast<float>(lines) * kLineStep);
+                glide_by_dips(-static_cast<float>(notches) * static_cast<float>(lines) * kLineStep);
         }
         return 0;
     }
@@ -1591,11 +1651,11 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         float page = std::max(kLineStep, client_height() - 2 * kLineStep);
         bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
         switch (wp) {
-        case VK_UP: scroll_by_dips(-kLineStep * 2); return 0;
-        case VK_DOWN: scroll_by_dips(kLineStep * 2); return 0;
-        case VK_PRIOR: scroll_by_dips(-page); return 0;
-        case VK_NEXT: scroll_by_dips(page); return 0;
-        case VK_SPACE: scroll_by_dips(shift ? -page : page); return 0;
+        case VK_UP: glide_by_dips(-kLineStep * 2); return 0;
+        case VK_DOWN: glide_by_dips(kLineStep * 2); return 0;
+        case VK_PRIOR: glide_by_dips(-page); return 0;
+        case VK_NEXT: glide_by_dips(page); return 0;
+        case VK_SPACE: glide_by_dips(shift ? -page : page); return 0;
         case VK_HOME: scroll_to(0); return 0;
         case VK_END: scroll_to(view_.content_height()); return 0;
         case VK_ESCAPE:
