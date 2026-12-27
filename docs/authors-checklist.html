@@ -547,8 +547,23 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <details><summary>Every app</summary><p>Windows first: <a href="#WIN">Milestone 8</a>. The other apps follow the same rules.</p></details>
 </section>
 
+<section id="DSH">
+<h2>Dash: owner's dashboard <span class="count"></span></h2>
+<h3>Idea</h3>
+<ul class="list">
+<li id="DSH-001" data-s="later" data-stage="later"><span class="id">DSH-001</span> Dash: a private web dashboard for ReadMD that only the owner can view <span class="stage">later</span><div class="log">2026-12-27: owner's idea, nothing to be built yet. Judged possible.</div></li>
+<li id="DSH-002" data-s="later" data-stage="later"><span class="id">DSH-002</span> Sign-in that lets only the owner in (for example Cloudflare Access on a readmd.org address) <span class="stage">later</span></li>
+<li id="DSH-003" data-s="later" data-stage="later"><span class="id">DSH-003</span> Microsoft Store: downloads, ratings and reviews <span class="stage">later</span><div class="log">2026-12-27: Partner Center has these figures; whether our account can fetch them automatically is still to check.</div></li>
+<li id="DSH-004" data-s="later" data-stage="later"><span class="id">DSH-004</span> Downloads outside the stores (GitHub release files and readmd.org), without adding scripts to the website <span class="stage">later</span></li>
+<li id="DSH-005" data-s="later" data-stage="later"><span class="id">DSH-005</span> Android: Google Play downloads, ratings and reviews, once published <span class="stage">later</span></li>
+<li id="DSH-006" data-s="later" data-stage="later"><span class="id">DSH-006</span> Mac: download numbers, once published <span class="stage">later</span></li>
+<li id="DSH-007" data-s="later" data-stage="later"><span class="id">DSH-007</span> Crash reports and feedback show in Dash: the report server keeps a copy as well as emailing it <span class="stage">later</span></li>
+<li id="DSH-008" data-s="later" data-stage="later"><span class="id">DSH-008</span> Before reports are kept on the server: update the privacy page to say where and for how long <span class="stage">later</span></li>
+</ul>
+</section>
+
 <script>
-var lines = document.querySelectorAll('ul.list > li');
+var lines =document.querySelectorAll('ul.list > li');
 function wanted(li, f) {
   var s = li.dataset.s, open = s === 'todo' || s === 'later';
   if (f === 'all') return true;
