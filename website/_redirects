@@ -1,7 +1,7 @@
 # Where the download buttons, the source link and the coffee button go. Change the addresses here; no page text needs editing.
 /download /#download 301
 /get/windows /#download 302
-/get/store /#download 302
+/get/store https://apps.microsoft.com/detail/9NP455H9L23R 302
 /get/android /#download 302
 /get/ios /#download 302
 /get/macos /#download 302

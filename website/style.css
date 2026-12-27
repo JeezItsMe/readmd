@@ -145,7 +145,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .update-me { color: #c62828; }
 @media (max-width: 30rem) { .people .face { width: 8rem; height: 8rem; } }
 
-/* Downloads not live yet: remove the .soon wrapper and stamp, and give the buttons their links back. */
+.cards.live { margin-bottom: 1rem; }
+
+/* Downloads not live yet: move a card above the .soon block and give its button a link when it goes live. */
 .soon { position: relative; }
 .soon .cards { filter: grayscale(1); opacity: 0.45; }
 .soon .get { cursor: default; }
