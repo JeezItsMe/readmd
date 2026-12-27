@@ -1,12 +1,17 @@
 # Builds the Microsoft Store package: ReadMD.exe (64-bit and 32-bit) in one
 # bundle. Result: build\msix\ReadMD-<version>.msixbundle
+# The version comes from src\version.h. With -Apps <folder>, ReadMD.exe is taken
+# from <folder>\x64 and <folder>\x86 instead of being built here.
 #
 # The bundle is unsigned: upload it to Partner Center, which signs it.
-param([string]$Version = '1.0.0.0')  # the Store needs major > 0 and a last part of 0
+param([string]$Apps)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $out = "$root\build\msix"
+if ($Apps) { $Apps = (Resolve-Path $Apps).Path }
+if ([IO.File]::ReadAllText("$PSScriptRoot\src\version.h") -notmatch 'READMD_VERSION "(\d+\.\d+\.\d+)"') { throw 'No version in version.h' }
+$Version = $Matches[1] + '.0'  # the Store needs major > 0 and a last part of 0
 
 $cmake = (Get-Command cmake -ErrorAction SilentlyContinue).Source
 if (-not $cmake) {
@@ -35,13 +40,18 @@ $pri.Save("$out\priconfig.xml")
 $template = [IO.File]::ReadAllText("$PSScriptRoot\msix\AppxManifest.xml")
 foreach ($arch in @(@('x64', 'x64'), @('x86', 'Win32'))) {
     $name, $platform = $arch
-    Invoke-Tool $cmake -S "$root\windows" -B "$root\build\windows-$name" -G 'Visual Studio 17 2022' -A $platform
-    Invoke-Tool $cmake --build "$root\build\windows-$name" --config Release
+    if ($Apps) {
+        $exe = "$Apps\$name\ReadMD.exe"
+    } else {
+        Invoke-Tool $cmake -S "$root\windows" -B "$root\build\windows-$name" -G 'Visual Studio 17 2022' -A $platform
+        Invoke-Tool $cmake --build "$root\build\windows-$name" --config Release
+        $exe = "$root\build\windows-$name\Release\ReadMD.exe"
+    }
 
     $pkg = "$out\$name"
     New-Item -ItemType Directory $pkg | Out-Null
     Copy-Item "$PSScriptRoot\msix\Assets" $pkg -Recurse
-    Copy-Item "$root\build\windows-$name\Release\ReadMD.exe" $pkg
+    Copy-Item $exe $pkg
     $licenses = foreach ($part in 'LICENSE-EXCEPTION.md', 'core/third_party/md4c/LICENSE', 'LICENSE') {
         "===== $part =====`n`n" + [IO.File]::ReadAllText("$root\$part")
     }

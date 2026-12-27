@@ -62,6 +62,9 @@ The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistrib
 ./gradlew assembleDebug
 ```
 
+## Versions and releases
+
+One number per release (`X.Y.Z`; the Microsoft Store shows `X.Y.Z.0`). Each release has a tag (`vX.Y.Z` for Windows, `android-vX.Y.Z` for Android) on the exact commit that shipped, and tags never move. Pushing a `vX.Y.Z` tag makes GitHub build the installer, the Store package, checksums and debug symbols into a draft release; stores get those files. History is never squashed. The full rules are in [CLAUDE.md](CLAUDE.md), and the release table is in the [Author's checklist](docs/authors-checklist.html#SIG).
 ## Repo layout
 
 | Folder | What |

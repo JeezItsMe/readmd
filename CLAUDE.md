@@ -1,0 +1,16 @@
+# Project rules (every session)
+
+## Versions and releases
+
+- **One number per release**, `X.Y.Z`. The Windows Store shows it as `X.Y.Z.0`. Windows and Android have their own numbers.
+- **Never change what a number means.** Once a version is released anywhere, new builds carry a higher number. Raise it straight after each release, with `windows\set-version.ps1 X.Y.Z`.
+- **Tags:** `vX.Y.Z` for Windows, `android-vX.Y.Z` for Android. A tag points at the exact commit that shipped. Never move, delete or reuse a tag.
+- **Release only from a tag.** Pushing `vX.Y.Z` makes GitHub build the installer, the Store package, checksums and debug symbols into a draft release. Stores get those files, never a package built by hand on a PC.
+- **Keep a copy** of every released package in `D:\readmd-releases\X.Y.Z\`.
+- **Record it** in the release table of `docs/authors-checklist.html`: version, date, commit, where it went.
+- **Keep all history:** no squashing, no force-pushes to `main`. Merge pull requests with a merge commit.
+- Tagging, publishing a release and submitting to a store need the owner's yes.
+
+## The checklist
+
+`docs/authors-checklist.html` is the one list of plans and decisions. Read its "How to keep this list" box before editing. After changing it, list the changed line codes in the chat so the owner can check them.

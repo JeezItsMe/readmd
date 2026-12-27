@@ -66,6 +66,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="DEC-012" data-s="done" data-stage=""><span class="id">DEC-012</span> Crash reports and feedback go by email from the user's own email program (2026-12-26)<div class="log">2026-12-26: from the next version they go to our report server when the user presses Send; email stays as the fallback.</div></li>
 <li id="DEC-013" data-s="done" data-stage=""><span class="id">DEC-013</span> Website text is written as if ReadMD is released<div class="log">2026-12-26: one exception. The download section is greyed out with "Coming soon" until downloads exist.</div></li>
 <li id="DEC-023" data-s="done" data-stage=""><span class="id">DEC-023</span> Git history is never squashed; all of it is kept (2026-12-26)</li>
+<li id="DEC-024" data-s="done" data-stage=""><span class="id">DEC-024</span> One version number per release, tagged; released only from a tag (2026-12-27)</li>
 </ul>
 <h3>Dropped or skipped</h3>
 <ul class="list">
@@ -386,7 +387,7 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="SIG-001" data-s="done" data-stage="first"><span class="id">SIG-001</span> Automatic Windows builds on GitHub Actions (x64 + x86, dependency and Windows 7 checks, artifacts with SHA-256), needed before applying to SignPath Foundation (2026-12-08)</li>
 <li id="SIG-002" data-s="done" data-stage="signed"><span class="id">SIG-002</span> Test the installer on Windows 7 and 10, and the administrator prompt for an everyone install from a normal account <span class="stage">signed release</span><div class="log">2026-12-26: silent install, upgrade and uninstall, per user and for everyone, passed on Windows 10 (run W10C). Still open: Windows 7, and the administrator prompt from a normal account (UAC was off for this run).</div><div class="log">2026-12-26: installer passed on Windows 7 (run W7C). Still open: only the administrator prompt for an everyone install from a normal account.</div><div class="log">2026-12-26: done. The administrator prompt from a normal account passed on Windows 10, with install, uninstall and declining (run ADM10).</div><div class="log">2026-12-26: setup now says why nothing was installed when the administrator prompt is answered No (ADM10-06).</div></li>
 <li id="SIG-003" data-s="todo" data-stage="first"><span class="id">SIG-003</span> GitHub Releases with checksums (2026-12-26: a <code>v1.2.3</code> tag makes the workflow create a draft pre-release with the installer and checksum, plus a build attestation once the repo is public) <span class="stage">first release</span></li>
-<li id="SIG-004" data-s="todo" data-stage="first"><span class="id">SIG-004</span> Microsoft Store: MSIX package, listing, screenshots, privacy policy URL (readmd.org). <b>Submitted for certification 2026-12-26</b>; publishing is held until the owner selects Publish now <span class="stage">first release</span><div class="log">2026-12-26: in certification.</div></li>
+<li id="SIG-004" data-s="done" data-stage="first"><span class="id">SIG-004</span> Microsoft Store: MSIX package, listing, screenshots, privacy policy URL (readmd.org). <b>Submitted for certification 2026-12-26</b>; publishing is held until the owner selects Publish now<div class="log">2026-12-26: in certification.</div><div class="log">2026-12-27: certification passed; the listing is live.</div></li>
 <li id="SIG-005" data-s="later" data-stage="later"><span class="id">SIG-005</span> winget package <span class="stage">later</span></li>
 <li id="SIG-006" data-s="later" data-stage="later"><span class="id">SIG-006</span> <code>.msi</code> for IT admins (later) <span class="stage">later</span></li>
 <li id="SIG-007" data-s="todo" data-stage="later"><span class="id">SIG-007</span> Decide on an update check (none, or a quiet opt-in check) <span class="stage">later</span></li>
@@ -417,6 +418,16 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <li id="SIG-026" data-s="todo" data-stage="signed"><span class="id">SIG-026</span> Apply to SignPath Foundation <span class="stage">signed release</span></li>
 <li id="SIG-027" data-s="todo" data-stage="signed"><span class="id">SIG-027</span> Add the SignPath signing step to the build and release signed files <span class="stage">signed release</span></li>
 </ul>
+<h3>Versions and releases</h3>
+<ul class="list">
+<li id="SIG-028" data-s="done" data-stage="first"><span class="id">SIG-028</span> Version rules written for every session: <code>CLAUDE.md</code> and the README</li>
+<li id="SIG-029" data-s="done" data-stage="first"><span class="id">SIG-029</span> Tag <code>v1.0.0</code> on the Store commit <code>100893a</code>; package saved in <code>D:\readmd-releases\1.0.0\</code></li>
+<li id="SIG-030" data-s="done" data-stage="first"><span class="id">SIG-030</span> Code moved to 1.0.1, with <code>windows/set-version.ps1</code> to change it</li>
+<li id="SIG-031" data-s="todo" data-stage="first"><span class="id">SIG-031</span> A version tag builds the installer, Store package, checksums and symbols into a draft release (written; first proven by the next tag) <span class="stage">first release</span></li>
+</ul>
+<h3>Releases</h3>
+<table><tr><td><b>Version</b></td><td><b>Date</b></td><td><b>Commit</b></td><td><b>Where it went</b></td></tr>
+<tr><td>Windows 1.0.0 (tag <code>v1.0.0</code>)</td><td>2026-12-27</td><td><code>100893a</code></td><td>Microsoft Store (live). Not on GitHub Releases. Built by hand before these rules; its debug symbols were not kept.</td></tr></table>
 <details><summary>SignPath readiness</summary><p>From <a href="https://signpath.org/terms">SignPath's terms</a>, checked 2026-12-26. <b>A ticked line must stay true:</b> check this list before changing the app, installer, website or release steps, and again before applying.</p><p>Done:</p><p>Open:</p><p>Before applying to SignPath, so the project can be verified (they ask for a "verifiable reputation" and give no threshold). The front page is the repo's <code>README.md</code>; readmd.org stays the site for users:</p><p>Website:</p></details>
 </section>
 <section id="STR">
@@ -424,9 +435,10 @@ table{border-collapse:collapse}td{border:1px solid #d8dde6;padding:3px 8px;verti
 <h3>Microsoft Store</h3>
 <ul class="list">
 <li id="STR-001" data-s="done" data-stage="first"><span class="id">STR-001</span> MSIX package, listing text and screenshots; submitted for certification (2026-12-26)</li>
-<li id="STR-002" data-s="todo" data-stage="first"><span class="id">STR-002</span> Pass certification, then select <b>Publish now</b> in Partner Center <span class="stage">first release</span></li>
-<li id="STR-003" data-s="todo" data-stage="first"><span class="id">STR-003</span> Version 1.0.1 to the Store: feedback and crash reports by email, licence notices, About links <span class="stage">first release</span></li>
+<li id="STR-002" data-s="done" data-stage="first"><span class="id">STR-002</span> Pass certification, then select <b>Publish now</b> in Partner Center<div class="log">2026-12-27: certification passed; Publish now selected; the listing is live.</div></li>
+<li id="STR-003" data-s="todo" data-stage="first"><span class="id">STR-003</span> Version 1.0.1 to the Store: feedback and crash reports by email, licence notices, About links <span class="stage">first release</span><div class="log">2026-12-27: 1.0.1 has the Send button to our report server, not only email.</div></li>
 <li id="STR-004" data-s="todo" data-stage="first"><span class="id">STR-004</span> Link the listing from readmd.org once it is live <span class="stage">first release</span></li>
+<li id="STR-007" data-s="todo" data-stage="first"><span class="id">STR-007</span> Owner: install ReadMD from the Store and check it (About says 1.0.0) <span class="stage">first release</span></li>
 </ul>
 <h3>Google Play</h3>
 <ul class="list">
