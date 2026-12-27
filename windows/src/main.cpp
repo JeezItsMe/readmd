@@ -277,6 +277,34 @@ std::wstring file_name_of(const std::wstring& path) {
 
 bool same_path(const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; }
 
+// Files shown exactly as typed.
+bool is_plain_text_path(const std::wstring& path) {
+    const std::size_t n = path.size();
+    return n > 4 && (_wcsicmp(path.c_str() + n - 4, L".txt") == 0 || _wcsicmp(path.c_str() + n - 4, L".log") == 0);
+}
+
+// Older tools write text in the PC's own code page. If it isn't UTF-8 (or
+// UTF-16 with its mark), read it that way, as Notepad does.
+void to_utf8(std::string& bytes) {
+    if (bytes.empty() || bytes.size() > 0x7FFFFFFF) return;
+    const auto first = static_cast<unsigned char>(bytes[0]);
+    if (first == 0xFF || first == 0xFE) return;
+    const int n = static_cast<int>(bytes.size());
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), n, nullptr, 0)) return;
+    // Not CP_ACP: the manifest makes that UTF-8 on newer Windows.
+    DWORD page = 1252;
+    GetLocaleInfoW(LOCALE_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE | LOCALE_RETURN_NUMBER,
+                   reinterpret_cast<wchar_t*>(&page), sizeof(page) / sizeof(wchar_t));
+    const int count = MultiByteToWideChar(page, 0, bytes.data(), n, nullptr, 0);
+    if (count <= 0) return;
+    std::wstring wide(static_cast<std::size_t>(count), L'\0');
+    MultiByteToWideChar(page, 0, bytes.data(), n, &wide[0], count);
+    const int size = WideCharToMultiByte(CP_UTF8, 0, wide.data(), count, nullptr, 0, nullptr, nullptr);
+    if (size <= 0) return;
+    bytes.resize(static_cast<std::size_t>(size));
+    WideCharToMultiByte(CP_UTF8, 0, wide.data(), count, &bytes[0], size, nullptr, nullptr);
+}
+
 bool is_markdown_path(const std::wstring& path) {
     std::size_t dot = path.find_last_of(L'.');
     std::size_t slash = path.find_last_of(L"\\/");
@@ -284,7 +312,7 @@ bool is_markdown_path(const std::wstring& path) {
     std::wstring ext = path.substr(dot);
     for (wchar_t& c : ext) c = static_cast<wchar_t>(towlower(c));
     return ext == L".md" || ext == L".markdown" || ext == L".mdown" || ext == L".mkd" || ext == L".mkdn" ||
-           ext == L".txt";
+           is_plain_text_path(path);
 }
 
 // "C:\very\long\...\file.md" for menus.
@@ -731,7 +759,10 @@ bool App::load(const std::wstring& path, bool quiet) {
         return false;
     }
     readmd::Document doc;
-    if (!readmd::parse_markdown(bytes.data(), bytes.size(), doc)) {
+    if (is_plain_text_path(path)) {
+        to_utf8(bytes);
+        readmd::parse_plain(bytes.data(), bytes.size(), doc);
+    } else if (!readmd::parse_markdown(bytes.data(), bytes.size(), doc)) {
         if (!quiet) MessageBoxW(hwnd_, L"Could not read this file as Markdown.", kAppName, MB_OK | MB_ICONERROR);
         return false;
     }
@@ -813,7 +844,7 @@ void App::show_open_dialog() {
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = hwnd_;
     ofn.lpstrFilter = L"Markdown files (*.md;*.markdown;*.mdown;*.mkd)\0*.md;*.markdown;*.mdown;*.mkd\0"
-                      L"Text files (*.txt)\0*.txt\0"
+                      L"Text and log files (*.txt;*.log)\0*.txt;*.log\0"
                       L"All files (*.*)\0*.*\0";
     ofn.lpstrFile = file;
     ofn.nMaxFile = static_cast<DWORD>(sizeof(file) / sizeof(file[0]));

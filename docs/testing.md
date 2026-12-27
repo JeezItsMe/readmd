@@ -1038,3 +1038,36 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 
 - Not tried: a physical printer, page ranges, more than one copy, Letter paper, margins typed by hand, Windows 7 and 10, the Store package, and very large documents.
 - An earlier Sandbox run listed this PC's printers inside the Sandbox. The job went only to the test PDF printer; later runs had printer sharing off.
+
+## Run TXT-2026-12-27: text and log files, and page numbers (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox on the Windows 11 test PC, build 26100, networking and printer sharing off. Smart App Control turned off inside the Sandbox only, with the owner's approval. Microsoft Print To PDF driver added inside the Sandbox, printing to a file |
+| **Builds tested** | `ReadMD.exe` x64 (797,184 bytes) and x86 (697,856 bytes), unsigned, built on the development PC from the unpushed 1.1.0 changes |
+| **Evidence** | Results files, PDFs and screenshots from the Sandbox. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| TXT-01 | A `.txt` file with `#`, `*`, HTML tags, an emoji name and extra spaces shows exactly as typed | **PASSED** | x64 |
+| TXT-02 | A `.log` file in the old Windows code page shows accented letters and the pound sign | **PASSED** | x64; after the fix for TXT-F1 |
+| TXT-03 | The Print window has a **Page numbers** box; ticking it prints numbers at the bottom right | **PASSED** | x64; 5 pages |
+| TXT-04 | The choice is remembered, and unticking it prints no numbers | **PASSED** | x64 and x86 |
+| TXT-05 | No slivers of another page's line, and no empty last page | **PASSED** | After the fix for TXT-F3 |
+| TXT-06 | Core tests with AddressSanitizer: parsing, plain text and 6000 random inputs | **PASSED** | |
+
+### Findings
+
+- TXT-F1: old code page letters showed as replacement characters. Fixed the same day.
+- TXT-F2: the Page numbers box did not appear, then its tick was not saved. Both fixed the same day.
+- TXT-F3: slivers of the previous page's last line at the top of a page, and an empty extra page. Found by TXT-03, fixed the same day.
+
+### Limits of this run
+
+- Some script runs reported one print as failed because the Print window did not have the keyboard when the script pressed Enter; this is a fault of the test script.
+- Not tried: a physical printer, page ranges, a large log file, a log that grows while open, Windows 7 and 10, the Store package and Android.

@@ -773,13 +773,12 @@ std::size_t front_matter(const char* text, std::size_t size, Builder& b) {
 
 }  // namespace
 
-bool parse_markdown(const char* text, std::size_t size, Document& out) {
-    out.blocks.clear();
-    out.links.clear();
-    out.fold_open.clear();
-    // Windows tools often save UTF-16 (PowerShell 5.1's ">" does). Only a
-    // byte-order mark says so; everything else is read as UTF-8.
-    std::string converted;
+namespace {
+
+// Windows tools often save UTF-16 (PowerShell 5.1's ">" does). Only a
+// byte-order mark says so; everything else is read as UTF-8. Moves text past
+// the mark; converted holds the UTF-8 of a UTF-16 file.
+void decode(const char*& text, std::size_t& size, std::string& converted) {
     const auto* bytes = reinterpret_cast<const unsigned char*>(text);
     if (size >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF))) {
         converted = utf16_to_utf8(bytes + 2, size - 2, bytes[0] == 0xFE);
@@ -792,6 +791,38 @@ bool parse_markdown(const char* text, std::size_t size, Document& out) {
         text += 3;
         size -= 3;
     }
+}
+
+}  // namespace
+
+void parse_plain(const char* text, std::size_t size, Document& out) {
+    out = Document();
+    out.plain = true;
+    std::string converted;
+    decode(text, size, converted);
+    Block block;
+    block.kind = BlockKind::Code;
+    std::string& s = block.content.text;
+    s.reserve(size);
+    for (std::size_t i = 0; i < size; ++i) {
+        const char c = text[i];
+        if (c == '\r') {
+            if (i + 1 == size || text[i + 1] != '\n') s += '\n';
+        } else {
+            s += c == '\0' ? ' ' : c;
+        }
+    }
+    if (!s.empty() && s.back() == '\n') s.pop_back();
+    if (!s.empty()) out.blocks.push_back(std::move(block));
+}
+
+bool parse_markdown(const char* text, std::size_t size, Document& out) {
+    out.blocks.clear();
+    out.links.clear();
+    out.fold_open.clear();
+    out.plain = false;
+    std::string converted;
+    decode(text, size, converted);
 
     Builder b;
     b.doc = &out;

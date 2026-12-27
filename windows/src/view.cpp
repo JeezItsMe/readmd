@@ -918,20 +918,22 @@ void DocumentView::build(int unit, Laid& out) {
         break;
     }
     case BlockKind::Code: {
-        if (!make_layout(whole ? b.content : slice(b.content, u.begin, u.end), format, avail - 2 * kCodePadding,
+        const float pad = doc_.plain ? 0.0f : kCodePadding;  // a text file has no box
+        if (!make_layout(whole ? b.content : slice(b.content, u.begin, u.end), format, avail - 2 * pad,
                          font_size, item))
             break;
         DWRITE_TEXT_METRICS m = {};
         item.layout->GetMetrics(&m);
-        item.x = x + kCodePadding;
-        item.y = y + (u.first ? kCodePadding : 0);
-        item.w = avail - 2 * kCodePadding;
+        item.x = x + pad;
+        item.y = y + (u.first ? pad : 0);
+        item.w = avail - 2 * pad;
         item.h = m.height;
         item.muted = false;
-        const float bottom = item.y + m.height + (u.last ? kCodePadding : 0);
+        const float bottom = item.y + m.height + (u.last ? pad : 0);
         // The backgrounds of neighbouring slices overlap, hiding the corners.
-        out.fills.push_back({D2D1::RectF(x, y - (u.first ? 0 : 8), x + avail, bottom + (u.last ? 0 : 8)),
-                             kCodeBg, 6.0f});
+        if (!doc_.plain)
+            out.fills.push_back({D2D1::RectF(x, y - (u.first ? 0 : 8), x + avail, bottom + (u.last ? 0 : 8)),
+                                 kCodeBg, 6.0f});
         y = bottom;
         has_text_item = true;
         break;

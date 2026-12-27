@@ -7,6 +7,7 @@
 #include "print.h"
 
 #include <commdlg.h>
+#include <dlgs.h>
 
 #include <algorithm>
 #include <cmath>
@@ -73,6 +74,91 @@ COLORREF rgb(int color) {
     return RGB((c >> 16) & 255, (c >> 8) & 255, c & 255);
 }
 
+// The "Page numbers" box, added to the Print window next to Copies. The
+// dialog doesn't pass its window to the callback in every case, so the box is
+// placed beside the Collate tick box, wherever that is.
+class NumbersBox final : public IPrintDialogCallback {
+public:
+    explicit NumbersBox(bool on) : on(on) {}
+    bool on;  // what the box says
+
+    // Lives on the stack.
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override {
+        if (id == __uuidof(IUnknown) || id == __uuidof(IPrintDialogCallback)) {
+            *out = static_cast<IPrintDialogCallback*>(this);
+            return S_OK;
+        }
+        *out = nullptr;
+        return E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    HRESULT STDMETHODCALLTYPE InitDone() override { return add(); }
+    HRESULT STDMETHODCALLTYPE SelectionChange() override { return add(); }
+    HRESULT STDMETHODCALLTYPE HandleMessage(HWND, UINT, WPARAM, LPARAM, LRESULT*) override { return add(); }
+
+private:
+    bool added_ = false;
+    WNDPROC button_ = nullptr;
+
+    // Always S_FALSE: the dialog carries on as usual.
+    HRESULT add() {
+        if (!added_) EnumThreadWindows(GetCurrentThreadId(), in_window, reinterpret_cast<LPARAM>(this));
+        return S_FALSE;
+    }
+    static BOOL CALLBACK in_window(HWND window, LPARAM self) {
+        EnumChildWindows(window, at_child, self);
+        return !reinterpret_cast<NumbersBox*>(self)->added_;
+    }
+    static BOOL CALLBACK at_child(HWND child, LPARAM param) {
+        auto* self = reinterpret_cast<NumbersBox*>(param);
+        wchar_t kind[16] = {};
+        GetClassNameW(child, kind, 16);
+        if (GetDlgCtrlID(child) != chx1 || _wcsicmp(kind, L"Button") != 0) return TRUE;
+
+        const HWND page = GetParent(child);
+        RECT at = {}, unit = {0, 0, 80, 22};
+        GetWindowRect(child, &at);
+        MapWindowPoints(nullptr, page, reinterpret_cast<POINT*>(&at), 2);
+        MapDialogRect(page, &unit);
+        const HWND box = CreateWindowExW(0, L"BUTTON", L"Page &numbers",
+                                         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, at.left,
+                                         at.top + unit.bottom, unit.right, at.bottom - at.top, page, nullptr, nullptr,
+                                         nullptr);
+        if (!box) return FALSE;
+        SendMessageW(box, WM_SETFONT, SendMessageW(child, WM_GETFONT, 0, 0), FALSE);
+        SendMessageW(box, BM_SETCHECK, self->on ? BST_CHECKED : BST_UNCHECKED, 0);
+        SetWindowPos(box, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        SetWindowLongPtrW(box, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
+        self->button_ = reinterpret_cast<WNDPROC>(
+            SetWindowLongPtrW(box, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(box_proc)));
+        self->added_ = true;
+        return FALSE;
+    }
+    // The box is gone by the time the dialog returns, so note every change.
+    static LRESULT CALLBACK box_proc(HWND box, UINT message, WPARAM wp, LPARAM lp) {
+        auto* self = reinterpret_cast<NumbersBox*>(GetWindowLongPtrW(box, GWLP_USERDATA));
+        const LRESULT result = CallWindowProcW(self->button_, box, message, wp, lp);
+        if (message == BM_CLICK || message == BM_SETCHECK || message == WM_LBUTTONUP || message == WM_KEYUP)
+            self->on = CallWindowProcW(self->button_, box, BM_GETCHECK, 0, 0) == BST_CHECKED;
+        return result;
+    }
+};
+
+// The page number, at the bottom right.
+void print_number(HDC dc, int page, const RECT& area, int dpy) {
+    const HFONT font = CreateFontW(-MulDiv(9, dpy, 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                                   OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH,
+                                   L"Segoe UI");
+    const std::wstring text = std::to_wstring(page);
+    const HGDIOBJ old = SelectObject(dc, font);
+    SetTextAlign(dc, TA_RIGHT | TA_TOP | TA_NOUPDATECP);
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, rgb(kMuted));
+    TextOutW(dc, area.right, area.bottom + MulDiv(4, dpy, 72), text.c_str(), static_cast<int>(text.size()));
+    SelectObject(dc, old);
+    DeleteObject(font);
+}
 }  // namespace
 
 void show_page_setup(HWND owner) {
@@ -118,20 +204,31 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
     if (busy || !view.has_document()) return;
     ensure_printer();
 
-    PRINTDLGW pd = {};
+    NumbersBox numbers(load(L"PageNumbers", 0) != 0);
+    PRINTPAGERANGE range = {1, 1};
+    PRINTDLGEXW pd = {};
     pd.lStructSize = sizeof(pd);
     pd.hwndOwner = owner;
     pd.hDevMode = g_mode;
     pd.hDevNames = g_names;
-    pd.Flags = PD_RETURNDC | PD_USEDEVMODECOPIESANDCOLLATE | PD_NOSELECTION;
-    pd.nMinPage = pd.nFromPage = pd.nToPage = 1;
+    pd.Flags = PD_RETURNDC | PD_USEDEVMODECOPIESANDCOLLATE | PD_NOSELECTION | PD_NOCURRENTPAGE;
+    pd.nMaxPageRanges = 1;
+    pd.lpPageRanges = &range;
+    pd.nMinPage = 1;
     pd.nMaxPage = 0xFFFF;  // counted once the paper is known
     pd.nCopies = 1;
-    const BOOL ok = PrintDlgW(&pd);
+    pd.nStartPage = START_PAGE_GENERAL;
+    pd.lpCallback = static_cast<IPrintDialogCallback*>(&numbers);
+    const HRESULT shown = PrintDlgExW(&pd);
     g_mode = pd.hDevMode;
     g_names = pd.hDevNames;
-    if (!ok) {
-        if (CommDlgExtendedError()) tell(owner, L"Windows couldn't open Print. Is a printer installed?");
+    if (FAILED(shown)) {
+        tell(owner, L"Windows couldn't open Print. Is a printer installed?");
+        return;
+    }
+    if (pd.dwResultAction != PD_RESULT_CANCEL) save(L"PageNumbers", numbers.on ? 1u : 0u);
+    if (pd.dwResultAction != PD_RESULT_PRINT) {
+        if (pd.hDC) DeleteDC(pd.hDC);
         return;
     }
     if (!pd.hDC) return;
@@ -150,6 +247,9 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
                                 GetDeviceCaps(dc, PHYSICALWIDTH) - MulDiv(m.right, dpx, 2540) - off_x);
     area.bottom = std::min<LONG>(GetDeviceCaps(dc, VERTRES),
                                  GetDeviceCaps(dc, PHYSICALHEIGHT) - MulDiv(m.bottom, dpy, 2540) - off_y);
+    // A page number sits just under the text, inside the printable area.
+    const int number_line = MulDiv(16, dpy, 72);
+    if (numbers.on) area.bottom = std::min<LONG>(area.bottom, GetDeviceCaps(dc, VERTRES) - number_line);
 
     // A second view of the document: light, with every section open.
     ComPtr<ID2D1DCRenderTarget> brushes_target;  // only to make the view's brushes
@@ -168,8 +268,8 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
         const int pages = static_cast<int>(breaks.size()) - 1;
         int from = 1, to = pages;
         if (pd.Flags & PD_PAGENUMS) {
-            from = std::max<int>(1, pd.nFromPage);
-            to = std::min<int>(pages, pd.nToPage);
+            from = std::max<int>(1, range.nFromPage);
+            to = std::min<int>(pages, range.nToPage);
         }
         if (from > to) {
             tell(owner, L"The document has no such pages.");
@@ -187,6 +287,7 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
                         }
                         paper.print_page(dc, area, sx, sy, breaks[static_cast<std::size_t>(p) - 1],
                                          breaks[static_cast<std::size_t>(p)]);
+                        if (numbers.on) print_number(dc, p, area, dpy);
                         good = EndPage(dc) > 0;
                     }
                 }
@@ -260,7 +361,8 @@ std::vector<double> DocumentView::paginate(float width, double page_height) {
             }
             for (const ImageBox& box : l.images) whole.emplace_back(y + box.r.top, y + box.r.bottom);
         }
-        if (k >= n && top_of(n) <= top + page_height) {
+        // The screen's margin under the last line (48 DIPs) never needs a page.
+        if (k >= n && top_of(n) - 48 <= top + page_height) {
             breaks.push_back(top_of(n));
             return breaks;
         }
@@ -296,6 +398,9 @@ public:
     GdiText(HDC dc, IDWriteGdiInterop* gdi, float x0, float y0, float sx, float sy)
         : dc_(dc), gdi_(gdi), x0_(x0), y0_(y0), sx_(sx), sy_(sy) {}
     COLORREF color = 0;  // of text with no style colour of its own
+    // Device rows of the page. A line whose baseline is outside belongs to
+    // the page before or after; clipping alone leaves slivers of it.
+    int first_row = 0, last_row = 0x7FFFFFFF;
 
     int x(float dip) const { return static_cast<int>(std::lround(x0_ + dip * sx_)); }
     int y(float dip) const { return static_cast<int>(std::lround(y0_ + dip * sy_)); }
@@ -327,7 +432,7 @@ public:
     HRESULT STDMETHODCALLTYPE DrawGlyphRun(void*, FLOAT left, FLOAT baseline, DWRITE_MEASURING_MODE,
                                            const DWRITE_GLYPH_RUN* run, const DWRITE_GLYPH_RUN_DESCRIPTION*,
                                            IUnknown* effect) override {
-        if (!run->glyphCount) return S_OK;
+        if (!run->glyphCount || y(baseline) < first_row || y(baseline) > last_row) return S_OK;
         LOGFONTW font = {};
         if (FAILED(gdi_->ConvertFontFaceToLOGFONT(run->fontFace, &font))) return S_OK;
         font.lfHeight = -static_cast<LONG>(std::lround(run->fontEmSize * sy_));
@@ -429,8 +534,8 @@ void DocumentView::print_page(HDC dc, const RECT& area, float sx, float sy, doub
     if (FAILED(dwrite_->GetGdiInterop(gdi.GetAddressOf()))) return;
 
     const int saved = SaveDC(dc);
-    IntersectClipRect(dc, area.left, area.top, area.right,
-                      std::min<LONG>(area.bottom, area.top + static_cast<LONG>(std::lround((bottom - top) * sy))));
+    const LONG end = std::min<LONG>(area.bottom, area.top + static_cast<LONG>(std::lround((bottom - top) * sy)));
+    IntersectClipRect(dc, area.left, area.top, area.right, end);
     // A wide page holds a narrower column of text, in the middle.
     const float centre = std::max(0.0f, ((area.right - area.left) / sx - content_w_) / 2);
     const float x0 = area.left + (centre - left_) * sx;
@@ -442,6 +547,8 @@ void DocumentView::print_page(HDC dc, const RECT& area, float sx, float sy, doub
         for (int u = first; u < n && top_of(u) < bottom; ++u) {
             const Laid& l = ensure(u);
             GdiText out(dc, gdi.Get(), x0, area.top + static_cast<float>(top_of(u) - top) * sy, sx, sy);
+            out.first_row = area.top;
+            out.last_row = end;
             auto box = [&](const D2D1_RECT_F& r) -> RECT {
                 return {out.x(r.left), out.y(r.top), out.x(r.right), out.y(r.bottom)};
             };

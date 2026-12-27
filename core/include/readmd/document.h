@@ -107,6 +107,7 @@ struct Document {
     std::vector<Block> blocks;
     std::vector<std::string> links;  // link targets and image sources, UTF-8
     std::vector<bool> fold_open;     // fold id - 1 -> starts open
+    bool plain = false;              // a text file, shown as typed
 };
 
 // Parses Markdown with GitHub extensions, ==highlight==, ^superscript^,
@@ -114,6 +115,10 @@ struct Document {
 // is skipped), or UTF-16 of either byte order starting with its BOM.
 // Returns false only if md4c fails (out of memory).
 bool parse_markdown(const char* text, std::size_t size, Document& out);
+
+// A text or log file: one block holding the text exactly as typed, with no
+// Markdown read into it. Same encodings as parse_markdown.
+void parse_plain(const char* text, std::size_t size, Document& out);
 
 // GitHub-style heading anchor ("My Title!" -> "my-title"), for "#..." links.
 std::string heading_slug(const std::string& text);

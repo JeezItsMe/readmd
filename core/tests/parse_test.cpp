@@ -245,6 +245,20 @@ void html_tags() {
         parse(bad);
 }
 
+void plain_text() {
+    readmd::Document d;
+    const std::string s = "# not a heading\r\n*not* italic\r:smile: <b>x</b>\n";
+    readmd::parse_plain(s.data(), s.size(), d);
+    REQUIRE(d.blocks.size() == 1);
+    CHECK(d.plain);
+    CHECK(d.blocks[0].content.text == "# not a heading\n*not* italic\n:smile: <b>x</b>");
+    CHECK(d.blocks[0].content.spans.empty() && d.links.empty());
+    readmd::parse_plain("", 0, d);
+    CHECK(d.blocks.empty() && d.plain);
+    readmd::parse_markdown("a", 1, d);
+    CHECK(!d.plain);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -265,6 +279,7 @@ int main(int argc, char** argv) {
         front_matter_block();
         code_colours();
         html_tags();
+        plain_text();
     }
     std::printf("%d failure(s)\n", g_failures);
     return g_failures == 0 ? 0 : 1;
