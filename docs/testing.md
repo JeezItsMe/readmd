@@ -943,3 +943,31 @@ After this run the Make default message was reworded for Windows 10 (it points t
 
 - The request was sent from the development PC, not from ReadMD's **Send** button.
 - Crash and problem reports, the size limit and the flood limits were not tried on the live receiver (the last two are covered by the unit tests).
+
+## Run LIVE-2026-12-27: another program writing to the open file (Windows 10, x64 and x86)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6) |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Build** | Branch `claude/smooth-scroll-version`, local build, not released |
+| **Where** | Windows 10 VM; a PowerShell script wrote to the file and watched the window |
+
+### Results
+
+Times are from the write to the window showing it, including the app's 0.3 s wait for writing to stop. "Froze" is the longest time the window did not answer.
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| LIVE-01 | Text appended to the open file (20 KB) | **PASSED** | Shown after 0.32 s, froze 2 ms or less, place kept |
+| LIVE-02 | File replaced by renaming a new one over it | **PASSED** | 0.33 s |
+| LIVE-03 | Writer holds the file locked for 2 s | **PASSED** | The write succeeded; shown after the lock ended |
+| LIVE-04 | 40 writes, 100 ms apart | **PASSED** | None failed. The window updates only after the writing pauses |
+| LIVE-05 | Append to a 1 MB file | **PASSED** | 0.34 s, froze about 20 ms |
+| LIVE-06 | Append to a 10 MB file | **PASSED** | 0.58 s, froze about 0.26 s |
+
+### Limits of this run
+
+- Files over 10 MB, Windows 7 and Windows 11 were not tried.
+- The writer was a script, not an AI assistant.
