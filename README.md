@@ -21,16 +21,16 @@
 
 ## Where things stand
 
-**Nothing is released yet.** The first Windows version was submitted to the Microsoft Store on 2026-12-26 and is waiting for certification. Direct downloads will follow, with [code signing](https://readmd.org/code-signing).
+**ReadMD 1.0.0 for Windows 10 and 11 is in the [Microsoft Store](https://apps.microsoft.com/detail/9NP455H9L23R)** (released 2026-12-27). Direct downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 | Part | State | Checklist |
 |---|---|---|
 | Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [Core](docs/authors-checklist.html#CORE) |
 | Windows (Win32 + Direct2D/DirectWrite) | Reader and installer built. Still to do: printing, portable zip, quality checks (startup time, crash testing, screen reader, languages, leaks), signed release. | [Windows](docs/authors-checklist.html#WIN) |
 | Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [Android](docs/authors-checklist.html#AND) |
-| Website | Live at readmd.org. Downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
+| Website | Live at readmd.org. Links to the Microsoft Store; other downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
 | macOS, iOS, Linux | Not started. | |
 
 ## How it is tested
