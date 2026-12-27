@@ -77,7 +77,7 @@ constexpr int kMaxHistory = 100;
 constexpr UINT_PTR kReloadTimer = 1;
 constexpr UINT_PTR kZoomBadgeTimer = 2;
 constexpr UINT_PTR kGlideTimer = 3;
-constexpr double kGlideMs = 45.0;  // smooth scrolling: each 45 ms covers about two thirds of what is left
+constexpr double kGlideMs = 90.0;  // smooth scrolling: each 90 ms covers about two thirds of what is left
 constexpr UINT kZoomBadgeMs = 1500;  // how long the zoom percentage stays up
 constexpr UINT kReloadDelayMs = 300;  // editors often write a file in steps
 constexpr UINT kWmOfferCrashReport = WM_APP + 1;
@@ -503,7 +503,6 @@ private:
     std::vector<Visit> back_, forward_;
 
     double scroll_ = 0.0;  // document units
-    int wheel_remainder_ = 0;
     int zoom_wheel_remainder_ = 0;
     double glide_left_ = 0.0;  // document units still to scroll
     DWORD glide_tick_ = 0;
@@ -1329,7 +1328,7 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         case IDM_FEEDBACK: send_feedback(hwnd_); return 0;
         case IDM_PROBLEM: report_problem(hwnd_); return 0;
         case IDM_ABOUT:
-            MessageBoxW(hwnd_, L"ReadMD " READMD_VERSION L"\nA free, lightweight Markdown reader.\nhttps://readmd.org\n\n"
+            MessageBoxW(hwnd_, L"ReadMD\nVersion " READMD_VERSION L"\nA free, lightweight Markdown reader.\nhttps://readmd.org\n\n"
                         L"Free software under GPL-3.0: readmd.org/license\nPrivacy: readmd.org/privacy",
                         L"About ReadMD", MB_OK | MB_ICONINFORMATION);
             return 0;
@@ -1509,15 +1508,15 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             InvalidateRect(hwnd_, nullptr, FALSE);
             return 0;
         }
-        wheel_remainder_ += delta;
-        int notches = wheel_remainder_ / WHEEL_DELTA;
-        wheel_remainder_ -= notches * WHEEL_DELTA;
-        if (notches != 0) {
-            if (lines == WHEEL_PAGESCROLL)
-                glide_by_dips(-static_cast<float>(notches) * (client_height() - 2 * kLineStep));
-            else
-                glide_by_dips(-static_cast<float>(notches) * static_cast<float>(lines) * kLineStep);
-        }
+        // By exactly what arrived, so a touchpad can stop anywhere. It sends part
+        // notches, shown at once; a whole notch from a wheel glides.
+        const float step = lines == WHEEL_PAGESCROLL ? client_height() - 2 * kLineStep
+                                                     : static_cast<float>(lines) * kLineStep;
+        const float move = -static_cast<float>(delta) / WHEEL_DELTA * step;
+        if (delta % WHEEL_DELTA != 0)
+            scroll_by_dips(move);
+        else
+            glide_by_dips(move);
         return 0;
     }
 
