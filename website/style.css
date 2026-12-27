@@ -141,8 +141,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .people .face.logo { background: none; border-radius: 0; }
 .people figcaption { margin-top: 0.6rem; font-weight: 650; }
 .people .amp { margin-bottom: 1.9rem; font-size: clamp(2.5rem, 9vw, 4.5rem); font-weight: 700; line-height: 1; color: var(--text); }
-/* Reminder: red until the prompt count is updated at launch. */
-.update-me { color: #c62828; }
 @media (max-width: 30rem) { .people .face { width: 8rem; height: 8rem; } }
 
 .cards.live { margin-bottom: 1rem; }
