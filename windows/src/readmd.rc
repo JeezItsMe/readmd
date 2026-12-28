@@ -25,10 +25,20 @@ BEGIN
     PUSHBUTTON "Close", IDCANCEL, 262, 210, 50, 14
 END
 
+// Shown while a document is being printed.
+110 DIALOGEX 0, 0, 200, 56
+STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Printing"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "", 101, 8, 12, 184, 10
+    PUSHBUTTON "Cancel", IDCANCEL, 142, 34, 50, 14
+END
+
 // Windows shows FileDescription as the app's name in "Open with".
 1 VERSIONINFO
-FILEVERSION 1,0,1,0
-PRODUCTVERSION 1,0,1,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 FILEOS 0x40004L
 FILETYPE 0x1L
 BEGIN
@@ -38,7 +48,7 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Rays Studio"
             VALUE "FileDescription", "ReadMD"
-            VALUE "FileVersion", "1.0.1.0"
+            VALUE "FileVersion", "1.1.0.0"
             VALUE "InternalName", "ReadMD"
             VALUE "LegalCopyright", "Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception."
             VALUE "OriginalFilename", "ReadMD.exe"

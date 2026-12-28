@@ -21,6 +21,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../core ${CMAKE_CURRENT_BINARY_DIR}
 add_executable(ReadMD WIN32
     src/main.cpp
     src/view.cpp
+    src/print.cpp
     src/view.h
     src/assoc.cpp
     src/assoc.h

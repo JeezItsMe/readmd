@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=ReadMD
+GenericName=Markdown Reader
+Comment=Read Markdown files
+Exec=readmd %F
+Icon=org.readmd.ReadMD
+Terminal=false
+Categories=Utility;Viewer;GTK;
+MimeType=text/markdown;text/x-markdown;
+Keywords=markdown;md;reader;viewer;
+StartupNotify=true
