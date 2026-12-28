@@ -47,4 +47,10 @@ A footnote.[^1]
 
 ![The ReadMD icon](../../branding/store/1-reading.png)
 
+A picture inside the file (green), and one beside it (blue):
+
+![embedded](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAAoCAIAAAC6iKlyAAAAZUlEQVR4nO3QAQkAIADAMHNYxHhWt4XCHTzA2Zh76ULj+cEngQbdCjToVqBBtwINuhVo0K1Ag24FGnQr0KBbgQbdCjToVqBBtwINuhVo0K1Ag24FGnQr0KBbgQbdCjToVqBB71QHdtk84tNi/TgAAAAASUVORK5CYII=)
+
+![beside](beside.png)
+
 [^1]: The footnote text.

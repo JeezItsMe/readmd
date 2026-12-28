@@ -2,6 +2,7 @@
 # Builds ReadMD.app for Apple silicon and Intel. Needs Xcode's command line
 # tools and CMake. From the repo root:  bash mac/build.sh
 # The result is build/mac/ReadMD.app (signed ad hoc, for testing only).
+# APPSTORE=1 bash mac/build.sh builds the Mac App Store variant.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -62,7 +63,10 @@ mkdir -p "$appex/Contents/MacOS" "$appex/Contents/Resources"
 lipo -create "$out/ReadMDQuickLook-arm64" "$out/ReadMDQuickLook-x86_64" -output "$appex/Contents/MacOS/ReadMDQuickLook"
 cp "$root/mac/QuickLook/Info.plist" "$appex/Contents/Info.plist"
 cp -R "$app/Contents/Resources/Fonts" "$appex/Contents/Resources/Fonts"
-codesign --force --sign - --entitlements "$root/mac/QuickLook/QuickLook.entitlements" "$appex"
+# APPSTORE=1 leaves out the exception the App Store does not allow.
+rights=QuickLook.entitlements
+[ "${APPSTORE:-}" = 1 ] && rights=QuickLook-AppStore.entitlements
+codesign --force --sign - --entitlements "$root/mac/QuickLook/$rights" "$appex"
 
 codesign --force --sign - "$app"
 echo "Built $app"

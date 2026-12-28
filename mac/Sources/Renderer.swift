@@ -24,23 +24,25 @@ final class Renderer {
     private let doc: OpaquePointer
     private let folder: URL?
     private let scale: CGFloat
+    private let folderOnly: Bool  // Quick Look: pictures from the document's folder, and below it
     private let out = NSMutableAttributedString()
     private var anchors: [String: Int] = [:]
     private var headings: [Heading] = []
     private var slugCounts: [String: Int] = [:]
     private var quotes: [Int32: NSTextBlock] = [:]
 
-    private init(doc: OpaquePointer, folder: URL?, scale: CGFloat) {
+    private init(doc: OpaquePointer, folder: URL?, scale: CGFloat, folderOnly: Bool) {
         self.doc = doc
         self.folder = folder
         self.scale = scale
+        self.folderOnly = folderOnly
     }
 
-    static func render(_ data: Data, folder: URL?, scale: CGFloat) -> Rendered? {
+    static func render(_ data: Data, folder: URL?, scale: CGFloat, folderOnly: Bool = false) -> Rendered? {
         let opened: OpaquePointer? = data.withUnsafeBytes { readmd_open($0.baseAddress, $0.count) }
         guard let doc = opened else { return nil }
         defer { readmd_close(doc) }
-        let renderer = Renderer(doc: doc, folder: folder, scale: scale)
+        let renderer = Renderer(doc: doc, folder: folder, scale: scale, folderOnly: folderOnly)
         for index in 0..<readmd_block_count(doc) { renderer.add(index) }
         return Rendered(text: renderer.out, anchors: renderer.anchors, headings: renderer.headings)
     }
@@ -296,10 +298,27 @@ final class Renderer {
 
     // MARK: - Pictures
 
-    /// Local files only: a picture is never loaded from the web.
+    /// Pictures written into the file, or in local files: never from the web.
+    private func picture(_ source: String) -> NSImage? {
+        if source.hasPrefix("data:") {
+            guard let comma = source.firstIndex(of: ","), source[..<comma].hasSuffix(";base64"),
+                  let data = Data(base64Encoded: String(source[source.index(after: comma)...]),
+                                  options: .ignoreUnknownCharacters) else { return nil }
+            return NSImage(data: data)
+        }
+        guard let folder = folder, let url = localFile(source, in: folder) else { return nil }
+        if folderOnly {
+            // Judged by where the file really is, so neither "../" nor a link leads out.
+            let inside = folder.resolvingSymlinksInPath().path + "/"
+            let real = url.resolvingSymlinksInPath()
+            let size = (try? real.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? Int.max
+            guard real.path.hasPrefix(inside), size <= 10 * 1024 * 1024 else { return nil }
+        }
+        return NSImage(contentsOf: url)
+    }
+
     private func appendImage(_ source: String, alt: String, attributes: [NSAttributedString.Key: Any]) {
-        guard let folder = folder, let url = localFile(source, in: folder),
-              let image = NSImage(contentsOf: url), image.size.width > 0 else {
+        guard let image = picture(source), image.size.width > 0 else {
             var muted = attributes
             muted[.foregroundColor] = Theme.color(.muted)
             out.append(NSAttributedString(string: alt.isEmpty ? "[image]" : "[\(alt)]", attributes: muted))
@@ -316,7 +335,7 @@ final class Renderer {
     }
 
     private func localFile(_ source: String, in folder: URL) -> URL? {
-        if source.contains("://") || source.hasPrefix("data:") || source.hasPrefix("//") { return nil }
+        if source.contains("://") || source.hasPrefix("//") { return nil }
         let path = source.removingPercentEncoding ?? source
         return path.hasPrefix("/") ? URL(fileURLWithPath: path) : folder.appendingPathComponent(path)
     }

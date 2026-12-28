@@ -70,6 +70,25 @@ func selfTest(_ input: String) -> Bool {
     root.setFrameSize(NSSize(width: 920, height: 700))
     check(root.panelShown, "it comes back when widened")
 
+    // Pictures: written into the file, beside it, and outside its folder.
+    let folder = URL(fileURLWithPath: input).standardizedFileURL.deletingLastPathComponent()
+    let dot = (try? Data(contentsOf: folder.appendingPathComponent("beside.png")))?.base64EncodedString() ?? ""
+    func pictures(_ markdown: String, folderOnly: Bool) -> Int {
+        guard let result = Renderer.render(Data(markdown.utf8), folder: folder, scale: 1,
+                                           folderOnly: folderOnly) else { return -1 }
+        var found = 0
+        result.text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: result.text.length)) { value, _, _ in
+            if value != nil { found += 1 }
+        }
+        return found
+    }
+    let outside = "![o](../../branding/store/1-reading.png)"
+    check(pictures("![e](data:image/png;base64,\(dot))", folderOnly: true) == 1, "an embedded picture shows")
+    check(pictures("![b](beside.png)", folderOnly: true) == 1, "a picture beside the file shows")
+    check(pictures(outside, folderOnly: false) == 1, "the app shows a picture from another folder")
+    check(pictures(outside, folderOnly: true) == 0, "Quick Look does not")
+    check(pictures("![w](https://example.com/x.png)", folderOnly: false) == 0, "a web picture is never loaded")
+
     document.close()
     return failures == 0
 }

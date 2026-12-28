@@ -41,8 +41,9 @@ final class PreviewController: NSViewController, QLPreviewingController, NSTextV
             }
             let data = try Data(contentsOf: url)
             _ = view  // loads it
-            // Pictures beside the file are outside what Quick Look may read; they show as their descriptions.
-            guard let result = Renderer.render(data, folder: url.deletingLastPathComponent(), scale: 1) else {
+            // The App Store build may not read other files: their pictures show as descriptions there.
+            guard let result = Renderer.render(data, folder: url.deletingLastPathComponent(), scale: 1,
+                                               folderOnly: true) else {
                 throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadCorruptFileError)
             }
             reader?.show(result.text)
