@@ -18,3 +18,13 @@
 - **There is only one checklist.** Never make a second copy or a separate list for a session or a branch.
 - **Tick what you finish**, in the same piece of work: set the line to done with a dated note. If there is no line for the work, add one.
 - **Every session updates it the same way:** pull, edit the file on this PC, commit, push. It counts only once it is on `main` on GitHub. If the pull or push clashes, keep both sets of lines.
+
+## Several platforms
+
+Windows, Android, Mac and Linux are built in separate sessions at the same time.
+
+- **Own branch, own worktree** for each. Don't switch branches in `D:\readmd` if another session is using it. Pull `main` before starting.
+- **Stay in your folder** (`windows/`, `android/`, `macos/`, `linux/`).
+- **`core/` is shared.** Change it in a small pull request of its own, only by adding where possible, and merge it early. Every platform that uses the core must still build.
+- **Checklist:** add lines only to your own section or group, take the next free number from the latest `main`, and commit straight after editing.
+- **Parity:** when a feature ships on one platform, update the parity table in the checklist.
