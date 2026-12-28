@@ -182,15 +182,20 @@ func printTest(_ input: String, to output: String, picture: String) -> Bool {
     operation.showsProgressPanel = false
     guard operation.run(), let pdf = PDFDocument(url: file) else { return false }
     var numbered = 0
+    var written = 0  // pages that hold more than their number
+    var all = ""
     for i in 0..<pdf.pageCount {
         let lines = (pdf.page(at: i)?.string ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         if lines.contains("\(i + 1)") { numbered += 1 }
+        if lines.filter({ !$0.isEmpty }).count > 1 { written += 1 }
+        all += lines.joined(separator: "\n")
     }
-    print("\(pdf.pageCount) pages, \(numbered) numbered")
+    let complete = all.contains("The footnote text.")
+    print("\(pdf.pageCount) pages, \(numbered) numbered, \(written) with text, end reached: \(complete)")
     if let page = pdf.page(at: 0),
        let tiff = page.thumbnail(of: NSSize(width: 900, height: 1200), for: .mediaBox).tiffRepresentation,
        let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
         try? png.write(to: URL(fileURLWithPath: picture))
     }
-    return pdf.pageCount > 1 && numbered == pdf.pageCount
+    return pdf.pageCount > 1 && numbered == pdf.pageCount && written == pdf.pageCount && complete
 }

@@ -338,6 +338,8 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         let page = ReaderView.make(width: width)
         page.appearance = NSAppearance(named: .aqua)  // paper is white
         page.pageNumbers = true
+        page.layoutManager?.allowsNonContiguousLayout = false  // every page has to be laid out
+        info.dictionary()[NSPrintInfo.AttributeKey.headerAndFooter] = true
         let folder = fileURL?.deletingLastPathComponent()
         if let result = Renderer.render(data, folder: folder, scale: 0.75, plain: isPlain, folds: folds) {
             page.show(result.text)
