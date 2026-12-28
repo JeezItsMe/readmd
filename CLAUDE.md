@@ -14,3 +14,7 @@
 ## The checklist
 
 `docs/authors-checklist.html` is the one list of plans and decisions. Read its "How to keep this list" box before editing. After changing it, list the changed line codes in the chat so the owner can check them.
+
+- **There is only one checklist.** Never make a second copy or a separate list for a session or a branch.
+- **Tick what you finish**, in the same piece of work: set the line to done with a dated note. If there is no line for the work, add one.
+- **Every session updates it the same way:** pull, edit the file on this PC, commit, push. It counts only once it is on `main` on GitHub. If the pull or push clashes, keep both sets of lines.
