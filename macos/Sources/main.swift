@@ -24,6 +24,10 @@ if arguments.count >= 3 && arguments[1] == "--selftest" {
 if arguments.count >= 4 && arguments[1] == "--quicklook" {
     exit(quickLookShot(arguments[2], to: arguments[3]) ? 0 : 1)
 }
+// "--printtest in.md out.pdf picture.png" prints without asking.
+if arguments.count >= 5 && arguments[1] == "--printtest" {
+    exit(printTest(arguments[2], to: arguments[3], picture: arguments[4]) ? 0 : 1)
+}
 // "--sendtest http://127.0.0.1:port" sends to a stand-in for the report server.
 if arguments.count >= 3 && arguments[1] == "--sendtest" {
     exit(sendTest(arguments[2], shot: arguments.count > 3 ? arguments[3] : nil) ? 0 : 1)

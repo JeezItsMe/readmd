@@ -7,7 +7,7 @@
     <key>CFBundleIdentifier</key><string>org.readmd.ReadMD.QuickLook</string>
     <key>CFBundleExecutable</key><string>ReadMDQuickLook</string>
     <key>CFBundlePackageType</key><string>XPC!</string>
-    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleShortVersionString</key><string>1.1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>NSExtension</key>

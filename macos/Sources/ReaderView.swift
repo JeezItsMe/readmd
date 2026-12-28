@@ -51,6 +51,30 @@ final class ReaderView: NSTextView {
         if event.deltaX > 0 { onBack?() } else if event.deltaX < 0 { onForward?() }
     }
 
+    var pageNumbers = false  // set on the copy that is printed
+
+    /// The page number, at the bottom right of each printed page.
+    override func drawPageBorder(with borderSize: NSSize) {
+        super.drawPageBorder(with: borderSize)
+        guard pageNumbers, Settings.pageNumbers, let operation = NSPrintOperation.current else { return }
+        let number = "\(operation.currentPage)" as NSString
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 9), .foregroundColor: NSColor.gray,
+        ]
+        let size = number.size(withAttributes: attributes)
+        let margin = operation.printInfo.rightMargin
+        let saved = frame
+        // The border is drawn in paper coordinates, outside the text's own.
+        frame = NSRect(origin: .zero, size: borderSize)
+        lockFocus()
+        number.draw(at: NSPoint(x: borderSize.width - margin - size.width,
+                                y: isFlipped ? borderSize.height - operation.printInfo.bottomMargin + 6
+                                             : operation.printInfo.bottomMargin - size.height - 6),
+                    withAttributes: attributes)
+        unlockFocus()
+        frame = saved
+    }
+
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
         centreColumn()
@@ -58,6 +82,7 @@ final class ReaderView: NSTextView {
 
     /// Keeps the text in a column of readable width in the middle of the window.
     private func centreColumn() {
+        if pageNumbers { return }  // the printed copy keeps its width while numbers are drawn
         let margin = Theme.size(.pageMargin)
         let side = max(margin, (frame.width - Theme.size(.maxContentWidth)) / 2)
         if abs(textContainerInset.width - side) > 0.5 {

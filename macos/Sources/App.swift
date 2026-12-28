@@ -2,26 +2,7 @@
 // Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception.
 import AppKit
 
-enum Settings {
-    static var zoom: CGFloat {
-        get {
-            let saved = UserDefaults.standard.double(forKey: "zoom")
-            return saved == 0 ? 1 : CGFloat(min(max(saved, 0.5), 3))
-        }
-        set { UserDefaults.standard.set(Double(min(max(newValue, 0.5), 3)), forKey: "zoom") }
-    }
-
-    /// 0 follows the system, 1 light, 2 dark.
-    static var theme: Int {
-        get { UserDefaults.standard.integer(forKey: "theme") }
-        set { UserDefaults.standard.set(newValue, forKey: "theme") }
-    }
-
-    static var showContents: Bool {
-        get { UserDefaults.standard.object(forKey: "contents") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "contents") }
-    }
-
+extension Settings {
     static func applyTheme() {
         switch theme {
         case 1: NSApp.appearance = NSAppearance(named: .aqua)
@@ -42,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.activate(ignoringOtherApps: true)
         CrashReports.offer()
+        DefaultApp.offerOnce()
     }
 
     // A reader has nothing to show in an empty window: ask for a file instead.
@@ -89,7 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         add(file, "Close", #selector(NSWindow.performClose(_:)), "w")
         add(file, "Reload", #selector(MarkdownDocument.reload(_:)), "r")
         file.addItem(.separator())
+        add(file, "Page Setup\u{2026}", #selector(NSDocument.runPageLayout(_:)), "p", [.command, .shift])
         add(file, "Print\u{2026}", #selector(NSDocument.printDocument(_:)), "p")
+        file.addItem(.separator())
+        add(file, "Make ReadMD the Default for .md Files\u{2026}", #selector(makeDefault(_:))).target = self
         submenu(file)
 
         let edit = NSMenu(title: "Edit")
@@ -159,6 +144,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             if let error = error { NSApp.presentError(error) }
         }
     }
+
+    @objc private func makeDefault(_ sender: Any?) { DefaultApp.make() }
 
     // MARK: - Help
 

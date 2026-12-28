@@ -91,7 +91,19 @@ readmd_doc* readmd_open(const void* bytes, size_t size) {
     return doc;
 }
 
+readmd_doc* readmd_open_plain(const void* bytes, size_t size) {
+    readmd_doc* doc = new (std::nothrow) readmd_doc;
+    if (!doc) return nullptr;
+    readmd::parse_plain(size ? static_cast<const char*>(bytes) : "", size, doc->document);
+    doc->slugs.resize(doc->document.blocks.size());
+    return doc;
+}
+
 void readmd_close(readmd_doc* doc) { delete doc; }
+
+size_t readmd_fold_count(const readmd_doc* doc) { return doc->document.fold_open.size(); }
+
+int readmd_fold_open(const readmd_doc* doc, size_t index) { return doc->document.fold_open[index]; }
 
 size_t readmd_block_count(const readmd_doc* doc) { return doc->document.blocks.size(); }
 
@@ -110,6 +122,9 @@ void readmd_get_block(const readmd_doc* doc, size_t index, readmd_block* out) {
     fill(b.content, &out->content);
     out->columns = b.table.column_count();
     out->rows = b.table.rows.size();
+    out->folds = b.folds.data();
+    out->fold_count = b.folds.size();
+    out->fold_head = b.fold_head;
 }
 
 int readmd_row_is_header(const readmd_doc* doc, size_t block, size_t row) {

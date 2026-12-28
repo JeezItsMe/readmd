@@ -41,7 +41,7 @@ jobs:
           build/mac/ReadMD.app/Contents/MacOS/ReadMD --sendtest http://127.0.0.1:8765 build/mac/shots/feedback.png
           kill $server
           cat build/mac/received.txt
-          grep -q '^POST /v1/report?kind=feedback&version=1.0.0$' build/mac/received.txt
+          grep -q '^POST /v1/report?kind=feedback&version=1.1.0$' build/mac/received.txt
           grep -q 'From the self-test.' build/mac/received.txt
 
       - name: Test the crash report
@@ -59,6 +59,11 @@ jobs:
           sleep 2
           pluginkit -m -p com.apple.quicklook.preview | grep -i readmd || echo "warning: not registered on this runner"
           build/mac/ReadMD.app/Contents/MacOS/ReadMD --quicklook macos/test/sample.md build/mac/shots/quicklook.png
+
+      - name: Print the sample to a PDF, with page numbers
+        run: |
+          mkdir -p build/mac/shots
+          build/mac/ReadMD.app/Contents/MacOS/ReadMD --printtest macos/test/sample.md build/mac/shots/print.pdf build/mac/shots/print-page1.png
 
       - name: Draw the sample document
         run: |

@@ -11,6 +11,9 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
     private var reader: ReaderView?
     private(set) var root: RootView?
     private var choosing = false  // a jump is under way; leave the panel's mark alone
+    private(set) var folds: [Bool]?  // the reader's choice of open sections
+
+    private var isPlain: Bool { textExtensions.contains(fileURL?.pathExtension.lowercased() ?? "") }
 
     /// Where the reader was before following a link.
     private struct Place {
@@ -80,7 +83,9 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
     func render() {
         guard let view = reader else { return }
         let folder = fileURL?.deletingLastPathComponent()
-        guard let result = Renderer.render(data, folder: folder, scale: Settings.zoom) else { return }
+        guard let result = Renderer.render(data, folder: folder, scale: Settings.zoom,
+                                           plain: isPlain, folds: folds) else { return }
+        folds = result.folds
         anchors = result.anchors
         view.show(result.text)
         root?.panel.show(result.headings)
@@ -183,6 +188,7 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
             return false
         }
         data = fresh
+        folds = nil
         fileURL = url
         stamp = fileStamp()
         windowControllers.forEach { $0.synchronizeWindowTitleWithDocumentName() }
@@ -246,6 +252,7 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
               let fresh = try? Data(contentsOf: url) else { return }
         stamp = now
         data = fresh
+        folds = nil
         renderKeepingPlace()
     }
 
@@ -258,9 +265,26 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         return true
     }
 
+    private func toggleFold(_ number: Int) {
+        guard var open = folds, number >= 1, number <= open.count else { return }
+        open[number - 1].toggle()
+        folds = open
+        renderKeepingPlace()
+    }
+
     func open(link target: String, newWindow: Bool) {
+        if target.hasPrefix("readmd:fold:") {  // a <details> summary line
+            toggleFold(Int(target.dropFirst(12)) ?? 0)
+            return
+        }
         if target.hasPrefix("#") {
-            follow(file: nil, anchor: String(target.dropFirst()).removingPercentEncoding ?? "")
+            let anchor = String(target.dropFirst()).removingPercentEncoding ?? ""
+            // The heading may be folded away: open everything and look again.
+            if anchors[anchor.lowercased()] == nil, let open = folds, open.contains(false) {
+                folds = open.map { _ in true }
+                renderKeepingPlace()
+            }
+            follow(file: nil, anchor: anchor)
             return
         }
         if let url = URL(string: target), let scheme = url.scheme?.lowercased() {
@@ -271,7 +295,7 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         let parts = target.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
         let path = parts[0].removingPercentEncoding ?? parts[0]
         guard let folder = fileURL?.deletingLastPathComponent(),
-              markdownExtensions.contains((path as NSString).pathExtension.lowercased()) else { return }
+              readableExtensions.contains((path as NSString).pathExtension.lowercased()) else { return }
         let file = folder.appendingPathComponent(path).standardizedFileURL
         if newWindow {
             openInNewWindow(file)
@@ -291,20 +315,66 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
 
     // MARK: - Print (also gives "Save as PDF")
 
+    /// Page Setup's paper and direction are remembered for every document.
+    override func shouldChangePrintInfo(_ newPrintInfo: NSPrintInfo) -> Bool {
+        Settings.paper = newPrintInfo.paperSize
+        return true
+    }
+
     override func printOperation(withSettings settings: [NSPrintInfo.AttributeKey: Any]) throws -> NSPrintOperation {
         let info = printInfo.copy() as! NSPrintInfo
         info.dictionary().addEntries(from: settings)
+        if let paper = Settings.paper { info.paperSize = paper }
         info.horizontalPagination = .fit
         info.verticalPagination = .automatic
         info.isVerticallyCentered = false
-        let width = info.paperSize.width - info.leftMargin - info.rightMargin
+        let margin: CGFloat = 20 / 25.4 * 72  // 20 mm, as on Windows
+        info.leftMargin = margin
+        info.rightMargin = margin
+        info.topMargin = margin
+        info.bottomMargin = margin
+        let width = info.paperSize.width - 2 * margin
 
         let page = ReaderView.make(width: width)
         page.appearance = NSAppearance(named: .aqua)  // paper is white
+        page.pageNumbers = true
         let folder = fileURL?.deletingLastPathComponent()
-        if let result = Renderer.render(data, folder: folder, scale: 0.75) { page.show(result.text) }
+        if let result = Renderer.render(data, folder: folder, scale: 0.75, plain: isPlain, folds: folds) {
+            page.show(result.text)
+        }
         if let container = page.textContainer { page.layoutManager?.ensureLayout(for: container) }
         page.sizeToFit()
-        return NSPrintOperation(view: page, printInfo: info)
+        // The system's own panel shows the page count and a preview, and its
+        // progress window has Cancel.
+        let operation = NSPrintOperation(view: page, printInfo: info)
+        operation.printPanel.options.insert([.showsPaperSize, .showsOrientation, .showsScaling])
+        operation.printPanel.addAccessoryController(PageNumbersChoice())
+        return operation
     }
+}
+
+/// The "Page numbers" tick box in the Print panel, remembered.
+final class PageNumbersChoice: NSViewController, NSPrintPanelAccessorizing {
+    @objc dynamic var numbers = Settings.pageNumbers
+
+    override func loadView() {
+        title = "ReadMD"
+        let box = NSButton(checkboxWithTitle: "Page numbers", target: self, action: #selector(changed(_:)))
+        box.state = numbers ? .on : .off
+        box.frame = NSRect(x: 20, y: 10, width: 200, height: 22)
+        let holder = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 42))
+        holder.addSubview(box)
+        view = holder
+    }
+
+    @objc private func changed(_ sender: NSButton) {
+        Settings.pageNumbers = sender.state == .on
+        numbers = sender.state == .on  // tells the panel to redraw its preview
+    }
+
+    func localizedSummaryItems() -> [[NSPrintPanel.AccessorySummaryKey: String]] {
+        [[.itemName: "Page numbers", .itemDescription: numbers ? "On" : "Off"]]
+    }
+
+    func keyPathsForValuesAffectingPreview() -> Set<String> { ["numbers"] }
 }

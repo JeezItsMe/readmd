@@ -46,11 +46,18 @@ typedef struct {
     readmd_inline content;
     size_t columns;  // tables
     size_t rows;
+    const int* folds;  // the <details> sections it sits inside (1-based)
+    size_t fold_count;
+    int fold_head;     // on a summary line, the section it opens; else 0
 } readmd_block;
 
 // Returns NULL only when out of memory.
 readmd_doc* readmd_open(const void* bytes, size_t size);
+// A text or log file: one code block holding the text as typed.
+readmd_doc* readmd_open_plain(const void* bytes, size_t size);
 void readmd_close(readmd_doc* doc);
+size_t readmd_fold_count(const readmd_doc* doc);
+int readmd_fold_open(const readmd_doc* doc, size_t index);  // whether it starts open
 
 size_t readmd_block_count(const readmd_doc* doc);
 void readmd_get_block(const readmd_doc* doc, size_t index, readmd_block* out);

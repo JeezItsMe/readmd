@@ -8,7 +8,7 @@
     <key>CFBundleExecutable</key><string>ReadMD</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>ReadMD</string>
-    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleShortVersionString</key><string>1.1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>LSMinimumSystemVersion</key><string>11.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
@@ -24,6 +24,14 @@
             <key>LSHandlerRank</key><string>Default</string>
             <key>LSItemContentTypes</key>
             <array><string>net.daringfireball.markdown</string></array>
+            <key>NSDocumentClass</key><string>MarkdownDocument</string>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key><string>Text or log file</string>
+            <key>CFBundleTypeRole</key><string>Viewer</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array><string>public.plain-text</string><string>public.log</string><string>com.apple.log</string></array>
             <key>NSDocumentClass</key><string>MarkdownDocument</string>
         </dict>
     </array>

@@ -29,7 +29,7 @@ for arch in arm64 x86_64; do
         -parse-as-library -application-extension -module-name ReadMDQuickLook \
         -import-objc-header "$root/macos/bridge/readmd_bridge.h" \
         "$root/macos/Sources/Renderer.swift" "$root/macos/Sources/Theme.swift" \
-        "$root/macos/Sources/ReaderView.swift" "$root/macos/QuickLook/PreviewController.swift" \
+        "$root/macos/Sources/ReaderView.swift" "$root/macos/Sources/Settings.swift" "$root/macos/QuickLook/PreviewController.swift" \
         "$out/bridge.o" "$out/core/libreadmd_core.a" "$out/core/libmd4c.a" -lc++ \
         -Xlinker -e -Xlinker _NSExtensionMain \
         -o "$out/ReadMDQuickLook-$arch"
