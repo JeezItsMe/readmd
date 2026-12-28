@@ -11,6 +11,13 @@
 - **Keep all history:** no squashing, no force-pushes to `main`. Merge pull requests with a merge commit.
 - Tagging, publishing a release and submitting to a store need the owner's yes.
 
+## This repo will be public
+
+Everyone will be able to read everything committed: code, the checklist, test records, commit messages and pull requests.
+
+- Write it professionally: plain facts, no chat wording, nothing you wouldn't want a stranger to read.
+- Never commit passwords, keys, tokens, personal email addresses, home folder paths or details of private tools.
+
 ## The checklist
 
 `docs/authors-checklist.html` is the one list of plans and decisions. Read its "How to keep this list" box before editing. After changing it, list the changed line codes in the chat so the owner can check them.
