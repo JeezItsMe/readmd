@@ -168,6 +168,97 @@ void utf16_input(bool big_endian) {
     CHECK(d.blocks[1].content.text == "\xF0\x9F\x98\x80");
 }
 
+void marks_and_scripts() {
+    const readmd::Document d = parse("==marked== x^2^ H~2~O ~~gone~~ note[^1]\n\n[^1]: text\n");
+    const readmd::Inline& in = d.blocks[0].content;
+    CHECK(in.text == "marked x2 H2O gone note[1]");
+    CHECK(styled(in, readmd::kHighlight) == "marked");
+    CHECK(styled(in, readmd::kSuperscript) == "2");
+    CHECK(styled(in, readmd::kSubscript) == "2");
+    CHECK(styled(in, readmd::kStrike) == "gone");
+    CHECK(styled(in, readmd::kFootnote) == "[1]");
+}
+
+void emoji_names() {
+    const readmd::Document d = parse(":rocket: :nope: a:b `:rocket:` 10:30\n\n```\n:rocket:\n```\n");
+    REQUIRE(d.blocks.size() == 2);
+    CHECK(d.blocks[0].content.text == "\xF0\x9F\x9A\x80 :nope: a:b :rocket: 10:30");
+    CHECK(d.blocks[1].content.text == ":rocket:");
+}
+
+void front_matter_block() {
+    const readmd::Document d = parse("---\ntitle: One\ntags: [a]\n---\n\n# Head\n");
+    REQUIRE(d.blocks.size() == 2);
+    CHECK(d.blocks[0].kind == readmd::BlockKind::Code && d.blocks[0].info == "yaml");
+    CHECK(d.blocks[0].content.text == "title: One\ntags: [a]");
+    CHECK(d.blocks[1].content.text == "Head");
+    // A divider at the top is not front matter.
+    CHECK(parse("---\n\ntext\n").blocks[0].kind == readmd::BlockKind::Rule);
+    CHECK(parse("---\ntitle: never closed\n").blocks[0].kind == readmd::BlockKind::Rule);
+}
+
+void code_colours() {
+    const readmd::Document d = parse("```c\nint x = 42; // why\nputs(\"int\");\n```\n");
+    const readmd::Inline& in = d.blocks[0].content;
+    CHECK(styled(in, readmd::kSynKeyword) == "int");
+    CHECK(styled(in, readmd::kSynNumber) == "42");
+    CHECK(styled(in, readmd::kSynComment) == "// why");
+    CHECK(styled(in, readmd::kSynString) == "\"int\"");
+    CHECK(parse("```unknown\nint x;\n```\n").blocks[0].content.spans.empty());
+    for (const char* lang : {"py", "sh", "html", "css", "sql", "rust", "json", "ps1", "bat"})
+        parse(std::string("```") + lang + "\n<a b=\"c> 'x # // /* <!-- 1.2 `\n```\n");
+}
+
+void html_tags() {
+    readmd::Document d = parse("a<br>b <sup>2</sup> <kbd>Esc</kbd> <!-- hidden -->end\n");
+    CHECK(d.blocks[0].content.text == "a\nb 2 Esc end");
+    CHECK(styled(d.blocks[0].content, readmd::kSuperscript) == "2");
+    CHECK(styled(d.blocks[0].content, readmd::kCode) == "Esc");
+
+    d = parse("<p align=\"center\">\n  <a href=\"x.md\"><img src=\"a.png\" alt=\"Logo\"></a>\n</p>\n");
+    REQUIRE(d.blocks.size() == 1);
+    CHECK(d.blocks[0].kind == readmd::BlockKind::Paragraph);
+    CHECK(styled(d.blocks[0].content, readmd::kImage | readmd::kLink) == "Logo");
+
+    d = parse("<details>\n<summary>More</summary>\n\nHidden *text*.\n\n</details>\n\nAfter\n");
+    REQUIRE(d.blocks.size() == 3);
+    CHECK(d.blocks[0].fold_head == 1 && d.blocks[0].content.text == "More" && d.blocks[0].folds.empty());
+    CHECK(d.blocks[1].folds.size() == 1 && d.blocks[2].folds.empty());
+    CHECK(d.fold_open.size() == 1 && !d.fold_open[0]);
+
+    // No summary line, never closed, and open from the start.
+    d = parse("<details open>\n\nInside\n");
+    REQUIRE(d.blocks.size() == 2);
+    CHECK(d.blocks[0].fold_head == 1 && d.fold_open[0]);
+    CHECK(d.blocks[1].folds.size() == 1);
+
+    // A tag ahead of the first text still applies, and ends with its block.
+    d = parse("<p><b>Bold</b> start</p>\n\n<p><i>open\n\nplain\n");
+    CHECK(styled(d.blocks[0].content, readmd::kBold) == "Bold");
+    CHECK(d.blocks.back().content.text == "plain" && d.blocks.back().content.spans.empty());
+
+    // Anything else is still shown as written.
+    d = parse("<table><tr><td>1</td></tr></table>\n");
+    CHECK(d.blocks[0].kind == readmd::BlockKind::Code);
+    for (const char* bad : {"<", "</", "<a href=\"", "<!--", "<details><summary>", "</details></summary>\n",
+                            "<summary>x</summary>", "<p><details></p>"})
+        parse(bad);
+}
+
+void plain_text() {
+    readmd::Document d;
+    const std::string s = "# not a heading\r\n*not* italic\r:smile: <b>x</b>\n";
+    readmd::parse_plain(s.data(), s.size(), d);
+    REQUIRE(d.blocks.size() == 1);
+    CHECK(d.plain);
+    CHECK(d.blocks[0].content.text == "# not a heading\n*not* italic\n:smile: <b>x</b>");
+    CHECK(d.blocks[0].content.spans.empty() && d.links.empty());
+    readmd::parse_plain("", 0, d);
+    CHECK(d.blocks.empty() && d.plain);
+    readmd::parse_markdown("a", 1, d);
+    CHECK(!d.plain);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -183,6 +274,12 @@ int main(int argc, char** argv) {
         tables();
         entities_and_slugs();
         utf8_input();
+        marks_and_scripts();
+        emoji_names();
+        front_matter_block();
+        code_colours();
+        html_tags();
+        plain_text();
     }
     std::printf("%d failure(s)\n", g_failures);
     return g_failures == 0 ? 0 : 1;

@@ -46,6 +46,11 @@ const UINT32 kLightColors[] = {
     0xFFFFFF,  // kWhite
     0xFFFFFF,  // kBackground
     0xF6F8FA,  // kSidebar
+    0xFFF3A3,  // kMark
+    0xCF222E,  // kSynKeyword
+    0x0A3069,  // kSynString
+    0x6E7781,  // kSynComment
+    0x0550AE,  // kSynNumber
 };
 const UINT32 kDarkColors[] = {
     0xE6EDF3,  // kText
@@ -62,11 +67,74 @@ const UINT32 kDarkColors[] = {
     0xFFFFFF,  // kWhite
     0x0D1117,  // kBackground
     0x010409,  // kSidebar
+    0x6B5A10,  // kMark
+    0xFF7B72,  // kSynKeyword
+    0xA5D6FF,  // kSynString
+    0x8B949E,  // kSynComment
+    0x79C0FF,  // kSynNumber
 };
 static_assert(sizeof(kLightColors) / sizeof(kLightColors[0]) == kColorCount, "light colors");
 static_assert(sizeof(kDarkColors) / sizeof(kDarkColors[0]) == kColorCount, "dark colors");
 
 bool is_space(char c) { return c == ' ' || c == '\n' || c == '\t' || c == '\r'; }
+
+// Superscript and subscript: a run drawn small and moved up or down.
+// DirectWrite 1.0 cannot move a baseline, so the run is laid out on its own and
+// placed as an inline object.
+class Shifted final : public IDWriteInlineObject {
+public:
+    Shifted(IDWriteTextLayout* text, float width, float height, float baseline)
+        : text_(text), width_(width), height_(height), baseline_(baseline) {}
+
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override {
+        if (id == __uuidof(IUnknown) || id == __uuidof(IDWriteInlineObject)) {
+            *out = this;
+            AddRef();
+            return S_OK;
+        }
+        *out = nullptr;
+        return E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return InterlockedIncrement(&refs_); }
+    ULONG STDMETHODCALLTYPE Release() override {
+        const ULONG left = InterlockedDecrement(&refs_);
+        if (!left) delete this;
+        return left;
+    }
+    HRESULT STDMETHODCALLTYPE Draw(void* context, IDWriteTextRenderer* renderer, FLOAT x, FLOAT y, BOOL, BOOL,
+                                   IUnknown*) override {
+        return text_->Draw(context, renderer, x, y);
+    }
+    HRESULT STDMETHODCALLTYPE GetMetrics(DWRITE_INLINE_OBJECT_METRICS* m) override {
+        *m = {width_, height_, baseline_, FALSE};
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetOverhangMetrics(DWRITE_OVERHANG_METRICS* o) override {
+        *o = {};
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetBreakConditions(DWRITE_BREAK_CONDITION* before,
+                                                 DWRITE_BREAK_CONDITION* after) override {
+        *before = *after = DWRITE_BREAK_CONDITION_NEUTRAL;
+        return S_OK;
+    }
+
+private:
+    ComPtr<IDWriteTextLayout> text_;
+    float width_, height_, baseline_;
+    LONG refs_ = 1;
+};
+
+// Windows 8.1 (6.3) added colour fonts to Direct2D.
+bool has_color_fonts() {
+    OSVERSIONINFOEXW v = {};
+    v.dwOSVersionInfoSize = sizeof(v);
+    v.dwMajorVersion = 6;
+    v.dwMinorVersion = 3;
+    DWORDLONG mask = VerSetConditionMask(0, VER_MAJORVERSION, VER_GREATER_EQUAL);
+    mask = VerSetConditionMask(mask, VER_MINORVERSION, VER_GREATER_EQUAL);
+    return VerifyVersionInfoW(&v, VER_MAJORVERSION | VER_MINORVERSION, mask) != FALSE;
+}
 
 const wchar_t* bullet_for(int list_level) {
     switch (list_level) {
@@ -163,6 +231,7 @@ ComPtr<IDWriteTextFormat> DocumentView::make_format(const wchar_t* family, float
 bool DocumentView::init(ID2D1Factory* d2d, IDWriteFactory* dwrite) {
     d2d_ = d2d;
     dwrite_ = dwrite;
+    color_fonts_ = has_color_fonts();
     body_ = make_format(L"Segoe UI", kBodySize, DWRITE_FONT_WEIGHT_NORMAL);
     code_ = make_format(L"Consolas", kCodeSize, DWRITE_FONT_WEIGHT_NORMAL);
     for (int i = 0; i < 6; ++i)
@@ -228,6 +297,7 @@ void DocumentView::build_units() {
     headings_.clear();
     for (std::size_t bi = 0; bi < doc_.blocks.size(); ++bi) {
         const Block& b = doc_.blocks[bi];
+        if (hidden(b)) continue;
         Unit u;
         u.block = static_cast<std::uint32_t>(bi);
         if (b.kind == BlockKind::Heading)
@@ -311,6 +381,39 @@ void DocumentView::set_document(readmd::Document&& doc, const std::wstring& base
     columns_.clear();
     images_.clear();
     image_index_.clear();
+    // A summary line gets a triangle and becomes a link that opens its section.
+    for (Block& b : doc_.blocks) {
+        if (!b.fold_head) continue;
+        const bool open = doc_.fold_open[static_cast<std::size_t>(b.fold_head) - 1];
+        b.content.text.insert(0, open ? "\xE2\x96\xBE " : "\xE2\x96\xB8 ");
+        readmd::Span s;
+        s.end = static_cast<std::uint32_t>(b.content.text.size());
+        s.flags = readmd::kBold | readmd::kLink;
+        s.link = static_cast<int>(doc_.links.size());
+        doc_.links.push_back("readmd:fold:" + std::to_string(b.fold_head));
+        b.content.spans.assign(1, s);
+    }
+    reset_units();
+}
+
+bool DocumentView::hidden(const Block& b) const {
+    for (int id : b.folds)
+        if (!doc_.fold_open[static_cast<std::size_t>(id) - 1]) return true;
+    return false;
+}
+
+void DocumentView::toggle_fold(int id) {
+    if (id < 1 || static_cast<std::size_t>(id) > doc_.fold_open.size()) return;
+    const std::size_t i = static_cast<std::size_t>(id) - 1;
+    doc_.fold_open[i] = !doc_.fold_open[i];
+    for (Block& b : doc_.blocks)
+        if (b.fold_head == id) b.content.text.replace(0, 3, doc_.fold_open[i] ? "\xE2\x96\xBE" : "\xE2\x96\xB8");
+    cache_.clear();
+    reset_units();
+}
+
+void DocumentView::reset_units() {
+    cache_.clear();
     build_units();
     heights_.clear();
     sums_.clear();
@@ -364,9 +467,43 @@ ComPtr<IDWriteTextLayout> DocumentView::make_layout(const readmd::Inline& in, ID
             layout->SetFontSize(font_size * 0.88f, r);
             item.codes.push_back({a, b - a, -1});
         }
-        if (s.flags & readmd::kSuperscript) {
-            layout->SetFontSize(font_size * 0.72f, r);
+        if (s.flags & readmd::kUnderline) layout->SetUnderline(TRUE, r);
+        if (s.flags & readmd::kHighlight) item.marks.push_back({a, b - a, -1});
+        const Color syntax = (s.flags & readmd::kSynKeyword)   ? kSynKeyword
+                             : (s.flags & readmd::kSynString)  ? kSynString
+                             : (s.flags & readmd::kSynComment) ? kSynComment
+                             : (s.flags & readmd::kSynNumber)  ? kSynNumber
+                                                               : kColorCount;
+        if (syntax != kColorCount && brushes_[syntax]) layout->SetDrawingEffect(brushes_[syntax].Get(), r);
+        const bool shifted = (s.flags & (readmd::kSuperscript | readmd::kSubscript)) != 0;
+        if (s.flags & readmd::kFootnote) {
             if (brushes_[kLink]) layout->SetDrawingEffect(brushes_[kLink].Get(), r);
+        }
+        if (shifted && b - a <= 200) {
+            const float reduced = font_size * 0.72f;
+            ComPtr<IDWriteTextLayout> run;
+            if (SUCCEEDED(dwrite_->CreateTextLayout(item.text.c_str() + a, b - a, format, 1.0e6f, 1.0e6f,
+                                                    run.GetAddressOf()))) {
+                const DWRITE_TEXT_RANGE all = {0, b - a};
+                run->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                run->SetFontSize(reduced, all);
+                if (s.flags & readmd::kBold) run->SetFontWeight(DWRITE_FONT_WEIGHT_BOLD, all);
+                if (s.flags & readmd::kItalic) run->SetFontStyle(DWRITE_FONT_STYLE_ITALIC, all);
+                if ((s.flags & (readmd::kFootnote | readmd::kLink)) && brushes_[kLink])
+                    run->SetDrawingEffect(brushes_[kLink].Get(), all);
+                DWRITE_TEXT_METRICS tm = {};
+                DWRITE_LINE_METRICS lm = {};
+                UINT32 lines = 0;
+                run->GetMetrics(&tm);
+                if (SUCCEEDED(run->GetLineMetrics(&lm, 1, &lines))) {
+                    // Raised by a third of the text size, or lowered by a sixth.
+                    const float up = (s.flags & readmd::kSubscript) ? -0.16f * font_size : 0.34f * font_size;
+                    ComPtr<IDWriteInlineObject> object;
+                    object.Attach(new Shifted(run.Get(), tm.widthIncludingTrailingWhitespace, tm.height,
+                                              lm.baseline + up));
+                    layout->SetInlineObject(object.Get(), r);
+                }
+            }
         }
         if (s.flags & readmd::kImage) {
             // Alt text of an image that isn't shown.
@@ -387,7 +524,12 @@ ComPtr<IDWriteTextLayout> DocumentView::make_layout(const readmd::Inline& in, ID
 }
 
 void DocumentView::add_code_backgrounds(const TextItem& item, Laid& out) {
-    for (const Range& c : item.codes) {
+    add_backgrounds(item.marks, item, kMark, out);
+    add_backgrounds(item.codes, item, kInlineCodeBg, out);
+}
+
+void DocumentView::add_backgrounds(const std::vector<Range>& ranges, const TextItem& item, int color, Laid& out) {
+    for (const Range& c : ranges) {
         UINT32 count = 0;
         item.layout->HitTestTextRange(c.start, c.length, 0, 0, nullptr, 0, &count);
         if (count == 0) continue;
@@ -396,7 +538,7 @@ void DocumentView::add_code_backgrounds(const TextItem& item, Laid& out) {
         for (UINT32 i = 0; i < count; ++i) {
             D2D1_RECT_F r = D2D1::RectF(item.x + m[i].left - 3, item.y + m[i].top + 1,
                                         item.x + m[i].left + m[i].width + 3, item.y + m[i].top + m[i].height - 1);
-            out.fills.push_back({r, kInlineCodeBg, 3.0f});
+            out.fills.push_back({r, color, 3.0f});
         }
     }
 }
@@ -776,20 +918,22 @@ void DocumentView::build(int unit, Laid& out) {
         break;
     }
     case BlockKind::Code: {
-        if (!make_layout(whole ? b.content : slice(b.content, u.begin, u.end), format, avail - 2 * kCodePadding,
+        const float pad = doc_.plain ? 0.0f : kCodePadding;  // a text file has no box
+        if (!make_layout(whole ? b.content : slice(b.content, u.begin, u.end), format, avail - 2 * pad,
                          font_size, item))
             break;
         DWRITE_TEXT_METRICS m = {};
         item.layout->GetMetrics(&m);
-        item.x = x + kCodePadding;
-        item.y = y + (u.first ? kCodePadding : 0);
-        item.w = avail - 2 * kCodePadding;
+        item.x = x + pad;
+        item.y = y + (u.first ? pad : 0);
+        item.w = avail - 2 * pad;
         item.h = m.height;
         item.muted = false;
-        const float bottom = item.y + m.height + (u.last ? kCodePadding : 0);
+        const float bottom = item.y + m.height + (u.last ? pad : 0);
         // The backgrounds of neighbouring slices overlap, hiding the corners.
-        out.fills.push_back({D2D1::RectF(x, y - (u.first ? 0 : 8), x + avail, bottom + (u.last ? 0 : 8)),
-                             kCodeBg, 6.0f});
+        if (!doc_.plain)
+            out.fills.push_back({D2D1::RectF(x, y - (u.first ? 0 : 8), x + avail, bottom + (u.last ? 0 : 8)),
+                                 kCodeBg, 6.0f});
         y = bottom;
         has_text_item = true;
         break;
@@ -1001,7 +1145,10 @@ void DocumentView::paint(ID2D1RenderTarget* rt, float origin_x, float zoom, doub
         for (const TextItem& it : s.laid->items)
             if (it.layout)
                 rt->DrawTextLayout(D2D1::Point2F(it.x, it.y), it.layout.Get(),
-                                   brushes_[it.muted ? kMuted : kText].Get());
+                                   brushes_[it.muted ? kMuted : kText].Get(),
+                                   // 4 is D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT.
+                                   color_fonts_ ? static_cast<D2D1_DRAW_TEXT_OPTIONS>(4)
+                                                : D2D1_DRAW_TEXT_OPTIONS_NONE);
         for (const Marker& mk : s.laid->markers)
             rt->DrawTextLayout(D2D1::Point2F(mk.x, mk.y), mk.layout.Get(), brushes_[mk.muted ? kMuted : kText].Get());
         for (const Line& l : s.laid->lines) rt->DrawLine(l.a, l.b, brushes_[l.color].Get(), l.width);
