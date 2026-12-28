@@ -2,6 +2,7 @@
 // click. They use a real window that is never put on screen.
 // Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception.
 import AppKit
+import PDFKit
 
 private func openOffscreen(_ path: String) -> MarkdownDocument? {
     let url = URL(fileURLWithPath: path).standardizedFileURL
@@ -89,6 +90,38 @@ func selfTest(_ input: String) -> Bool {
     check(pictures(outside, folderOnly: true) == 0, "Quick Look does not")
     check(pictures("![w](https://example.com/x.png)", folderOnly: false) == 0, "a web picture is never loaded")
 
+    // Windows 1.1.0: the new styles, folded sections and text files.
+    func render(_ markdown: String, plain: Bool = false, folds: [Bool]? = nil) -> Rendered {
+        Renderer.render(Data(markdown.utf8), folder: folder, scale: 1, plain: plain, folds: folds)!
+    }
+    func has(_ key: NSAttributedString.Key, _ markdown: String) -> Bool {
+        let text = render(markdown).text
+        var found = false
+        text.enumerateAttribute(key, in: NSRange(location: 0, length: text.length)) { value, _, _ in
+            if value != nil { found = true }
+        }
+        return found
+    }
+    check(has(.backgroundColor, "==marked=="), "highlight")
+    check(has(.baselineOffset, "x^2^") && has(.baselineOffset, "H~2~O"), "superscript and subscript")
+    check(has(.underlineStyle, "<u>under</u>"), "an HTML tag")
+    check(render(":rocket:").text.string.hasPrefix("\u{1F680}"), "an emoji name")
+    check(render("---\ntitle: x\n---\n\nBody").text.string.hasPrefix("title: x"), "front matter is shown")
+    let colours = NSMutableSet()
+    let code = render("```c\nint a = 1; // note\n```").text
+    code.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: code.length)) { value, _, _ in
+        if let colour = value as? NSColor { colours.add(colour) }
+    }
+    check(colours.count > 1, "code is coloured")
+    let details = "<details>\n<summary>More</summary>\n\nhidden words\n\n</details>"
+    let closed = render(details)
+    check(closed.folds == [false] && !closed.text.string.contains("hidden words"), "a section starts folded")
+    check(render(details, folds: [true]).text.string.contains("hidden words"), "and opens")
+    check(render("# not a heading **x**", plain: true).text.string == "# not a heading **x**\n",
+          "a text file is shown as typed")
+    let old = Renderer.render(Data([0x63, 0x61, 0x66, 0xE9]), folder: nil, scale: 1, plain: true)
+    check(old?.text.string == "caf\u{E9}\n", "an old code page is read")
+
     document.close()
     return failures == 0
 }
@@ -134,4 +167,35 @@ func sendTest(_ base: String, shot: String?) -> Bool {
         }
     }
     return result == true && returned < 0.5 && ticks >= 10
+}
+
+/// Prints to a PDF without asking, and checks the page numbers on it.
+func printTest(_ input: String, to output: String, picture: String) -> Bool {
+    Settings.pageNumbers = true
+    defer { Settings.pageNumbers = false }
+    guard let document = openOffscreen(input) else { return false }
+    let file = URL(fileURLWithPath: output).standardizedFileURL
+    let settings: [NSPrintInfo.AttributeKey: Any] = [.jobDisposition: NSPrintInfo.JobDisposition.save,
+                                                     .jobSavingURL: file]
+    guard let operation = try? document.printOperation(withSettings: settings) else { return false }
+    operation.showsPrintPanel = false
+    operation.showsProgressPanel = false
+    guard operation.run(), let pdf = PDFDocument(url: file) else { return false }
+    var numbered = 0
+    var written = 0  // pages that hold more than their number
+    var all = ""
+    for i in 0..<pdf.pageCount {
+        let lines = (pdf.page(at: i)?.string ?? "").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        if lines.contains("\(i + 1)") { numbered += 1 }
+        if lines.filter({ !$0.isEmpty }).count > 1 { written += 1 }
+        all += lines.joined(separator: "\n")
+    }
+    let complete = all.contains("The footnote text.")
+    print("\(pdf.pageCount) pages, \(numbered) numbered, \(written) with text, end reached: \(complete)")
+    if let page = pdf.page(at: 0),
+       let tiff = page.thumbnail(of: NSSize(width: 900, height: 1200), for: .mediaBox).tiffRepresentation,
+       let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+        try? png.write(to: URL(fileURLWithPath: picture))
+    }
+    return pdf.pageCount > 1 && numbered == pdf.pageCount && written == pdf.pageCount && complete
 }

@@ -51,6 +51,24 @@ final class ReaderView: NSTextView {
         if event.deltaX > 0 { onBack?() } else if event.deltaX < 0 { onForward?() }
     }
 
+    var pageNumbers = false  // set on the copy that is printed
+
+    // The page number, at the bottom right of each printed page, in the
+    // footer the print system draws. Resizing the view to draw it by hand
+    // would throw the layout away.
+    override var pageHeader: NSAttributedString { NSAttributedString(string: "") }
+
+    override var pageFooter: NSAttributedString {
+        guard pageNumbers, Settings.pageNumbers, let operation = NSPrintOperation.current else {
+            return NSAttributedString(string: "")
+        }
+        let right = NSMutableParagraphStyle()
+        right.alignment = .right
+        return NSAttributedString(string: "\(operation.currentPage)", attributes: [
+            .font: NSFont.systemFont(ofSize: 9), .foregroundColor: NSColor.gray, .paragraphStyle: right,
+        ])
+    }
+
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
         centreColumn()

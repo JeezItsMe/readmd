@@ -12,12 +12,15 @@ struct Heading {
 }
 
 let markdownExtensions = ["md", "markdown", "mdown", "mkd", "mkdn"]
+let textExtensions = ["txt", "log"]  // shown exactly as typed
+let readableExtensions = markdownExtensions + textExtensions
 
 struct Rendered {
     let text: NSAttributedString
     /// Heading anchors ("#my-title") and where each one starts.
     let anchors: [String: Int]
     let headings: [Heading]  // levels 1 to 4, for the contents panel
+    let folds: [Bool]        // which <details> sections are open
 }
 
 final class Renderer {
@@ -30,6 +33,9 @@ final class Renderer {
     private var headings: [Heading] = []
     private var slugCounts: [String: Int] = [:]
     private var quotes: [Int32: NSTextBlock] = [:]
+    private var folds: [Bool] = []
+    private var plain = false
+    private var pictureLimit = CGFloat.greatestFiniteMagnitude  // the width of a printed page
 
     private init(doc: OpaquePointer, folder: URL?, scale: CGFloat, folderOnly: Bool) {
         self.doc = doc
@@ -38,13 +44,37 @@ final class Renderer {
         self.folderOnly = folderOnly
     }
 
-    static func render(_ data: Data, folder: URL?, scale: CGFloat, folderOnly: Bool = false) -> Rendered? {
-        let opened: OpaquePointer? = data.withUnsafeBytes { readmd_open($0.baseAddress, $0.count) }
+    /// `folds` is what the reader has opened and closed; nil keeps the file's own.
+    static func render(_ data: Data, folder: URL?, scale: CGFloat, folderOnly: Bool = false,
+                       plain: Bool = false, folds: [Bool]? = nil, pictureLimit: CGFloat? = nil) -> Rendered? {
+        let bytes = plain ? utf8(data) : data
+        let opened: OpaquePointer? = bytes.withUnsafeBytes {
+            plain ? readmd_open_plain($0.baseAddress, $0.count) : readmd_open($0.baseAddress, $0.count)
+        }
         guard let doc = opened else { return nil }
         defer { readmd_close(doc) }
         let renderer = Renderer(doc: doc, folder: folder, scale: scale, folderOnly: folderOnly)
+        renderer.plain = plain
+        if let limit = pictureLimit { renderer.pictureLimit = limit }
+        renderer.folds = (0..<readmd_fold_count(doc)).map { readmd_fold_open(doc, $0) != 0 }
+        if let chosen = folds, chosen.count == renderer.folds.count { renderer.folds = chosen }
         for index in 0..<readmd_block_count(doc) { renderer.add(index) }
-        return Rendered(text: renderer.out, anchors: renderer.anchors, headings: renderer.headings)
+        return Rendered(text: renderer.out, anchors: renderer.anchors, headings: renderer.headings,
+                        folds: renderer.folds)
+    }
+
+    /// Older tools write text in a code page. What isn't UTF-8 (or UTF-16 with
+    /// its mark) is read as Windows-1252, as the Windows app does on English PCs.
+    private static func utf8(_ data: Data) -> Data {
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return data }
+        if String(data: data, encoding: .utf8) != nil { return data }
+        guard let text = String(data: data, encoding: .windowsCP1252) else { return data }
+        return Data(text.utf8)
+    }
+
+    private func isOpen(_ fold: Int32) -> Bool {
+        let i = Int(fold) - 1
+        return i < 0 || i >= folds.count || folds[i]
     }
 
     private func metric(_ m: Theme.Metric) -> CGFloat { Theme.size(m) * scale }
@@ -54,6 +84,7 @@ final class Renderer {
     private func add(_ index: Int) {
         var block = readmd_block()
         readmd_get_block(doc, index, &block)
+        for i in 0..<block.fold_count where !isOpen(block.folds![i]) { return }  // folded away
 
         var textBlocks: [NSTextBlock] = []
         var listDepth = 0
@@ -66,6 +97,11 @@ final class Renderer {
             }
         }
         let indent = CGFloat(listDepth) * metric(.listIndent)
+
+        if block.fold_head > 0 {
+            addSummary(block, blocks: textBlocks, indent: indent)
+            return
+        }
 
         switch Int(block.kind) {
         case README_HEADING: addHeading(block, index: index, blocks: textBlocks, indent: indent)
@@ -84,6 +120,21 @@ final class Renderer {
         style.paragraphSpacing = gap
         style.lineHeightMultiple = Theme.size(.lineSpacing)
         return style
+    }
+
+    /// The line of a <details> section: clicking it opens or closes it.
+    private func addSummary(_ block: readmd_block, blocks: [NSTextBlock], indent: CGFloat) {
+        let size = metric(.body)
+        let style = paragraphStyle(blocks: blocks, indent: indent, gap: metric(.blockGap))
+        let start = out.length
+        let title = (isOpen(block.fold_head) ? "\u{25BE} " : "\u{25B8} ")
+            + string(block.content.text, block.content.length).replacingOccurrences(of: "\n", with: " ")
+        out.append(NSAttributedString(string: title, attributes: [
+            .font: Theme.font(size: size, mono: false, bold: true, italic: false),
+            .foregroundColor: Theme.color(.link),
+            .link: "readmd:fold:\(block.fold_head)",
+        ]))
+        finish(from: start, style: style, size: size)
     }
 
     private func addParagraph(_ block: readmd_block, blocks: [NSTextBlock], indent: CGFloat) {
@@ -135,21 +186,44 @@ final class Renderer {
     }
 
     private func addCode(_ block: readmd_block, blocks: [NSTextBlock], indent: CGFloat) {
-        let box = NSTextBlock()
-        box.backgroundColor = Theme.color(.codeBackground)
-        box.setContentWidth(100, type: .percentageValueType)
-        box.setWidth(metric(.codePadding), type: .absoluteValueType, for: .padding)
-        box.setWidth(indent, type: .absoluteValueType, for: .margin, edge: .minX)
-        box.setWidth(metric(.blockGap), type: .absoluteValueType, for: .margin, edge: .maxY)
-
-        let style = paragraphStyle(blocks: blocks + [box], indent: 0, gap: 0)
+        var outer = blocks
+        if !plain {
+            let box = NSTextBlock()
+            box.backgroundColor = Theme.color(.codeBackground)
+            box.setContentWidth(100, type: .percentageValueType)
+            box.setWidth(metric(.codePadding), type: .absoluteValueType, for: .padding)
+            box.setWidth(indent, type: .absoluteValueType, for: .margin, edge: .minX)
+            box.setWidth(metric(.blockGap), type: .absoluteValueType, for: .margin, edge: .maxY)
+            outer.append(box)
+        }
+        let style = paragraphStyle(blocks: outer, indent: 0, gap: 0)
         style.lineHeightMultiple = 1
-        let code = string(block.content.text, block.content.length)
-        out.append(NSAttributedString(string: code + "\n", attributes: [
+        let start = out.length
+        let attributes: [NSAttributedString.Key: Any] = [
             .font: Theme.font(size: metric(.code), mono: true, bold: false, italic: false),
             .foregroundColor: Theme.color(.text),
-            .paragraphStyle: style,
-        ]))
+        ]
+        let content = block.content
+        var done = 0
+        func run(_ from: Int, _ to: Int, _ color: Theme.Role) {
+            guard to > from else { return }
+            var coloured = attributes
+            coloured[.foregroundColor] = Theme.color(color)
+            out.append(NSAttributedString(string: string(content.text! + from, to - from), attributes: coloured))
+        }
+        for i in 0..<content.span_count {
+            let span = content.spans![i]
+            let from = max(done, min(Int(span.start), content.length))
+            let to = max(from, min(Int(span.end), content.length))
+            run(done, from, .text)
+            let color: Theme.Role = span.flags & 2048 != 0 ? .keyword : span.flags & 4096 != 0 ? .string
+                : span.flags & 8192 != 0 ? .comment : span.flags & 16384 != 0 ? .number : .text
+            run(from, to, color)
+            done = to
+        }
+        run(done, content.length, .text)
+        out.append(NSAttributedString(string: "\n", attributes: attributes))
+        out.addAttribute(.paragraphStyle, value: style, range: NSRange(location: start, length: out.length - start))
     }
 
     private func addRule(blocks: [NSTextBlock]) {
@@ -280,10 +354,13 @@ final class Renderer {
         ]
         if flags & 4 != 0 { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
         if code { attributes[.backgroundColor] = Theme.color(.inlineCodeBackground) }
-        if flags & 64 != 0 {
-            attributes[.font] = Theme.font(size: size * 0.75, mono: false, bold: isBold, italic: italic)
-            attributes[.baselineOffset] = size * 0.35
+        if flags & (64 | 128) != 0 {  // superscript, subscript
+            attributes[.font] = Theme.font(size: size * 0.72, mono: code, bold: isBold, italic: italic)
+            attributes[.baselineOffset] = flags & 128 != 0 ? -0.16 * size : 0.34 * size
         }
+        if flags & 256 != 0 { attributes[.backgroundColor] = Theme.color(.mark) }
+        if flags & 512 != 0 { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+        if flags & 1024 != 0 { attributes[.foregroundColor] = Theme.color(.link) }  // a footnote number
         if flags & 16 != 0, let link = span?.link, link >= 0 {
             attributes[.link] = String(cString: readmd_link(doc, Int(link)))
             attributes[.foregroundColor] = Theme.color(.link)
@@ -324,7 +401,7 @@ final class Renderer {
             out.append(NSAttributedString(string: alt.isEmpty ? "[image]" : "[\(alt)]", attributes: muted))
             return
         }
-        let widest = metric(.maxContentWidth) - 4 * metric(.pageMargin)
+        let widest = min(metric(.maxContentWidth) - 4 * metric(.pageMargin), pictureLimit)
         let ratio = min(scale, widest / image.size.width)
         let attachment = NSTextAttachment()
         attachment.image = image

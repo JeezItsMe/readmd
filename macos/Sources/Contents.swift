@@ -130,7 +130,7 @@ final class RootView: NSView {
     private func droppedFiles(_ sender: NSDraggingInfo) -> [URL] {
         let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
                                                          options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-        return urls.filter { markdownExtensions.contains($0.pathExtension.lowercased()) }
+        return urls.filter { readableExtensions.contains($0.pathExtension.lowercased()) }
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {

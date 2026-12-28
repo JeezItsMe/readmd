@@ -34,6 +34,15 @@ int main(void) {
 
 ---
 
+==Marked==, H~2~O, x^2^, <u>underlined</u> :rocket:
+
+<details>
+<summary>A folded section</summary>
+
+Hidden until opened.
+
+</details>
+
 ## A table
 
 | Left | Centre | Right |

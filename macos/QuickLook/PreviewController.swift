@@ -42,8 +42,14 @@ final class PreviewController: NSViewController, QLPreviewingController, NSTextV
             let data = try Data(contentsOf: url)
             _ = view  // loads it
             // The App Store build may not read other files: their pictures show as descriptions there.
-            guard let result = Renderer.render(data, folder: url.deletingLastPathComponent(), scale: 1,
-                                               folderOnly: true) else {
+            // Links do nothing in a preview, so folded sections are shown open.
+            let folder = url.deletingLastPathComponent()
+            var rendered = Renderer.render(data, folder: folder, scale: 1, folderOnly: true)
+            if let folds = rendered?.folds, folds.contains(false) {
+                rendered = Renderer.render(data, folder: folder, scale: 1, folderOnly: true,
+                                           folds: folds.map { _ in true })
+            }
+            guard let result = rendered else {
                 throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadCorruptFileError)
             }
             reader?.show(result.text)
