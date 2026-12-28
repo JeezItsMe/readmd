@@ -35,6 +35,7 @@ final class Renderer {
     private var quotes: [Int32: NSTextBlock] = [:]
     private var folds: [Bool] = []
     private var plain = false
+    private var pictureLimit = CGFloat.greatestFiniteMagnitude  // the width of a printed page
 
     private init(doc: OpaquePointer, folder: URL?, scale: CGFloat, folderOnly: Bool) {
         self.doc = doc
@@ -45,7 +46,7 @@ final class Renderer {
 
     /// `folds` is what the reader has opened and closed; nil keeps the file's own.
     static func render(_ data: Data, folder: URL?, scale: CGFloat, folderOnly: Bool = false,
-                       plain: Bool = false, folds: [Bool]? = nil) -> Rendered? {
+                       plain: Bool = false, folds: [Bool]? = nil, pictureLimit: CGFloat? = nil) -> Rendered? {
         let bytes = plain ? utf8(data) : data
         let opened: OpaquePointer? = bytes.withUnsafeBytes {
             plain ? readmd_open_plain($0.baseAddress, $0.count) : readmd_open($0.baseAddress, $0.count)
@@ -54,6 +55,7 @@ final class Renderer {
         defer { readmd_close(doc) }
         let renderer = Renderer(doc: doc, folder: folder, scale: scale, folderOnly: folderOnly)
         renderer.plain = plain
+        if let limit = pictureLimit { renderer.pictureLimit = limit }
         renderer.folds = (0..<readmd_fold_count(doc)).map { readmd_fold_open(doc, $0) != 0 }
         if let chosen = folds, chosen.count == renderer.folds.count { renderer.folds = chosen }
         for index in 0..<readmd_block_count(doc) { renderer.add(index) }
@@ -399,7 +401,7 @@ final class Renderer {
             out.append(NSAttributedString(string: alt.isEmpty ? "[image]" : "[\(alt)]", attributes: muted))
             return
         }
-        let widest = metric(.maxContentWidth) - 4 * metric(.pageMargin)
+        let widest = min(metric(.maxContentWidth) - 4 * metric(.pageMargin), pictureLimit)
         let ratio = min(scale, widest / image.size.width)
         let attachment = NSTextAttachment()
         attachment.image = image

@@ -341,7 +341,8 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         page.layoutManager?.allowsNonContiguousLayout = false  // every page has to be laid out
         info.dictionary()[NSPrintInfo.AttributeKey.headerAndFooter] = true
         let folder = fileURL?.deletingLastPathComponent()
-        if let result = Renderer.render(data, folder: folder, scale: 0.75, plain: isPlain, folds: folds) {
+        if let result = Renderer.render(data, folder: folder, scale: 0.75, plain: isPlain, folds: folds,
+                                        pictureLimit: width - 24) {  // within the printed column
             page.show(result.text)
         }
         if let container = page.textContainer { page.layoutManager?.ensureLayout(for: container) }
