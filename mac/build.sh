@@ -20,9 +20,18 @@ clang++ -c -O2 -std=c++17 -fno-exceptions -fno-rtti -Wall -Wextra \
 for arch in arm64 x86_64; do
     swiftc -O -swift-version 5 -target "$arch-apple-macos$min" \
         -import-objc-header "$root/mac/bridge/readmd_bridge.h" \
-        "$root"/mac/Sources/*.swift \
+        "$root"/mac/Sources/*.swift "$root/mac/QuickLook/PreviewController.swift" \
         "$out/bridge.o" "$out/core/libreadmd_core.a" "$out/core/libmd4c.a" -lc++ \
         -o "$out/ReadMD-$arch"
+    # Quick Look: the same drawing code, as an app extension.
+    swiftc -O -swift-version 5 -target "$arch-apple-macos$min" \
+        -parse-as-library -application-extension -module-name ReadMDQuickLook \
+        -import-objc-header "$root/mac/bridge/readmd_bridge.h" \
+        "$root/mac/Sources/Renderer.swift" "$root/mac/Sources/Theme.swift" \
+        "$root/mac/Sources/ReaderView.swift" "$root/mac/QuickLook/PreviewController.swift" \
+        "$out/bridge.o" "$out/core/libreadmd_core.a" "$out/core/libmd4c.a" -lc++ \
+        -Xlinker -e -Xlinker _NSExtensionMain \
+        -o "$out/ReadMDQuickLook-$arch"
 done
 
 rm -rf "$app"
@@ -46,6 +55,14 @@ if sips -s format png "$root/windows/res/readmd.ico" --out "$out/icon.png" >/dev
 else
     echo "warning: no icon"
 fi
+
+# The extension is signed first, in the sandbox macOS requires of it.
+appex="$app/Contents/PlugIns/ReadMDQuickLook.appex"
+mkdir -p "$appex/Contents/MacOS" "$appex/Contents/Resources"
+lipo -create "$out/ReadMDQuickLook-arm64" "$out/ReadMDQuickLook-x86_64" -output "$appex/Contents/MacOS/ReadMDQuickLook"
+cp "$root/mac/QuickLook/Info.plist" "$appex/Contents/Info.plist"
+cp -R "$app/Contents/Resources/Fonts" "$appex/Contents/Resources/Fonts"
+codesign --force --sign - --entitlements "$root/mac/QuickLook/QuickLook.entitlements" "$appex"
 
 codesign --force --sign - "$app"
 echo "Built $app"

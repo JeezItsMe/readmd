@@ -73,3 +73,46 @@ func selfTest(_ input: String) -> Bool {
     document.close()
     return failures == 0
 }
+
+private func save(_ view: NSView, to output: String) -> Bool {
+    guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
+    view.cacheDisplay(in: view.bounds, to: bitmap)
+    guard let png = bitmap.representation(using: .png, properties: [:]) else { return false }
+    return (try? png.write(to: URL(fileURLWithPath: output))) != nil
+}
+
+func quickLookShot(_ input: String, to output: String) -> Bool {
+    NSApplication.shared.appearance = NSAppearance(named: .aqua)
+    let preview = PreviewController()
+    var failed: Error?
+    preview.preparePreviewOfFile(at: URL(fileURLWithPath: input)) { failed = $0 }
+    preview.view.layoutSubtreeIfNeeded()
+    return failed == nil && save(preview.view, to: output)
+}
+
+/// Sends one report and checks that the app goes on running while it travels.
+func sendTest(_ base: String, shot: String?) -> Bool {
+    guard let url = URL(string: base), url.host == "127.0.0.1" else { return false }
+    var result: Bool?
+    var ticks = 0
+    let timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in ticks += 1 }
+    let started = Date()
+    sendReport(.feedback, "Your comment or suggestion:\nFrom the self-test.\n\n" + CrashReports.system(), to: url) {
+        result = $0
+    }
+    let returned = Date().timeIntervalSince(started)
+    while result == nil && Date().timeIntervalSince(started) < 30 {
+        RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05))
+    }
+    timer.invalidate()
+    print("send returned after \(returned)s, answer \(String(describing: result)), \(ticks) ticks while waiting")
+    if let output = shot {
+        NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        ReportWindow.sendFeedback()
+        if let view = NSApp.windows.first(where: { $0.title == "Send Feedback" })?.contentView {
+            view.layoutSubtreeIfNeeded()
+            _ = save(view, to: output)
+        }
+    }
+    return result == true && returned < 0.5 && ticks >= 10
+}

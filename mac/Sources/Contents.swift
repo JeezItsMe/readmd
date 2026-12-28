@@ -3,14 +3,6 @@
 // Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception.
 import AppKit
 
-struct Heading {
-    let level: Int
-    let title: String
-    let position: Int  // where it starts in the rendered text
-}
-
-let markdownExtensions = ["md", "markdown", "mdown", "mkd", "mkdn"]
-
 final class ContentsPanel: NSScrollView, NSTableViewDataSource, NSTableViewDelegate {
     private let table = NSTableView()
     private(set) var headings: [Heading] = []

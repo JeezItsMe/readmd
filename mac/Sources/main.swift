@@ -20,6 +20,21 @@ if arguments.count >= 3 && arguments[1] == "--selftest" {
     exit(selfTest(arguments[2]) ? 0 : 1)
 }
 
+// "--quicklook in.md out.png" draws what Finder's preview would show.
+if arguments.count >= 4 && arguments[1] == "--quicklook" {
+    exit(quickLookShot(arguments[2], to: arguments[3]) ? 0 : 1)
+}
+// "--sendtest http://127.0.0.1:port" sends to a stand-in for the report server.
+if arguments.count >= 3 && arguments[1] == "--sendtest" {
+    exit(sendTest(arguments[2], shot: arguments.count > 3 ? arguments[3] : nil) ? 0 : 1)
+}
+// "--crashtest folder" crashes on purpose, to check what the report holds.
+if arguments.count >= 3 && arguments[1] == "--crashtest" {
+    CrashReports.install(in: URL(fileURLWithPath: arguments[2]))
+    abort()
+}
+
+CrashReports.install(in: CrashReports.folder)
 let delegate = AppDelegate()
 application.delegate = delegate
 application.setActivationPolicy(.regular)

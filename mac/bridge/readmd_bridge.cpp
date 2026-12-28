@@ -2,6 +2,12 @@
 // Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception.
 #include "readmd_bridge.h"
 
+#include <execinfo.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <unistd.h>
+
+#include <cstring>
 #include <new>
 #include <string>
 #include <vector>
@@ -25,9 +31,53 @@ void fill(const readmd::Inline& in, readmd_inline* out) {
     out->span_count = in.spans.size();
 }
 
+// Everything the crash handler needs is prepared beforehand, and it only makes
+// calls that are safe inside a signal handler.
+char g_report_path[1024];
+char g_about[256];
+char g_stack[64 * 1024];  // room to report a stack overflow
+
+void put(int file, const char* text) {
+    ssize_t ignored = write(file, text, std::strlen(text));
+    (void)ignored;
+}
+
+void on_crash(int signal_number) {
+    int file = open(g_report_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (file >= 0) {
+        char number[4] = {static_cast<char>('0' + signal_number / 10 % 10),
+                          static_cast<char>('0' + signal_number % 10), '\n', 0};
+        put(file, g_about);
+        put(file, "Signal ");
+        put(file, number);
+        put(file, "Call stack\n");
+        // Module names, addresses and symbols; no paths.
+        void* frames[32];
+        backtrace_symbols_fd(frames, backtrace(frames, 32), file);
+        close(file);
+    }
+    signal(signal_number, SIG_DFL);  // macOS then ends the app as usual
+    raise(signal_number);
+}
+
 }  // namespace
 
 extern "C" {
+
+void readmd_catch_crashes(const char* path, const char* about) {
+    strlcpy(g_report_path, path, sizeof(g_report_path));
+    strlcpy(g_about, about, sizeof(g_about));
+    void* first[1];
+    backtrace(first, 1);  // loads what it needs now, not while crashing
+    stack_t alternate = {};
+    alternate.ss_sp = g_stack;
+    alternate.ss_size = sizeof(g_stack);
+    sigaltstack(&alternate, nullptr);
+    struct sigaction action = {};
+    action.sa_handler = on_crash;
+    action.sa_flags = SA_ONSTACK;
+    for (int number : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP}) sigaction(number, &action, nullptr);
+}
 
 readmd_doc* readmd_open(const void* bytes, size_t size) {
     readmd_doc* doc = new (std::nothrow) readmd_doc;

@@ -62,6 +62,10 @@ const char* readmd_link(const readmd_doc* doc, size_t index);
 // The anchor of a heading block, for "#..." links.
 const char* readmd_slug(readmd_doc* doc, size_t block);
 
+// From now on a crash writes `about` and the call stack to the file at `path`,
+// then ends the app as usual. Call once.
+void readmd_catch_crashes(const char* path, const char* about);
+
 // The design system (core/include/readmd/theme.h).
 uint32_t readmd_color(int dark, int color);
 float readmd_size(int size);

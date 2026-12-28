@@ -5,6 +5,14 @@
 // find and printing come from the text system.
 import AppKit
 
+struct Heading {
+    let level: Int
+    let title: String
+    let position: Int  // where it starts in the rendered text
+}
+
+let markdownExtensions = ["md", "markdown", "mdown", "mkd", "mkdn"]
+
 struct Rendered {
     let text: NSAttributedString
     /// Heading anchors ("#my-title") and where each one starts.

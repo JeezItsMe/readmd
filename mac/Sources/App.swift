@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.activate(ignoringOtherApps: true)
+        CrashReports.offer()
     }
 
     // A reader has nothing to show in an empty window: ask for a file instead.
@@ -128,6 +129,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         add(window, "Zoom", #selector(NSWindow.performZoom(_:)))
         submenu(window)
         NSApp.windowsMenu = window
+
+        let help = NSMenu(title: "Help")
+        add(help, "Send Feedback\u{2026}", #selector(sendFeedback(_:))).target = self
+        add(help, "Report a Problem\u{2026}", #selector(reportProblem(_:))).target = self
+        submenu(help)
+        NSApp.helpMenu = help
         return main
     }
 
@@ -152,6 +159,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             if let error = error { NSApp.presentError(error) }
         }
     }
+
+    // MARK: - Help
+
+    @objc private func sendFeedback(_ sender: Any?) { ReportWindow.sendFeedback() }
+    @objc private func reportProblem(_ sender: Any?) { ReportWindow.reportProblem() }
 
     // MARK: - View
 
