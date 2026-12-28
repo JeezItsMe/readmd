@@ -1326,8 +1326,13 @@ bool DocumentView::paginate_step(int budget) {
 
 void DocumentView::print_page(cairo_t* cr, double top, double bottom) {
     const int n = static_cast<int>(units_.size());
+    // Colour emoji reach a little below their line, more than their reported
+    // size says. The page with the line keeps that strip and the next page
+    // leaves it out; no letters start that close to the top of a line.
+    constexpr double kOverhang = 2;
+    const double above = top > 0 ? kOverhang : 0;
     cairo_save(cr);
-    cairo_rectangle(cr, 0, 0, content_w_, bottom - top);
+    cairo_rectangle(cr, 0, above, content_w_, bottom - top + kOverhang - above);
     cairo_clip(cr);
     cairo_translate(cr, -left_, -top);
     for (int pass = 0; pass < 2; ++pass)
