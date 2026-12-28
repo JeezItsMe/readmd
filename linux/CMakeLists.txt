@@ -6,15 +6,54 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+set(READMD_REPORT_URL "https://report.readmd.org/v1/report" CACHE STRING "Where Send posts a report")
+
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk4>=4.14)
+pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk4>=4.14 gio-unix-2.0 libsoup-3.0 fontconfig)
 
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../core ${CMAKE_CURRENT_BINARY_DIR}/core)
+set(READMD_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
+add_subdirectory(${READMD_ROOT}/core ${CMAKE_CURRENT_BINARY_DIR}/core)
 
-add_executable(readmd src/main.cpp)
-target_link_libraries(readmd PRIVATE readmd_core PkgConfig::GTK)
+# Everything that needs no window, shared with the tests.
+add_library(readmd_view STATIC src/view.cpp src/document_file.cpp)
+target_include_directories(readmd_view PUBLIC src)
+target_link_libraries(readmd_view PUBLIC readmd_core PkgConfig::GTK)
+target_compile_options(readmd_view PRIVATE -Wall -Wextra)
+
+add_executable(readmd
+    src/main.cpp src/window.cpp src/settings.cpp src/print.cpp src/feedback.cpp)
+target_link_libraries(readmd PRIVATE readmd_view ${CMAKE_DL_LIBS})
 target_compile_options(readmd PRIVATE -Wall -Wextra)
-target_compile_definitions(readmd PRIVATE READMD_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(readmd PRIVATE
+    READMD_VERSION="${PROJECT_VERSION}"
+    READMD_REPORT_URL="${READMD_REPORT_URL}"
+    READMD_SOURCE_FONTS="${READMD_ROOT}/core/fonts")
+
+option(READMD_BUILD_TESTS "Build the view tests (run with ctest)" OFF)
+if(READMD_BUILD_TESTS)
+    enable_testing()
+    add_executable(readmd_view_test tests/view_test.cpp)
+    target_link_libraries(readmd_view_test PRIVATE readmd_view)
+    add_test(NAME view COMMAND readmd_view_test)
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS readmd RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES data/org.readmd.ReadMD.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES ${READMD_ROOT}/branding/icon.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+    RENAME org.readmd.ReadMD.svg)
+install(DIRECTORY ${READMD_ROOT}/core/fonts/ DESTINATION ${CMAKE_INSTALL_DATADIR}/readmd/fonts)
+install(FILES ${READMD_ROOT}/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/readmd RENAME copyright)
+
+set(CPACK_GENERATOR DEB)
+set(CPACK_PACKAGE_NAME readmd)
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "A free, open-source Markdown reader")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Rays Studio <hello@readmd.org>")
+set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://readmd.org")
+set(CPACK_DEBIAN_PACKAGE_SECTION text)
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
+set(CPACK_STRIP_FILES ON)
+include(CPack)

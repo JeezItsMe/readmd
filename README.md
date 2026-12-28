@@ -35,7 +35,7 @@ Last updated: 2026-12-27
 | Windows (Win32 + Direct2D/DirectWrite) | Version 1.0.0 is in the Microsoft Store. Still to do: printing, portable zip, quality checks (startup time, bad and huge files, screen reader, languages, leaks) and a signed direct download. | [Windows](docs/authors-checklist.html#WIN) |
 | Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [Android](docs/authors-checklist.html#AND) |
 | Website | Live at readmd.org. Links to the Microsoft Store; other downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
-| Linux (C++17 + GTK 4) | Just started: build setup and a starter window that shows unstyled text. Not usable yet. | [Linux](docs/authors-checklist.html#OTH) |
+| Linux (C++17 + GTK 4) | Reader, printing and reports built and tested in Docker (Ubuntu 24.04). Not yet tried on a real desktop; not released. | [Linux](docs/authors-checklist.html#OTH) |
 | macOS, iOS | Not started. | |
 
 ## How it is tested
@@ -87,7 +87,7 @@ One number per release (`X.Y.Z`; the Microsoft Store shows `X.Y.Z.0`). Each rele
 | `core/` | Shared C++ core; md4c copy in `core/third_party/md4c` |
 | `windows/` | Windows app, installer and Store package |
 | `android/` | Android app |
-| `linux/` | Linux app (started) |
+| `linux/` | Linux app |
 | `website/` | readmd.org (static files) |
 | `branding/` | Icon, logo and Store screenshots |
 | `docs/` | The [Author's checklist](docs/authors-checklist.html) (decisions and to-dos) and the test report |
