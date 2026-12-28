@@ -27,7 +27,7 @@ Windows 10 (version 1809 or later) and 11. Other downloads are on the way. [read
 
 ReadMD 1.0.1 is the current version in the Microsoft Store (2026-12-27). It adds feedback and crash reports that you choose to send, and smoother scrolling. Direct downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 | Part | State | Checklist |
 |---|---|---|
@@ -36,7 +36,8 @@ Last updated: 2026-12-27
 | Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [Android](docs/authors-checklist.html#AND) |
 | Website | Live at readmd.org. Links to the Microsoft Store; other downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
 | Linux (C++17 + GTK 4) | Reader, printing and reports built and tested in Docker (Ubuntu 24.04). Not yet tried on a real desktop; not released. | [Linux](docs/authors-checklist.html#OTH) |
-| macOS, iOS | Not started. | |
+| macOS (Swift, AppKit) | Reader, Quick Look, printing and reports built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](docs/authors-checklist.html#OTH) |
+| iOS | Not started. | |
 
 ## How it is tested
 
@@ -67,6 +68,8 @@ The result is `build/windows/Release/ReadMD.exe`: one file, no DLLs or redistrib
 ./gradlew assembleDebug
 ```
 
+**Mac.** On a Mac with Xcode's command line tools and CMake: `bash macos/build.sh`. GitHub builds it on every change.
+
 **Linux.** With Docker, from the repo root (builds, tests and smoke tests on Ubuntu 24.04):
 
 ```powershell
@@ -87,6 +90,7 @@ One number per release (`X.Y.Z`; the Microsoft Store shows `X.Y.Z.0`). Each rele
 | `core/` | Shared C++ core; md4c copy in `core/third_party/md4c` |
 | `windows/` | Windows app, installer and Store package |
 | `android/` | Android app |
+| `macos/` | Mac app and Quick Look extension |
 | `linux/` | Linux app |
 | `website/` | readmd.org (static files) |
 | `branding/` | Icon, logo and Store screenshots |

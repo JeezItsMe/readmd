@@ -1,0 +1,80 @@
+# Builds the Mac app and draws the sample document with it, light and dark.
+# Mac minutes cost about ten times Linux ones, so this runs only when the Mac
+# app or the core changes.
+name: Mac
+
+on:
+  push:
+    branches: [main]
+    paths: ['macos/**', 'core/**', '.github/workflows/mac.yml']
+  pull_request:
+    paths: ['macos/**', 'core/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Mac
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: bash macos/build.sh
+
+      - name: Test links, back and forward, and the contents panel
+        run: build/mac/ReadMD.app/Contents/MacOS/ReadMD --selftest macos/test/sample.md
+
+      - name: Test sending a report, to a stand-in server that answers slowly
+        run: |
+          mkdir -p build/mac/shots
+          python3 macos/test/report_server.py build/mac/received.txt &
+          server=$!
+          sleep 1
+          build/mac/ReadMD.app/Contents/MacOS/ReadMD --sendtest http://127.0.0.1:8765 build/mac/shots/feedback.png
+          kill $server
+          cat build/mac/received.txt
+          grep -q '^POST /v1/report?kind=feedback&version=1.0.0$' build/mac/received.txt
+          grep -q 'From the self-test.' build/mac/received.txt
+
+      - name: Test the crash report
+        run: |
+          build/mac/ReadMD.app/Contents/MacOS/ReadMD --crashtest build/mac/crash || true
+          cat build/mac/crash/crash-*.new.txt
+          grep -q 'Call stack' build/mac/crash/crash-*.new.txt
+          ! grep -qE "/Users/|$USER" build/mac/crash/crash-*.new.txt
+
+      - name: Check Quick Look
+        run: |
+          appex=build/mac/ReadMD.app/Contents/PlugIns/ReadMDQuickLook.appex
+          codesign --verify --strict build/mac/ReadMD.app
+          pluginkit -a "$appex" || true
+          sleep 2
+          pluginkit -m -p com.apple.quicklook.preview | grep -i readmd || echo "warning: not registered on this runner"
+          build/mac/ReadMD.app/Contents/MacOS/ReadMD --quicklook macos/test/sample.md build/mac/shots/quicklook.png
+
+      - name: Draw the sample document
+        run: |
+          app=build/mac/ReadMD.app/Contents/MacOS/ReadMD
+          mkdir -p build/mac/shots
+          "$app" --snapshot macos/test/sample.md build/mac/shots/light.png
+          "$app" --snapshot macos/test/sample.md build/mac/shots/dark.png --dark
+          "$app" --window macos/test/sample.md build/mac/shots/window.png
+
+      - name: Pack
+        run: ditto -c -k --keepParent build/mac/ReadMD.app build/mac/ReadMD-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReadMD-mac
+          path: |
+            build/mac/ReadMD-mac.zip
+            build/mac/shots
+          retention-days: 14

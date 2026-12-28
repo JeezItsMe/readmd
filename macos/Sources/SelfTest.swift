@@ -1,0 +1,137 @@
+// ReadMD for macOS: checks the GitHub build runs on its Mac, where nobody can
+// click. They use a real window that is never put on screen.
+// Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception.
+import AppKit
+
+private func openOffscreen(_ path: String) -> MarkdownDocument? {
+    let url = URL(fileURLWithPath: path).standardizedFileURL
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    let document = MarkdownDocument()
+    document.fileURL = url
+    do { try document.read(from: data, ofType: "net.daringfireball.markdown") } catch { return nil }
+    document.makeWindowControllers()
+    document.root?.layoutSubtreeIfNeeded()
+    return document
+}
+
+func windowShot(_ input: String, to output: String, dark: Bool) -> Bool {
+    NSApplication.shared.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+    guard let document = openOffscreen(input), let root = document.root,
+          let bitmap = root.bitmapImageRepForCachingDisplay(in: root.bounds) else { return false }
+    root.cacheDisplay(in: root.bounds, to: bitmap)
+    guard let png = bitmap.representation(using: .png, properties: [:]) else { return false }
+    return (try? png.write(to: URL(fileURLWithPath: output))) != nil
+}
+
+func selfTest(_ input: String) -> Bool {
+    guard let document = openOffscreen(input), let root = document.root else {
+        print("FAIL: cannot open \(input)")
+        return false
+    }
+    var failures = 0
+    func check(_ passed: Bool, _ what: String) {
+        print("\(passed ? "ok  " : "FAIL") \(what)")
+        if !passed { failures += 1 }
+    }
+    func name() -> String { document.fileURL?.lastPathComponent ?? "" }
+    func y() -> CGFloat { root.scroll.contentView.bounds.origin.y }
+    let first = name()
+
+    check(root.panel.headings.count == 4, "contents lists the headings (\(root.panel.headings.count))")
+    check(root.panelShown, "contents panel shows in a wide window")
+    check(root.panel.selected == 0, "the first heading is marked at the top")
+    check(!document.canGoBack && !document.canGoForward, "no history yet")
+
+    document.open(link: "#a-table", newWindow: false)
+    let table = y()
+    check(table > 0, "a heading link scrolls down")
+    check(document.canGoBack, "and can be undone")
+    document.goBack(nil)
+    check(y() == 0, "back returns to the top")
+    document.goForward(nil)
+    check(y() == table, "forward returns to the heading")
+
+    document.open(link: "second.md", newWindow: false)
+    check(name() == "second.md", "a file link opens in the same window")
+    check(root.panel.headings.count == 2, "contents follows the file")
+    check(y() == 0, "the new file starts at the top")
+    document.goBack(nil)
+    check(name() == first && y() == table, "back returns to the first file and place")
+    document.goForward(nil)
+    check(name() == "second.md", "forward opens the second file again")
+
+    document.open(link: "missing.md", newWindow: false)
+    check(name() == "second.md", "a missing file changes nothing")
+    document.open(link: "file:///etc/hosts", newWindow: false)
+    check(name() == "second.md", "other schemes are refused")
+
+    root.setFrameSize(NSSize(width: 500, height: 700))
+    check(!root.panelShown, "no contents panel in a narrow window")
+    root.setFrameSize(NSSize(width: 920, height: 700))
+    check(root.panelShown, "it comes back when widened")
+
+    // Pictures: written into the file, beside it, and outside its folder.
+    let folder = URL(fileURLWithPath: input).standardizedFileURL.deletingLastPathComponent()
+    let dot = (try? Data(contentsOf: folder.appendingPathComponent("beside.png")))?.base64EncodedString() ?? ""
+    func pictures(_ markdown: String, folderOnly: Bool) -> Int {
+        guard let result = Renderer.render(Data(markdown.utf8), folder: folder, scale: 1,
+                                           folderOnly: folderOnly) else { return -1 }
+        var found = 0
+        result.text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: result.text.length)) { value, _, _ in
+            if value != nil { found += 1 }
+        }
+        return found
+    }
+    let outside = "![o](../../branding/store/1-reading.png)"
+    check(pictures("![e](data:image/png;base64,\(dot))", folderOnly: true) == 1, "an embedded picture shows")
+    check(pictures("![b](beside.png)", folderOnly: true) == 1, "a picture beside the file shows")
+    check(pictures(outside, folderOnly: false) == 1, "the app shows a picture from another folder")
+    check(pictures(outside, folderOnly: true) == 0, "Quick Look does not")
+    check(pictures("![w](https://example.com/x.png)", folderOnly: false) == 0, "a web picture is never loaded")
+
+    document.close()
+    return failures == 0
+}
+
+private func save(_ view: NSView, to output: String) -> Bool {
+    guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
+    view.cacheDisplay(in: view.bounds, to: bitmap)
+    guard let png = bitmap.representation(using: .png, properties: [:]) else { return false }
+    return (try? png.write(to: URL(fileURLWithPath: output))) != nil
+}
+
+func quickLookShot(_ input: String, to output: String) -> Bool {
+    NSApplication.shared.appearance = NSAppearance(named: .aqua)
+    let preview = PreviewController()
+    var failed: Error?
+    preview.preparePreviewOfFile(at: URL(fileURLWithPath: input)) { failed = $0 }
+    preview.view.layoutSubtreeIfNeeded()
+    return failed == nil && save(preview.view, to: output)
+}
+
+/// Sends one report and checks that the app goes on running while it travels.
+func sendTest(_ base: String, shot: String?) -> Bool {
+    guard let url = URL(string: base), url.host == "127.0.0.1" else { return false }
+    var result: Bool?
+    var ticks = 0
+    let timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in ticks += 1 }
+    let started = Date()
+    sendReport(.feedback, "Your comment or suggestion:\nFrom the self-test.\n\n" + CrashReports.system(), to: url) {
+        result = $0
+    }
+    let returned = Date().timeIntervalSince(started)
+    while result == nil && Date().timeIntervalSince(started) < 30 {
+        RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05))
+    }
+    timer.invalidate()
+    print("send returned after \(returned)s, answer \(String(describing: result)), \(ticks) ticks while waiting")
+    if let output = shot {
+        NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        ReportWindow.sendFeedback()
+        if let view = NSApp.windows.first(where: { $0.title == "Send Feedback" })?.contentView {
+            view.layoutSubtreeIfNeeded()
+            _ = save(view, to: output)
+        }
+    }
+    return result == true && returned < 0.5 && ticks >= 10
+}
