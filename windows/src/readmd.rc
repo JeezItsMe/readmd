@@ -25,6 +25,16 @@ BEGIN
     PUSHBUTTON "Close", IDCANCEL, 262, 210, 50, 14
 END
 
+// Shown while a document is being printed.
+110 DIALOGEX 0, 0, 200, 56
+STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Printing"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT "", 101, 8, 12, 184, 10
+    PUSHBUTTON "Cancel", IDCANCEL, 142, 34, 50, 14
+END
+
 // Windows shows FileDescription as the app's name in "Open with".
 1 VERSIONINFO
 FILEVERSION 1,1,0,0

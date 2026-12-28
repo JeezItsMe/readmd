@@ -159,6 +159,59 @@ void print_number(HDC dc, int page, const RECT& area, int dpy) {
     SelectObject(dc, old);
     DeleteObject(font);
 }
+
+// Printing more pages than this asks first. Above the second number it also warns:
+// Windows' PDF printer holds about 1 MB for each page and leaves pages out when
+// its memory runs out.
+constexpr int kAskAbove = 50, kWarnAbove = 3000;
+
+// The small window shown while pages are prepared and printed. ReadMD's own
+// window is disabled meanwhile, and messages are handled between pages, so
+// Windows doesn't see a program that has stopped answering.
+class Progress {
+public:
+    explicit Progress(HWND owner) : owner_(owner) {
+        EnableWindow(owner_, FALSE);
+        window_ = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(110), owner_, proc,
+                                     reinterpret_cast<LPARAM>(&cancelled_));
+        if (window_) ShowWindow(window_, SW_SHOW);
+    }
+    ~Progress() { close(); }
+    void close() {
+        if (!window_) return;
+        EnableWindow(owner_, TRUE);  // first, so the focus comes back to it
+        DestroyWindow(window_);
+        window_ = nullptr;
+    }
+    // Shows the text and handles waiting input. False once Cancel was pressed.
+    bool step(const std::wstring& text) {
+        if (window_) SetDlgItemTextW(window_, 101, text.c_str());
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {  // Windows is closing us: hand it on
+                PostQuitMessage(static_cast<int>(msg.wParam));
+                return false;
+            }
+            if (window_ && IsDialogMessageW(window_, &msg)) continue;
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        return !cancelled_;
+    }
+
+private:
+    static INT_PTR CALLBACK proc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
+        if (message == WM_INITDIALOG) {
+            SetWindowLongPtrW(window, DWLP_USER, lp);
+            return TRUE;
+        }
+        if (message != WM_COMMAND || LOWORD(wp) != IDCANCEL) return FALSE;
+        *reinterpret_cast<bool*>(GetWindowLongPtrW(window, DWLP_USER)) = true;
+        return TRUE;
+    }
+    HWND owner_, window_ = nullptr;
+    bool cancelled_ = false;
+};
 }  // namespace
 
 void show_page_setup(HWND owner) {
@@ -264,24 +317,49 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
         view.copy_for_print(paper);
         const float sx = dpx / 96.0f, sy = dpy / 96.0f;
         const float width = (area.right - area.left) / sx;
-        const std::vector<double> breaks = paper.paginate(width, (area.bottom - area.top) / sy);
+        Progress progress(owner);
+        bool wanted = progress.step(L"Preparing pages...");
+        std::vector<double> breaks;
+        if (wanted)
+            breaks = paper.paginate(width, (area.bottom - area.top) / sy, [&](int done) {
+                return wanted = progress.step(L"Preparing pages: " + std::to_wstring(done));
+            });
         const int pages = static_cast<int>(breaks.size()) - 1;
         int from = 1, to = pages;
         if (pd.Flags & PD_PAGENUMS) {
             from = std::max<int>(1, range.nFromPage);
             to = std::min<int>(pages, range.nToPage);
         }
-        if (from > to) {
+        const int copies = std::max<int>(1, pd.nCopies);
+        const long long total = static_cast<long long>(std::max(0, to - from + 1)) * copies;
+        if (wanted && total > kAskAbove) {
+            progress.close();
+            std::wstring ask = L"This will print " + std::to_wstring(total) + L" pages. Print them?";
+            UINT style = MB_YESNO | MB_ICONQUESTION;
+            if (total > kWarnAbove) {
+                ask += L"\n\nA PDF this long can come out with pages missing if the PC runs short of memory. "
+                       L"Printing it in parts, with a page range, is safer.";
+                style = MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2;
+            }
+            wanted = MessageBoxW(owner, ask.c_str(), L"ReadMD", style) == IDYES;
+        }
+        if (!wanted) {
+            // Cancelled: nothing has gone to the printer.
+        } else if (from > to) {
             tell(owner, L"The document has no such pages.");
         } else {
             DOCINFOW info = {};
             info.cbSize = sizeof(info);
             info.lpszDocName = title.c_str();
             if (StartDocW(dc, &info) > 0) {
+                Progress sending(owner);
+                long long sent = 0;
                 bool good = true;
-                for (int copy = 0; good && copy < std::max<int>(1, pd.nCopies); ++copy) {
+                for (int copy = 0; good && wanted && copy < copies; ++copy) {
                     for (int p = from; good && p <= to; ++p) {
-                        if (StartPage(dc) <= 0) {
+                        wanted = sending.step(L"Printing page " + std::to_wstring(++sent) + L" of " +
+                                              std::to_wstring(total));
+                        if (!wanted) break;                        if (StartPage(dc) <= 0) {
                             good = false;
                             break;
                         }
@@ -291,7 +369,10 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
                         good = EndPage(dc) > 0;
                     }
                 }
-                if (good) {
+                sending.close();
+                if (!wanted) {
+                    AbortDoc(dc);
+                } else if (good) {
                     EndDoc(dc);
                 } else {
                     AbortDoc(dc);
@@ -323,7 +404,7 @@ void DocumentView::copy_for_print(DocumentView& out) const {
     out.reset_units();
 }
 
-std::vector<double> DocumentView::paginate(float width, double page_height) {
+std::vector<double> DocumentView::paginate(float width, double page_height, const std::function<bool(int)>& more) {
     layout(width + 2 * 32.0f);  // the screen layout's side margins, not printed
     const int n = static_cast<int>(units_.size());
     std::vector<double> breaks(1, 0.0);
@@ -387,10 +468,70 @@ std::vector<double> DocumentView::paginate(float width, double page_height) {
         breaks.push_back(cut);
         top = cut;
         trim_cache(first, k);
+        if (!more(static_cast<int>(breaks.size()) - 1)) return breaks;
     }
 }
 
 namespace {
+
+// True for the colour emoji font.
+bool is_colour_font(IDWriteFontFace* face) {
+    const void* data = nullptr;
+    UINT32 size = 0;
+    void* context = nullptr;
+    BOOL found = FALSE;
+    if (FAILED(face->TryGetFontTable(DWRITE_MAKE_OPENTYPE_TAG('C', 'O', 'L', 'R'), &data, &size, &context, &found)))
+        return false;
+    if (found) face->ReleaseFontTable(context);
+    return found != FALSE;
+}
+
+// Turns a glyph's outline into a GDI path.
+class PathSink final : public IDWriteGeometrySink {
+public:
+    PathSink(HDC dc, float x0, float y0, float sx, float sy) : dc_(dc), x0_(x0), y0_(y0), sx_(sx), sy_(sy) {}
+
+    // These objects live on the stack.
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override {
+        if (id == __uuidof(IUnknown) || id == __uuidof(ID2D1SimplifiedGeometrySink)) {
+            *out = this;
+            return S_OK;
+        }
+        *out = nullptr;
+        return E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    void STDMETHODCALLTYPE SetFillMode(D2D1_FILL_MODE mode) override {
+        SetPolyFillMode(dc_, mode == D2D1_FILL_MODE_WINDING ? WINDING : ALTERNATE);
+    }
+    void STDMETHODCALLTYPE SetSegmentFlags(D2D1_PATH_SEGMENT) override {}
+    void STDMETHODCALLTYPE BeginFigure(D2D1_POINT_2F start, D2D1_FIGURE_BEGIN) override {
+        const POINT p = at(start);
+        MoveToEx(dc_, p.x, p.y, nullptr);
+    }
+    void STDMETHODCALLTYPE AddLines(const D2D1_POINT_2F* points, UINT32 count) override {
+        for (UINT32 i = 0; i < count; ++i) {
+            const POINT p = at(points[i]);
+            LineTo(dc_, p.x, p.y);
+        }
+    }
+    void STDMETHODCALLTYPE AddBeziers(const D2D1_BEZIER_SEGMENT* curves, UINT32 count) override {
+        for (UINT32 i = 0; i < count; ++i) {
+            const POINT p[3] = {at(curves[i].point1), at(curves[i].point2), at(curves[i].point3)};
+            PolyBezierTo(dc_, p, 3);
+        }
+    }
+    void STDMETHODCALLTYPE EndFigure(D2D1_FIGURE_END) override { CloseFigure(dc_); }
+    HRESULT STDMETHODCALLTYPE Close() override { return S_OK; }
+
+private:
+    POINT at(D2D1_POINT_2F p) const {
+        return {static_cast<LONG>(std::lround(x0_ + p.x * sx_)), static_cast<LONG>(std::lround(y0_ + p.y * sy_))};
+    }
+    HDC dc_;
+    float x0_, y0_, sx_, sy_;
+};
 
 // Draws DirectWrite text on a GDI printer. Coordinates arrive in page DIPs.
 class GdiText final : public IDWriteTextRenderer {
@@ -433,7 +574,12 @@ public:
                                            const DWRITE_GLYPH_RUN* run, const DWRITE_GLYPH_RUN_DESCRIPTION*,
                                            IUnknown* effect) override {
         if (!run->glyphCount || y(baseline) < first_row || y(baseline) > last_row) return S_OK;
-        LOGFONTW font = {};
+        // Emoji are drawn as shapes: as text, Windows' PDF printer keeps the
+        // large emoji font once for every page and runs out of memory.
+        if (is_colour_font(run->fontFace)) {
+            outline(left, baseline, run, color_of(effect));
+            return S_OK;
+        }        LOGFONTW font = {};
         if (FAILED(gdi_->ConvertFontFaceToLOGFONT(run->fontFace, &font))) return S_OK;
         font.lfHeight = -static_cast<LONG>(std::lround(run->fontEmSize * sy_));
         font.lfWidth = 0;
@@ -489,6 +635,18 @@ public:
     }
 
 private:
+    void outline(float left, float baseline, const DWRITE_GLYPH_RUN* run, COLORREF c) {
+        PathSink sink(dc_, x0_ + left * sx_, y0_ + baseline * sy_, sx_, sy_);
+        if (!BeginPath(dc_)) return;
+        run->fontFace->GetGlyphRunOutline(run->fontEmSize, run->glyphIndices, run->glyphAdvances, run->glyphOffsets,
+                                          run->glyphCount, run->isSideways, (run->bidiLevel & 1) != 0, &sink);
+        EndPath(dc_);
+        const HGDIOBJ brush = CreateSolidBrush(c);
+        const HGDIOBJ old = SelectObject(dc_, brush);
+        FillPath(dc_);
+        SelectObject(dc_, old);
+        DeleteObject(brush);
+    }
     void bar(float left, float top, float width, float height, COLORREF c) {
         fill(x(left), y(top), x(left + width), y(top + height), c);
     }

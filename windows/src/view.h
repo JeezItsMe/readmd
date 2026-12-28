@@ -12,6 +12,8 @@
 #include <wincodec.h>
 #include <wrl/client.h>
 
+#include <functional>
+
 #include <map>
 #include <string>
 #include <vector>
@@ -82,7 +84,8 @@ public:
     // Printing (print.cpp). A copy with every section open; page boundaries
     // for a page of the given size in DIPs; and one page drawn with GDI.
     void copy_for_print(DocumentView& out) const;
-    std::vector<double> paginate(float width, double page_height);
+    // `more` is told the pages so far after each one; false stops early.
+    std::vector<double> paginate(float width, double page_height, const std::function<bool(int)>& more);
     void print_page(HDC dc, const RECT& area, float sx, float sy, double top, double bottom);
 
     // Device resources. Call with null when the render target is discarded.
