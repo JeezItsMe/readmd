@@ -25,7 +25,16 @@ enum SpanFlag : unsigned {
     kCode = 1u << 3,       // inline code
     kLink = 1u << 4,       // Span::link indexes Document::links (the href)
     kImage = 1u << 5,      // image alt text; Span::image indexes Document::links (the src)
-    kSuperscript = 1u << 6,  // footnote references
+    kSuperscript = 1u << 6,
+    kSubscript = 1u << 7,
+    kHighlight = 1u << 8,  // ==marked==
+    kUnderline = 1u << 9,
+    kFootnote = 1u << 10,  // a footnote reference (also kSuperscript)
+    // Code colouring, on the spans of a Code block.
+    kSynKeyword = 1u << 11,
+    kSynString = 1u << 12,
+    kSynComment = 1u << 13,
+    kSynNumber = 1u << 14,
 };
 
 // A styled run of Inline::text, [start, end) in UTF-8 bytes. Runs are
@@ -88,17 +97,28 @@ struct Block {
     Inline content;         // Heading, Paragraph, Code
     std::string info;       // Code: language from the fence, if any
     Table table;            // Table
+    // <details>: the folds this block sits inside (1-based ids), and on a
+    // summary line the fold it opens and closes (0 = not a summary).
+    std::vector<int> folds;
+    int fold_head = 0;
 };
 
 struct Document {
     std::vector<Block> blocks;
     std::vector<std::string> links;  // link targets and image sources, UTF-8
+    std::vector<bool> fold_open;     // fold id - 1 -> starts open
+    bool plain = false;              // a text file, shown as typed
 };
 
-// Parses Markdown with GitHub extensions. The input is UTF-8 (a leading BOM
+// Parses Markdown with GitHub extensions, ==highlight==, ^superscript^,
+// ~subscript~, emoji names, front matter and common HTML tags. The input is UTF-8 (a leading BOM
 // is skipped), or UTF-16 of either byte order starting with its BOM.
 // Returns false only if md4c fails (out of memory).
 bool parse_markdown(const char* text, std::size_t size, Document& out);
+
+// A text or log file: one block holding the text exactly as typed, with no
+// Markdown read into it. Same encodings as parse_markdown.
+void parse_plain(const char* text, std::size_t size, Document& out);
 
 // GitHub-style heading anchor ("My Title!" -> "my-title"), for "#..." links.
 std::string heading_slug(const std::string& text);

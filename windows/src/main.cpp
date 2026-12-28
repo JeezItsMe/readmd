@@ -20,6 +20,7 @@
 
 #include "assoc.h"
 #include "feedback.h"
+#include "print.h"
 #include "version.h"
 #include "readmd/document.h"
 #include "view.h"
@@ -64,6 +65,8 @@ enum CommandId : UINT {
     IDM_FEEDBACK,
     IDM_PROBLEM,
     IDM_ABOUT,
+    IDM_PRINT,
+    IDM_PAGE_SETUP,
     IDM_RECENT_FIRST = 1000,  // + index into the recent list
 };
 
@@ -274,6 +277,34 @@ std::wstring file_name_of(const std::wstring& path) {
 
 bool same_path(const std::wstring& a, const std::wstring& b) { return _wcsicmp(a.c_str(), b.c_str()) == 0; }
 
+// Files shown exactly as typed.
+bool is_plain_text_path(const std::wstring& path) {
+    const std::size_t n = path.size();
+    return n > 4 && (_wcsicmp(path.c_str() + n - 4, L".txt") == 0 || _wcsicmp(path.c_str() + n - 4, L".log") == 0);
+}
+
+// Older tools write text in the PC's own code page. If it isn't UTF-8 (or
+// UTF-16 with its mark), read it that way, as Notepad does.
+void to_utf8(std::string& bytes) {
+    if (bytes.empty() || bytes.size() > 0x7FFFFFFF) return;
+    const auto first = static_cast<unsigned char>(bytes[0]);
+    if (first == 0xFF || first == 0xFE) return;
+    const int n = static_cast<int>(bytes.size());
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), n, nullptr, 0)) return;
+    // Not CP_ACP: the manifest makes that UTF-8 on newer Windows.
+    DWORD page = 1252;
+    GetLocaleInfoW(LOCALE_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE | LOCALE_RETURN_NUMBER,
+                   reinterpret_cast<wchar_t*>(&page), sizeof(page) / sizeof(wchar_t));
+    const int count = MultiByteToWideChar(page, 0, bytes.data(), n, nullptr, 0);
+    if (count <= 0) return;
+    std::wstring wide(static_cast<std::size_t>(count), L'\0');
+    MultiByteToWideChar(page, 0, bytes.data(), n, &wide[0], count);
+    const int size = WideCharToMultiByte(CP_UTF8, 0, wide.data(), count, nullptr, 0, nullptr, nullptr);
+    if (size <= 0) return;
+    bytes.resize(static_cast<std::size_t>(size));
+    WideCharToMultiByte(CP_UTF8, 0, wide.data(), count, &bytes[0], size, nullptr, nullptr);
+}
+
 bool is_markdown_path(const std::wstring& path) {
     std::size_t dot = path.find_last_of(L'.');
     std::size_t slash = path.find_last_of(L"\\/");
@@ -281,7 +312,7 @@ bool is_markdown_path(const std::wstring& path) {
     std::wstring ext = path.substr(dot);
     for (wchar_t& c : ext) c = static_cast<wchar_t>(towlower(c));
     return ext == L".md" || ext == L".markdown" || ext == L".mdown" || ext == L".mkd" || ext == L".mkdn" ||
-           ext == L".txt";
+           is_plain_text_path(path);
 }
 
 // "C:\very\long\...\file.md" for menus.
@@ -479,6 +510,7 @@ private:
     bool on_gesture(LPARAM lp);  // false: pass to DefWindowProc
     void show_shortcuts();
     void make_default_app();
+    void offer_default_app();
     void paint_zoom_badge(float right, float bottom);
     void show_zoom_badge();
 
@@ -727,7 +759,10 @@ bool App::load(const std::wstring& path, bool quiet) {
         return false;
     }
     readmd::Document doc;
-    if (!readmd::parse_markdown(bytes.data(), bytes.size(), doc)) {
+    if (is_plain_text_path(path)) {
+        to_utf8(bytes);
+        readmd::parse_plain(bytes.data(), bytes.size(), doc);
+    } else if (!readmd::parse_markdown(bytes.data(), bytes.size(), doc)) {
         if (!quiet) MessageBoxW(hwnd_, L"Could not read this file as Markdown.", kAppName, MB_OK | MB_ICONERROR);
         return false;
     }
@@ -809,7 +844,7 @@ void App::show_open_dialog() {
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = hwnd_;
     ofn.lpstrFilter = L"Markdown files (*.md;*.markdown;*.mdown;*.mkd)\0*.md;*.markdown;*.mdown;*.mkd\0"
-                      L"Text files (*.txt)\0*.txt\0"
+                      L"Text and log files (*.txt;*.log)\0*.txt;*.log\0"
                       L"All files (*.*)\0*.*\0";
     ofn.lpstrFile = file;
     ofn.nMaxFile = static_cast<DWORD>(sizeof(file) / sizeof(file[0]));
@@ -1089,6 +1124,16 @@ void App::scroll_to_anchor(const std::string& fragment) {
 // links to Markdown files open in ReadMD. Nothing else is launched.
 void App::activate_link(const std::string& href, bool new_window) {
     if (href.empty()) return;
+    if (href.compare(0, 12, "readmd:fold:") == 0) {  // a <details> summary line
+        const double at = position();
+        view_.toggle_fold(std::atoi(href.c_str() + 12));
+        stop_glide();
+        view_.layout(doc_view_width());
+        scroll_ = view_.realize(view_.scroll_for_position(at), doc_view_height());
+        update_scrollbar();
+        InvalidateRect(hwnd_, nullptr, FALSE);
+        return;
+    }
     if (href[0] == '#' && new_window) {
         launch_window(path_, href.substr(1));
         return;
@@ -1182,7 +1227,7 @@ void App::make_default_app() {
         return;
     }
     if (is_default_markdown_app()) {
-        MessageBoxW(hwnd_, L"ReadMD already opens .md files.", kAppName, MB_OK | MB_ICONINFORMATION);
+        MessageBoxW(hwnd_, L"ReadMD opens your .md files.", kAppName, MB_OK | MB_ICONINFORMATION);
         return;
     }
     if (default_apps_in_settings()) {
@@ -1206,12 +1251,29 @@ void App::make_default_app() {
                     kAppName, MB_OK | MB_ICONINFORMATION);
 }
 
+// Asked once, on the first start where another app (or none) opens .md files.
+// A Store package runs nothing at install time, so this is the earliest chance.
+void App::offer_default_app() {
+    {
+        RegKey key;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, kSettingsKey, 0, KEY_READ, &key.h) == ERROR_SUCCESS &&
+            read_dword(key.h, L"AskedDefault", 0) != 0)
+            return;
+    }
+    if (is_default_markdown_app()) return;
+    save_dword(L"AskedDefault", 1);  // before asking, so a second window does not ask too
+    if (MessageBoxW(hwnd_, L"Open .md files with ReadMD?\n\nYou can also do this later from the File menu.",
+                    kAppName, MB_YESNO | MB_ICONQUESTION) == IDYES)
+        make_default_app();
+}
+
 void App::show_shortcuts() {
     MessageBoxW(hwnd_,
                 L"Ctrl+O\tOpen files (each extra file gets its own window)\n"
                 L"Ctrl+N\tNew window\n"
                 L"F5, Ctrl+R\tReload\n"
                 L"Alt+F, R\tOpen a recent file\n"
+                L"Ctrl+P\tPrint\n"
                 L"\n"
                 L"Ctrl+C\tCopy\n"
                 L"Ctrl+A\tSelect all\n"
@@ -1300,6 +1362,11 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
             save_recent(settings_.recent);
             return 0;
         case IDM_EXIT: DestroyWindow(hwnd_); return 0;
+        case IDM_PRINT:
+            if (view_.has_document())
+                print_document(hwnd_, view_, d2d_.Get(), dwrite_.Get(), path_.substr(path_.find_last_of(L'\\') + 1));
+            return 0;
+        case IDM_PAGE_SETUP: show_page_setup(hwnd_); return 0;
         case IDM_COPY: copy_selection(); return 0;
         case IDM_SELECT_ALL:
             view_.select_all();
@@ -1336,7 +1403,10 @@ LRESULT App::handle(UINT msg, WPARAM wp, LPARAM lp) {
         break;
     }
 
-    case kWmOfferCrashReport: offer_crash_report(hwnd_); return 0;
+    case kWmOfferCrashReport:
+        offer_crash_report(hwnd_);
+        offer_default_app();  // after the report window, never over it
+        return 0;
 
     case WM_INITMENUPOPUP: {
         HMENU popup = reinterpret_cast<HMENU>(wp);
@@ -1682,6 +1752,9 @@ HMENU App::build_menu() {
     AppendMenuW(file, MF_POPUP, reinterpret_cast<UINT_PTR>(recent_menu_), L"Open &Recent");
     AppendMenuW(file, MF_STRING, IDM_RELOAD, L"Re&load\tF5");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(file, MF_STRING, IDM_PAGE_SETUP, L"Page Set&up...");
+    AppendMenuW(file, MF_STRING, IDM_PRINT, L"&Print...\tCtrl+P");
+    AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, IDM_SET_DEFAULT, L"Make ReadMD the &default for .md files...");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, IDM_EXIT, L"E&xit\tAlt+F4");
@@ -1764,6 +1837,7 @@ bool App::init(HINSTANCE instance, int show) {
     ACCEL accels[] = {
         {FCONTROL | FVIRTKEY, 'O', IDM_OPEN},
         {FCONTROL | FVIRTKEY, 'N', IDM_NEW_WINDOW},
+        {FCONTROL | FVIRTKEY, 'P', IDM_PRINT},
         {FVIRTKEY, VK_F5, IDM_RELOAD},
         {FCONTROL | FVIRTKEY, 'R', IDM_RELOAD},
         {FCONTROL | FVIRTKEY, 'C', IDM_COPY},

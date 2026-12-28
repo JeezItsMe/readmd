@@ -972,3 +972,171 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 
 - Files over 10 MB, Windows 7 and Windows 11 were not tried.
 - The writer was a script, not an AI assistant.
+
+## Run MD11-2026-12-27: first-start question and new Markdown features (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox on the Windows 11 test PC, build 26100, networking off. Smart App Control turned off inside the Sandbox only, with the owner's approval |
+| **Builds tested** | `ReadMD.exe` x64 and x86, unsigned, built on the development PC from the unpushed 1.1.0 changes |
+| **Evidence** | Results file and screenshots from the Sandbox. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| MD11-01 | First start asks "Open .md files with ReadMD?" over the open file; **No** closes it and it is not asked again | **PASSED** | x64 and x86 |
+| MD11-02 | After a crash, the report window comes first and the question follows | **PASSED** | x64 |
+| MD11-03 | **Yes** when nothing else owns `.md` | **PASSED** | ReadMD said it opens `.md` files |
+| MD11-04 | **Yes** leads to the Settings instructions when another app owns `.md` | **NOT RUN** | The Sandbox could not be set up so that another app truly owned `.md`; this path is the existing File menu item |
+| MD11-05 | Front matter, highlight, superscript, subscript, underline, keys, emoji, code colours (C, Python, HTML) and HTML paragraphs are drawn | **PASSED** | Screenshots, x64, light and dark |
+| MD11-06 | A fold-out section opens and closes when its line is clicked | **PASSED** | x64, light and dark |
+| MD11-07 | Core tests with AddressSanitizer: parsing, UTF-16 and 6000 random inputs | **PASSED** | |
+
+### Findings
+
+- MD11-F1: a linked picture or bold text at the start of an HTML paragraph lost its link or style. Found by MD11-07 and fixed the same day.
+- `align="center"` in HTML is ignored; the text stays on the left.
+
+### Limits of this run
+
+- Not tried: the Store package, Windows 7 and 10, the installer with this build, Android, and large documents on screen.
+- The screenshots ran on the build before the MD11-F1 fix; the core tests ran after it.
+
+## Run PRN-2026-12-27: Print and Page setup (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox on the Windows 11 test PC, build 26100, networking off. Smart App Control turned off inside the Sandbox only, with the owner's approval. Microsoft Print To PDF driver added inside the Sandbox, printing to a file |
+| **Builds tested** | `ReadMD.exe` x64 (790,528 bytes) and x86 (693,248 bytes), unsigned, built on the development PC from the unpushed 1.1.0 changes |
+| **Evidence** | Results file, PDFs and screenshots from the Sandbox. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PRN-01 | Print opens the Windows print dialog, with printer, pages, copies and Preferences | **PASSED** | x64; screenshot |
+| PRN-02 | A4 portrait: a long document with headings, code, emoji, a picture, task list, table and footnote | **PASSED** | x64; 6 pages, light colours, closed section printed open, text selectable |
+| PRN-03 | A4 landscape, taken from the saved page setup | **PASSED** | x86; 8 pages |
+| PRN-04 | Page Setup opens; landscape and margins are saved | **PASSED** | x64 |
+| PRN-05 | Text lines and table rows are not cut between pages | **PASSED** | After the fix for PRN-F1 |
+
+### Findings
+
+- PRN-F1: a table row was split across two pages. Found by PRN-02, fixed and reprinted the same day.
+- Emoji print as black outlines, not in colour.
+- Text copied from the PDF puts superscripts and subscripts out of order.
+- A table's header row is not repeated on the next page. There are no page numbers.
+
+### Limits of this run
+
+- Not tried: a physical printer, page ranges, more than one copy, Letter paper, margins typed by hand, Windows 7 and 10, the Store package, and very large documents.
+- An earlier Sandbox run listed this PC's printers inside the Sandbox. The job went only to the test PDF printer; later runs had printer sharing off.
+
+## Run TXT-2026-12-27: text and log files, and page numbers (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox on the Windows 11 test PC, build 26100, networking and printer sharing off. Smart App Control turned off inside the Sandbox only, with the owner's approval. Microsoft Print To PDF driver added inside the Sandbox, printing to a file |
+| **Builds tested** | `ReadMD.exe` x64 (797,184 bytes) and x86 (697,856 bytes), unsigned, built on the development PC from the unpushed 1.1.0 changes |
+| **Evidence** | Results files, PDFs and screenshots from the Sandbox. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| TXT-01 | A `.txt` file with `#`, `*`, HTML tags, an emoji name and extra spaces shows exactly as typed | **PASSED** | x64 |
+| TXT-02 | A `.log` file in the old Windows code page shows accented letters and the pound sign | **PASSED** | x64; after the fix for TXT-F1 |
+| TXT-03 | The Print window has a **Page numbers** box; ticking it prints numbers at the bottom right | **PASSED** | x64; 5 pages |
+| TXT-04 | The choice is remembered, and unticking it prints no numbers | **PASSED** | x64 and x86 |
+| TXT-05 | No slivers of another page's line, and no empty last page | **PASSED** | After the fix for TXT-F3 |
+| TXT-06 | Core tests with AddressSanitizer: parsing, plain text and 6000 random inputs | **PASSED** | |
+
+### Findings
+
+- TXT-F1: old code page letters showed as replacement characters. Fixed the same day.
+- TXT-F2: the Page numbers box did not appear, then its tick was not saved. Both fixed the same day.
+- TXT-F3: slivers of the previous page's last line at the top of a page, and an empty extra page. Found by TXT-03, fixed the same day.
+
+### Limits of this run
+
+- Some script runs reported one print as failed because the Print window did not have the keyboard when the script pressed Enter; this is a fault of the test script.
+- Not tried: a physical printer, page ranges, a large log file, a log that grows while open, Windows 7 and 10, the Store package and Android.
+
+## Run PRB-2026-12-27: printing large files, and the frozen feedback window (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-27 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox with 8 GB of memory on the Windows 11 test PC (16 GB), networking and printer sharing off. Smart App Control turned off inside the Sandbox only, with the owner's approval. Microsoft Print To PDF, printing to a file |
+| **Builds tested** | `ReadMD.exe` x64 (797,184 bytes) and x86 (698,880 bytes) with the feedback fix, unsigned; an earlier 1.1.0 x64 build without the fix for comparison |
+| **Test files** | Generated: Markdown of 5 MB and 50 MB (headings, styled text, emoji names, lists, tables, code) and log files of 5 MB and 50 MB |
+| **Evidence** | Results, progress logs, Windows print events, PDFs and screenshots. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PRB-01 | Send Feedback to a server that never answers, build without the fix | **FAILED** | The window stopped responding, as the owner saw |
+| PRB-02 | The same with the fix, x64 and x86 | **PASSED** | Window answered 8 of 8 checks, Send greyed out, "could not be sent" after 32 s |
+| PRB-03 | Print a 5 MB log to PDF | **PASSED** | 1,919 pages. Not responding for 34 s, finished in about 3 minutes |
+| PRB-04 | Print a 50 MB log to PDF | **PASSED** | 18,805 pages. Not responding for 5.4 minutes, finished in about 30 minutes, ReadMD peak 278 MB |
+| PRB-05 | Print a 5 MB Markdown file to PDF | **FAILED** | 1,205 of 3,861 pages. Not responding for 1.6 to 1.8 minutes (two runs) |
+| PRB-06 | Print a 50 MB Markdown file to PDF | **FAILED** | 1,103 of 38,157 pages. Not responding for about 15 minutes (two runs), ReadMD peak 785 MB |
+
+### Findings
+
+- PRB-F1: Send Feedback did the network request on the window's own thread. Fixed. The case where the report leaves but no answer comes back (a new message says it may have arrived) was not exercised.
+- PRB-F2: for both Markdown files Windows' PDF printing ran out of memory (error 0x8007000E, print events 824 and 372) after ReadMD had handed over the document. ReadMD shows no error and a shortened PDF is left. Open. The cause has not been looked for.
+- PRB-F3: during a long print the window does not respond, with no progress and no Cancel. Open.
+
+### Limits of this run
+
+- Not tried: a physical printer or another PDF driver, a PC with more memory, x86 printing of large files, the size at which Markdown printing starts to fail.
+- The PDFs were not looked through page by page; page counts come from Windows' print events and the log PDFs.
+
+## Run PRF-2026-12-28: fixes for printing long documents (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-28 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox with 8 GB of memory on the Windows 11 test PC, networking and printer sharing off. Smart App Control turned off inside the Sandbox only, with the owner's approval. Microsoft Print To PDF, printing to a file |
+| **Builds tested** | `ReadMD.exe` x64 and x86, unsigned, from the unpushed 1.1.0 changes (final sizes 803,328 and 704,000 bytes) |
+| **Evidence** | Results, PDFs and screenshots from the Sandbox. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PRF-01 | 314 pages with many emoji, before the fix | | PDF printer used 2,681 MB; reusing fonts did not help (2,588 MB) |
+| PRF-02 | The same with emoji drawn as shapes, x64 and x86 | **PASSED** | 329 MB and 326 MB |
+| PRF-03 | 170 pages of Chinese text | **PASSED** | 302 MB |
+| PRF-04 | The 5 MB Markdown file that failed in PRB-05 | **PASSED** | All 3,861 pages, PDF printer 4,930 MB, 8.5 minutes, window answered throughout. The warning for long documents was shown |
+| PRF-05 | Another 5 MB Markdown file, 6,295 pages | **PASSED** | PDF printer 7,624 MB, 19 minutes, window answered throughout |
+| PRF-06 | Cancel while pages are prepared | **PASSED** | Nothing sent to the printer, ReadMD's window usable again |
+| PRF-07 | Cancel while pages are printing | **PASSED** | No print job or file left, ReadMD's window usable again |
+| PRF-08 | Emoji on the printed page; page count asked above 50 pages | **PASSED** | Emoji drawn in one colour, as before |
+
+### Findings
+
+- PRF-F1: the emoji font made Windows' PDF printer keep about 8 MB for every page. Fixed by drawing emoji as shapes; printed emoji can no longer be searched or copied as text.
+- PRF-F2: ordinary formatted text still costs about 1.2 MB a page inside the PDF printer, so very long documents can run out of memory and lose pages with no error. Open; ReadMD warns above 3,000 pages.
+
+### Limits of this run
+
+- The 50 MB Markdown file was not printed again; at about 38,000 pages it is expected to fail on this machine.
+- The warning text was added after PRF-02 to PRF-07 ran; PRF-04 and the x86 run used the final build.
+- Not tried: a physical printer or another PDF driver, Windows 7 and 10, page ranges, several copies, page numbers together with these changes.
