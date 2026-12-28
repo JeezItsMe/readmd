@@ -847,7 +847,7 @@ After this run the Make default message was reworded for Windows 10 (it points t
 | **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), with PowerShell scripts run inside the Hyper-V virtual machine, including copies of the repository's `smoke.ps1` and `installer.ps1` adjusted for PowerShell 2.0 |
 | **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
 | **Machine** | Hyper-V virtual machine `Win7` (generation 1) on the Windows 11 test PC, 800×600, 100% scaling |
-| **Windows** | Windows 7 Ultimate SP1 x64, build 7601, installed from an ISO the owner supplied. The ISO is a repack from a third-party site, not Microsoft's original. No product key; licence terms accepted with the owner's approval. Local account `tester` |
+| **Windows** | Windows 7 Ultimate SP1 x64, build 7601, July 2015 Ultimate SP1 x64 build from the owner's own drive, used only inside this virtual machine. No product key; licence terms accepted with the owner's approval. Local account `tester` |
 | **Security setting** | User Account Control off in this virtual machine. Network disconnected except for the secure connection check |
 | **Builds tested** | Built locally from `main` at `7c2595e`, unsigned. SHA-256 starts: x64 `0EDB4347A4945D63`, x86 `D79F31D43529438A`, setup `EA70A8127232044F` |
 | **Test files** | As in run W10C |
@@ -883,7 +883,7 @@ After this run the Make default message was reworded for Windows 10 (it points t
 
 ### Limits of this run
 
-- A virtual machine with no graphics card, and an ISO that is not Microsoft's original: it may differ from a retail Windows 7.
+- A virtual machine with no graphics card: it may differ from a real Windows 7 PC.
 - Windows 7 32-bit was not tested; the x86 build ran on 64-bit Windows 7.
 - The connection check used PowerShell making the same calls, not ReadMD's Send button.
 

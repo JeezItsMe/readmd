@@ -23,6 +23,8 @@ Windows 10 (version 1809 or later) and 11. Other downloads are on the way. [read
 - Runs on Windows 7 SP1 to 11, 64-bit and 32-bit; the installer is under 2 MB
 - No account, no ads, no tracking. Your files stay on your device, and images are never loaded from the web ([privacy](https://readmd.org/privacy))
 
+Version 1.1.0, not released yet, adds printing with page setup and page numbers, code colouring, front matter, highlight, subscript and superscript, common HTML tags, emoji names, folded sections, text and log files shown as typed, and a one-time offer to open `.md` files with ReadMD.
+
 ## Where things stand
 
 ReadMD 1.0.1 is the current version in the Microsoft Store (2026-12-27). It adds feedback and crash reports that you choose to send, and smoother scrolling. Direct downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
@@ -32,9 +34,9 @@ Last updated: 2026-12-28
 | Part | State | Checklist |
 |---|---|---|
 | Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [Core](docs/authors-checklist.html#CORE) |
-| Windows (Win32 + Direct2D/DirectWrite) | Version 1.0.0 is in the Microsoft Store. Still to do: printing, portable zip, quality checks (startup time, bad and huge files, screen reader, languages, leaks) and a signed direct download. | [Windows](docs/authors-checklist.html#WIN) |
+| Windows (Win32 + Direct2D/DirectWrite) | Version 1.0.1 is in the Microsoft Store; 1.1.0 is built and not released. Still to do: a portable zip, more quality checks and a signed direct download. | [Windows](docs/authors-checklist.html#WIN) |
 | Android (Kotlin, Android's own views) | Has the same features as Windows 1.1.0. Tested on an emulator only, not released. | [Android](docs/authors-checklist.html#AND) |
-| Website | Live at readmd.org. Links to the Microsoft Store; other downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
+| Website | Live at readmd.org, with a link to the Microsoft Store. | [Website](docs/authors-checklist.html#WEB) |
 | Linux (C++17 + GTK 4) | Reader, printing and reports built and tested in Docker (Ubuntu 24.04). Not yet tried on a real desktop; not released. | [Linux](docs/authors-checklist.html#OTH) |
 | macOS (Swift, AppKit) | Matches the Windows 1.1.0 features, plus Quick Look. Built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](docs/authors-checklist.html#OTH) |
 | iOS | Not started. | |
