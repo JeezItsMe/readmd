@@ -157,7 +157,6 @@ final class Renderer {
         table.layoutAlgorithm = .automaticLayoutAlgorithm
         table.collapsesBorders = true
         table.setWidth(indent, type: .absoluteValueType, for: .margin, edge: .minX)
-        table.setWidth(metric(.blockGap), type: .absoluteValueType, for: .margin, edge: .maxY)
 
         let size = metric(.body)
         for row in 0..<block.rows {
@@ -165,6 +164,10 @@ final class Renderer {
             for column in 0..<block.columns {
                 let cell = NSTextTableBlock(table: table, startingRow: row, rowSpan: 1,
                                             startingColumn: column, columnSpan: 1)
+                // The gap under a table hangs off its last row.
+                if row == block.rows - 1 {
+                    cell.setWidth(metric(.blockGap), type: .absoluteValueType, for: .margin, edge: .maxY)
+                }
                 cell.setBorderColor(Theme.color(.rule))
                 cell.setWidth(1, type: .absoluteValueType, for: .border)
                 cell.setWidth(metric(.cellPaddingX), type: .absoluteValueType, for: .padding, edge: .minX)
@@ -210,7 +213,15 @@ final class Renderer {
         out.append(NSAttributedString(string: "\n", attributes: [
             .font: Theme.font(size: size, mono: false, bold: false, italic: false),
         ]))
-        out.addAttribute(.paragraphStyle, value: style, range: NSRange(location: start, length: out.length - start))
+        let range = NSRange(location: start, length: out.length - start)
+        var used = style
+        // A line-height multiple would also stretch a picture, leaving a hole above it.
+        if out.attributedSubstring(from: range).containsAttachments {
+            let tight = style.mutableCopy() as! NSMutableParagraphStyle
+            tight.lineHeightMultiple = 1
+            used = tight
+        }
+        out.addAttribute(.paragraphStyle, value: used, range: range)
     }
 
     // MARK: - Text
