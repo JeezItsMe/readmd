@@ -1105,3 +1105,38 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 
 - Not tried: a physical printer or another PDF driver, a PC with more memory, x86 printing of large files, the size at which Markdown printing starts to fail.
 - The PDFs were not looked through page by page; page counts come from Windows' print events and the log PDFs.
+
+## Run PRF-2026-12-28: fixes for printing long documents (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-28 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script in Windows Sandbox |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox with 8 GB of memory on the Windows 11 test PC, networking and printer sharing off. Smart App Control turned off inside the Sandbox only, with the owner's approval. Microsoft Print To PDF, printing to a file |
+| **Builds tested** | `ReadMD.exe` x64 and x86, unsigned, from the unpushed 1.1.0 changes (final sizes 803,328 and 704,000 bytes) |
+| **Evidence** | Results, PDFs and screenshots from the Sandbox. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PRF-01 | 314 pages with many emoji, before the fix | | PDF printer used 2,681 MB; reusing fonts did not help (2,588 MB) |
+| PRF-02 | The same with emoji drawn as shapes, x64 and x86 | **PASSED** | 329 MB and 326 MB |
+| PRF-03 | 170 pages of Chinese text | **PASSED** | 302 MB |
+| PRF-04 | The 5 MB Markdown file that failed in PRB-05 | **PASSED** | All 3,861 pages, PDF printer 4,930 MB, 8.5 minutes, window answered throughout. The warning for long documents was shown |
+| PRF-05 | Another 5 MB Markdown file, 6,295 pages | **PASSED** | PDF printer 7,624 MB, 19 minutes, window answered throughout |
+| PRF-06 | Cancel while pages are prepared | **PASSED** | Nothing sent to the printer, ReadMD's window usable again |
+| PRF-07 | Cancel while pages are printing | **PASSED** | No print job or file left, ReadMD's window usable again |
+| PRF-08 | Emoji on the printed page; page count asked above 50 pages | **PASSED** | Emoji drawn in one colour, as before |
+
+### Findings
+
+- PRF-F1: the emoji font made Windows' PDF printer keep about 8 MB for every page. Fixed by drawing emoji as shapes; printed emoji can no longer be searched or copied as text.
+- PRF-F2: ordinary formatted text still costs about 1.2 MB a page inside the PDF printer, so very long documents can run out of memory and lose pages with no error. Open; ReadMD warns above 3,000 pages.
+
+### Limits of this run
+
+- The 50 MB Markdown file was not printed again; at about 38,000 pages it is expected to fail on this machine.
+- The warning text was added after PRF-02 to PRF-07 ran; PRF-04 and the x86 run used the final build.
+- Not tried: a physical printer or another PDF driver, Windows 7 and 10, page ranges, several copies, page numbers together with these changes.
