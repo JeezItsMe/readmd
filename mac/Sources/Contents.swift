@@ -33,6 +33,8 @@ final class ContentsPanel: NSScrollView, NSTableViewDataSource, NSTableViewDeleg
         table.action = #selector(clicked)
         table.refusesFirstResponder = true
         documentView = table
+        automaticallyAdjustsContentInsets = false
+        contentInsets = NSEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
         hasVerticalScroller = true
         autohidesScrollers = true
         drawsBackground = true
@@ -61,6 +63,8 @@ final class ContentsPanel: NSScrollView, NSTableViewDataSource, NSTableViewDeleg
         if table.clickedRow >= 0 { onChoose?(table.clickedRow) }
     }
 
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { ContentsRow() }
+
     func numberOfRows(in tableView: NSTableView) -> Int { headings.count }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
@@ -77,6 +81,21 @@ final class ContentsPanel: NSScrollView, NSTableViewDataSource, NSTableViewDeleg
         ])
         label.toolTip = heading.title
         return label
+    }
+}
+
+/// Marks the current section in the design's own colours, focused or not.
+private final class ContentsRow: NSTableRowView {
+    override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        Theme.color(.inlineCodeBackground).setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 6, dy: 1), xRadius: 5, yRadius: 5).fill()
+    }
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        super.drawBackground(in: dirtyRect)
+        if isSelected { drawSelection(in: dirtyRect) }
     }
 }
 
