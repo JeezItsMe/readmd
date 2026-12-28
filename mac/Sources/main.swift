@@ -1,0 +1,36 @@
+// ReadMD for macOS: entry point.
+// Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception.
+import AppKit
+
+let application = NSApplication.shared
+let arguments = CommandLine.arguments
+
+// "--snapshot in.md out.png [--dark]" draws a document to a picture and exits.
+// The GitHub build uses it to show what the app draws, without anyone at a Mac.
+if arguments.count >= 4 && arguments[1] == "--snapshot" {
+    exit(snapshot(arguments[2], to: arguments[3], dark: arguments.contains("--dark")) ? 0 : 1)
+}
+
+let delegate = AppDelegate()
+application.delegate = delegate
+application.setActivationPolicy(.regular)
+application.run()
+
+func snapshot(_ input: String, to output: String, dark: Bool) -> Bool {
+    let url = URL(fileURLWithPath: input)
+    guard let data = try? Data(contentsOf: url),
+          let result = Renderer.render(data, folder: url.deletingLastPathComponent(), scale: 1) else { return false }
+
+    let view = ReaderView.make(width: 900)
+    view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+    view.show(result.text)
+    guard let layout = view.layoutManager, let container = view.textContainer else { return false }
+    layout.ensureLayout(for: container)
+    let height = ceil(layout.usedRect(for: container).height + 2 * view.textContainerInset.height)
+    view.setFrameSize(NSSize(width: 900, height: height))
+
+    guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
+    view.cacheDisplay(in: view.bounds, to: bitmap)
+    guard let png = bitmap.representation(using: .png, properties: [:]) else { return false }
+    return (try? png.write(to: URL(fileURLWithPath: output))) != nil
+}

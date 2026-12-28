@@ -1,0 +1,46 @@
+# Builds the Mac app and draws the sample document with it, light and dark.
+# Mac minutes cost about ten times Linux ones, so this runs only when the Mac
+# app or the core changes.
+name: Mac
+
+on:
+  push:
+    branches: [main, 'claude/mac-**']
+    paths: ['mac/**', 'core/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Mac
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: bash mac/build.sh
+
+      - name: Draw the sample document
+        run: |
+          app=build/mac/ReadMD.app/Contents/MacOS/ReadMD
+          mkdir -p build/mac/shots
+          "$app" --snapshot mac/test/sample.md build/mac/shots/light.png
+          "$app" --snapshot mac/test/sample.md build/mac/shots/dark.png --dark
+
+      - name: Pack
+        run: ditto -c -k --keepParent build/mac/ReadMD.app build/mac/ReadMD-mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReadMD-mac
+          path: |
+            build/mac/ReadMD-mac.zip
+            build/mac/shots
+          retention-days: 14
