@@ -9,6 +9,7 @@ struct Rendered {
     let text: NSAttributedString
     /// Heading anchors ("#my-title") and where each one starts.
     let anchors: [String: Int]
+    let headings: [Heading]  // levels 1 to 4, for the contents panel
 }
 
 final class Renderer {
@@ -17,6 +18,7 @@ final class Renderer {
     private let scale: CGFloat
     private let out = NSMutableAttributedString()
     private var anchors: [String: Int] = [:]
+    private var headings: [Heading] = []
     private var slugCounts: [String: Int] = [:]
     private var quotes: [Int32: NSTextBlock] = [:]
 
@@ -32,7 +34,7 @@ final class Renderer {
         defer { readmd_close(doc) }
         let renderer = Renderer(doc: doc, folder: folder, scale: scale)
         for index in 0..<readmd_block_count(doc) { renderer.add(index) }
-        return Rendered(text: renderer.out, anchors: renderer.anchors)
+        return Rendered(text: renderer.out, anchors: renderer.anchors, headings: renderer.headings)
     }
 
     private func metric(_ m: Theme.Metric) -> CGFloat { Theme.size(m) * scale }
@@ -113,6 +115,10 @@ final class Renderer {
         anchors[seen == 0 ? slug : "\(slug)-\(seen)"] = out.length
 
         let start = out.length
+        if level <= 4 {
+            let title = string(block.content.text, block.content.length).replacingOccurrences(of: "\n", with: " ")
+            headings.append(Heading(level: Int(level), title: title, position: start))
+        }
         if block.marker_present != 0 { addMarker(block, style: style, indent: indent) }
         append(block.content, size: size, bold: true, color: .text)
         finish(from: start, style: style, size: size)

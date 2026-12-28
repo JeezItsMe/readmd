@@ -11,6 +11,15 @@ if arguments.count >= 4 && arguments[1] == "--snapshot" {
     exit(snapshot(arguments[2], to: arguments[3], dark: arguments.contains("--dark")) ? 0 : 1)
 }
 
+// "--window in.md out.png [--dark]" does the same for a whole window.
+if arguments.count >= 4 && arguments[1] == "--window" {
+    exit(windowShot(arguments[2], to: arguments[3], dark: arguments.contains("--dark")) ? 0 : 1)
+}
+// "--selftest first.md" follows links and goes back and forward, without a screen.
+if arguments.count >= 3 && arguments[1] == "--selftest" {
+    exit(selfTest(arguments[2]) ? 0 : 1)
+}
+
 let delegate = AppDelegate()
 application.delegate = delegate
 application.setActivationPolicy(.regular)

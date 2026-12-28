@@ -27,12 +27,16 @@ jobs:
       - name: Build
         run: bash mac/build.sh
 
+      - name: Test links, back and forward, and the contents panel
+        run: build/mac/ReadMD.app/Contents/MacOS/ReadMD --selftest mac/test/sample.md
+
       - name: Draw the sample document
         run: |
           app=build/mac/ReadMD.app/Contents/MacOS/ReadMD
           mkdir -p build/mac/shots
           "$app" --snapshot mac/test/sample.md build/mac/shots/light.png
           "$app" --snapshot mac/test/sample.md build/mac/shots/dark.png --dark
+          "$app" --window mac/test/sample.md build/mac/shots/window.png
 
       - name: Pack
         run: ditto -c -k --keepParent build/mac/ReadMD.app build/mac/ReadMD-mac.zip

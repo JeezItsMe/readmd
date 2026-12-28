@@ -6,7 +6,7 @@ enum Theme {
     // The order of readmd::theme::Color.
     enum Role: Int32 {
         case text, muted, link, codeBackground, inlineCodeBackground, rule, tableHead, zebra
-        case selection, checkBorder, checkFill, white, background
+        case selection, checkBorder, checkFill, white, background, sidebar
     }
 
     // The order of readmd::theme::Size.

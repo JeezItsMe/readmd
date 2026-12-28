@@ -9,6 +9,16 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
     private var data = Data()
     private var anchors: [String: Int] = [:]
     private var reader: ReaderView?
+    private(set) var root: RootView?
+    private var choosing = false  // a jump is under way; leave the panel's mark alone
+
+    /// Where the reader was before following a link.
+    private struct Place {
+        let url: URL?
+        let y: CGFloat
+    }
+    private var back: [Place] = []
+    private var forward: [Place] = []
     private var watcher: Timer?
     private var stamp: (Date, Int)?
 
@@ -30,13 +40,22 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         window.tabbingMode = .disallowed  // one file per window
         window.center()
 
-        let scroll = NSScrollView(frame: frame)
-        scroll.hasVerticalScroller = true
-        scroll.autoresizingMask = [.width, .height]
+        let root = RootView(frame: frame)
+        root.wantsPanel = Settings.showContents
+        root.onDrop = { [weak self] urls in self?.openDropped(urls) }
+        root.panel.onChoose = { [weak self] row in self?.choose(row) }
+        self.root = root
+
+        let scroll = root.scroll
         let view = ReaderView.make(width: scroll.contentSize.width)
         view.delegate = self
+        view.onBack = { [weak self] in self?.goBack(nil) }
+        view.onForward = { [weak self] in self?.goForward(nil) }
         scroll.documentView = view
-        window.contentView = scroll
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(scrolled(_:)),
+                                               name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+        window.contentView = root
         window.initialFirstResponder = view
         reader = view
 
@@ -54,6 +73,7 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
     override func close() {
         watcher?.invalidate()
         watcher = nil
+        NotificationCenter.default.removeObserver(self)
         super.close()
     }
 
@@ -63,20 +83,146 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         guard let result = Renderer.render(data, folder: folder, scale: Settings.zoom) else { return }
         anchors = result.anchors
         view.show(result.text)
+        root?.panel.show(result.headings)
+        root?.tile()
+        markSection()
     }
 
     /// Renders again and stays at the same place in the document.
     func renderKeepingPlace() {
-        guard let view = reader, let scroll = view.enclosingScrollView else { return }
-        let origin = scroll.contentView.bounds.origin
+        let y = offset
         render()
-        if let container = view.textContainer {
-            view.layoutManager?.ensureLayout(forBoundingRect: NSRect(x: 0, y: 0, width: view.bounds.width,
-                                                                     height: origin.y + scroll.contentSize.height),
-                                             in: container)
-        }
+        move(to: y)
+    }
+
+    private var offset: CGFloat { reader?.enclosingScrollView?.contentView.bounds.origin.y ?? 0 }
+
+    private func move(to y: CGFloat) {
+        guard let view = reader, let scroll = view.enclosingScrollView, let container = view.textContainer else { return }
+        view.layoutManager?.ensureLayout(forBoundingRect: NSRect(x: 0, y: 0, width: view.bounds.width,
+                                                                 height: y + scroll.contentSize.height),
+                                         in: container)
         view.sizeToFit()
-        view.scroll(origin)
+        view.scroll(NSPoint(x: 0, y: y))
+        markSection()
+    }
+
+    // MARK: - Contents
+
+    @objc private func scrolled(_ note: Notification) {
+        if !choosing { markSection() }
+    }
+
+    /// Marks the heading of the section at the top of the window.
+    private func markSection() {
+        guard let view = reader, let panel = root?.panel, let layout = view.layoutManager,
+              let container = view.textContainer, layout.numberOfGlyphs > 0 else { return }
+        let point = NSPoint(x: 0, y: offset + 24)
+        let top = layout.characterIndex(for: point, in: container, fractionOfDistanceBetweenInsertionPoints: nil)
+        panel.select(panel.headings.lastIndex { $0.position <= top } ?? (panel.headings.isEmpty ? -1 : 0))
+    }
+
+    private func choose(_ row: Int) {
+        guard let panel = root?.panel, row >= 0, row < panel.headings.count else { return }
+        jump(to: panel.headings[row].position)
+        // The last headings cannot reach the top of the window: keep the chosen one marked.
+        panel.select(row)
+    }
+
+    private func jump(to position: Int) {
+        choosing = true
+        scroll(to: position)
+        choosing = false
+        markSection()
+    }
+
+    @objc func toggleContents(_ sender: Any?) {
+        Settings.showContents.toggle()
+        root?.wantsPanel = Settings.showContents
+    }
+
+    @objc func nextHeading(_ sender: Any?) { step(1) }
+    @objc func previousHeading(_ sender: Any?) { step(-1) }
+
+    private func step(_ by: Int) {
+        guard let panel = root?.panel, !panel.headings.isEmpty else { return }
+        choose(min(max(panel.selected + by, 0), panel.headings.count - 1))
+    }
+
+    // MARK: - Back and forward
+
+    var canGoBack: Bool { !back.isEmpty }
+    var canGoForward: Bool { !forward.isEmpty }
+
+    private var here: Place { Place(url: fileURL, y: offset) }
+
+    @objc func goBack(_ sender: Any?) {
+        guard let place = back.popLast() else { return }
+        let from = here
+        if go(to: place) { forward.append(from) }
+    }
+
+    @objc func goForward(_ sender: Any?) {
+        guard let place = forward.popLast() else { return }
+        let from = here
+        if go(to: place) { back.append(from) }
+    }
+
+    private func go(to place: Place) -> Bool {
+        if let url = place.url, url != fileURL, !load(url) { return false }
+        move(to: place.y)
+        return true
+    }
+
+    /// Shows another file in this window.
+    private func load(_ url: URL) -> Bool {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let size = attributes[.size] as? Int, size <= maximumFileSize,
+              let fresh = try? Data(contentsOf: url) else {
+            NSSound.beep()
+            return false
+        }
+        data = fresh
+        fileURL = url
+        stamp = fileStamp()
+        windowControllers.forEach { $0.synchronizeWindowTitleWithDocumentName() }
+        NSDocumentController.shared.noteNewRecentDocumentURL(url)
+        render()
+        move(to: 0)
+        return true
+    }
+
+    /// Follows a link to a heading, a file, or both, and remembers where it was.
+    func follow(file: URL?, anchor: String?) {
+        let from = here
+        if let file = file, file != fileURL, !load(file) { return }
+        if let anchor = anchor, let position = anchors[anchor.lowercased()] { jump(to: position) }
+        back.append(from)
+        forward.removeAll()
+    }
+
+    private func openInNewWindow(_ url: URL) {
+        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
+            if error != nil { NSSound.beep() }
+        }
+    }
+
+    /// The first dropped file opens here; each of the others gets its own window.
+    func openDropped(_ urls: [URL]) {
+        if let first = urls.first { follow(file: first, anchor: nil) }
+        urls.dropFirst().forEach(openInNewWindow)
+    }
+
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        switch item.action {
+        case #selector(goBack(_:)): return canGoBack
+        case #selector(goForward(_:)): return canGoForward
+        case #selector(toggleContents(_:)):
+            (item as? NSMenuItem)?.state = Settings.showContents ? .on : .off
+            return true
+        case #selector(reload(_:)), #selector(nextHeading(_:)), #selector(previousHeading(_:)): return true
+        default: return super.validateUserInterfaceItem(item)
+        }
     }
 
     // MARK: - Reload
@@ -106,27 +252,32 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
     // MARK: - Links
 
     func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
-        guard let target = link as? String else { return true }
+        if let target = link as? String {
+            open(link: target, newWindow: NSApp.currentEvent?.modifierFlags.contains(.command) ?? false)
+        }
+        return true
+    }
+
+    func open(link target: String, newWindow: Bool) {
         if target.hasPrefix("#") {
-            let anchor = String(target.dropFirst()).removingPercentEncoding ?? ""
-            if let position = anchors[anchor.lowercased()] { scroll(to: position) }
-            return true
+            follow(file: nil, anchor: String(target.dropFirst()).removingPercentEncoding ?? "")
+            return
         }
         if let url = URL(string: target), let scheme = url.scheme?.lowercased() {
             if scheme == "http" || scheme == "https" || scheme == "mailto" { NSWorkspace.shared.open(url) }
-            return true  // other schemes are refused
+            return  // other schemes are refused
         }
         // A relative link to another Markdown file opens here; other files are refused.
-        let path = String(target.prefix { $0 != "#" }).removingPercentEncoding ?? target
-        let extensions = ["md", "markdown", "mdown", "mkd", "mkdn"]
-        if let folder = fileURL?.deletingLastPathComponent(),
-           extensions.contains((path as NSString).pathExtension.lowercased()) {
-            NSDocumentController.shared.openDocument(withContentsOf: folder.appendingPathComponent(path),
-                                                     display: true) { _, _, error in
-                if error != nil { NSSound.beep() }
-            }
+        let parts = target.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        let path = parts[0].removingPercentEncoding ?? parts[0]
+        guard let folder = fileURL?.deletingLastPathComponent(),
+              markdownExtensions.contains((path as NSString).pathExtension.lowercased()) else { return }
+        let file = folder.appendingPathComponent(path).standardizedFileURL
+        if newWindow {
+            openInNewWindow(file)
+        } else {
+            follow(file: file, anchor: parts.count > 1 ? parts[1].removingPercentEncoding : nil)
         }
-        return true
     }
 
     private func scroll(to position: Int) {

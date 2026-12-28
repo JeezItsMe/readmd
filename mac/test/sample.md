@@ -1,7 +1,7 @@
 # ReadMD on the Mac
 
 A paragraph with **bold**, *italic*, ~~struck~~, `inline code` and a [link](https://readmd.org).
-Jump to [the table](#a-table). Unicode: café, Ελληνικά, বাংলা, 漢字, 🙂.
+Jump to [the table](#a-table) or open [the second page](second.md). Unicode: café, Ελληνικά, বাংলা, 漢字, 🙂.
 
 ## Lists
 

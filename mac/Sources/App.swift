@@ -17,6 +17,11 @@ enum Settings {
         set { UserDefaults.standard.set(newValue, forKey: "theme") }
     }
 
+    static var showContents: Bool {
+        get { UserDefaults.standard.object(forKey: "contents") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "contents") }
+    }
+
     static func applyTheme() {
         switch theme {
         case 1: NSApp.appearance = NSAppearance(named: .aqua)
@@ -97,6 +102,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         submenu(edit)
 
         let view = NSMenu(title: "View")
+        add(view, "Table of Contents", #selector(MarkdownDocument.toggleContents(_:)), "o", [.command, .shift])
+        view.addItem(.separator())
         add(view, "Zoom In", #selector(zoomIn(_:)), "+").target = self
         add(view, "Zoom Out", #selector(zoomOut(_:)), "-").target = self
         add(view, "Actual Size", #selector(zoomReset(_:)), "0").target = self
@@ -105,6 +112,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             add(view, title, #selector(chooseTheme(_:)), tag: tag).target = self
         }
         submenu(view)
+
+        let go = NSMenu(title: "Go")
+        add(go, "Back", #selector(MarkdownDocument.goBack(_:)), "[")
+        add(go, "Forward", #selector(MarkdownDocument.goForward(_:)), "]")
+        go.addItem(.separator())
+        add(go, "Next Heading", #selector(MarkdownDocument.nextHeading(_:)),
+            String(UnicodeScalar(NSDownArrowFunctionKey)!), [.command, .option])
+        add(go, "Previous Heading", #selector(MarkdownDocument.previousHeading(_:)),
+            String(UnicodeScalar(NSUpArrowFunctionKey)!), [.command, .option])
+        submenu(go)
 
         let window = NSMenu(title: "Window")
         add(window, "Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")

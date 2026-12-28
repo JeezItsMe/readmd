@@ -31,6 +31,26 @@ final class ReaderView: NSTextView {
         return view
     }
 
+    var onBack: (() -> Void)?
+    var onForward: (() -> Void)?
+
+    // Dropped files are for the window (RootView), not for the text.
+    override func updateDragTypeRegistration() { unregisterDraggedTypes() }
+
+    // The mouse's side buttons.
+    override func otherMouseDown(with event: NSEvent) {
+        switch event.buttonNumber {
+        case 3: onBack?()
+        case 4: onForward?()
+        default: super.otherMouseDown(with: event)
+        }
+    }
+
+    // A trackpad swipe, where the system is set to send one.
+    override func swipe(with event: NSEvent) {
+        if event.deltaX > 0 { onBack?() } else if event.deltaX < 0 { onForward?() }
+    }
+
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
         centreColumn()
