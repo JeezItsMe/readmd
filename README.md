@@ -36,7 +36,7 @@ Last updated: 2026-12-28
 | Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [Android](docs/authors-checklist.html#AND) |
 | Website | Live at readmd.org. Links to the Microsoft Store; other downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
 | Linux (C++17 + GTK 4) | Reader, printing and reports built and tested in Docker (Ubuntu 24.04). Not yet tried on a real desktop; not released. | [Linux](docs/authors-checklist.html#OTH) |
-| macOS (Swift, AppKit) | Reader, Quick Look, printing and reports built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](docs/authors-checklist.html#OTH) |
+| macOS (Swift, AppKit) | Matches the Windows 1.1.0 features, plus Quick Look. Built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](docs/authors-checklist.html#OTH) |
 | iOS | Not started. | |
 
 ## How it is tested
