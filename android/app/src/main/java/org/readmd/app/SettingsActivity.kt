@@ -43,6 +43,9 @@ class SettingsActivity : Activity() {
             prefs.clearRecents()
             Toast.makeText(this, R.string.cleared, Toast.LENGTH_SHORT).show()
         }
+        row(list, R.string.default_title) { DefaultApp.choose(this) }
+        row(list, R.string.feedback_title) { Feedback.show(this, Feedback.FEEDBACK) }
+        row(list, R.string.problem_title) { Feedback.show(this, Feedback.PROBLEM) }
         row(list, R.string.about) {
             val version = packageManager.getPackageInfo(packageName, 0).versionName
             AlertDialog.Builder(this)

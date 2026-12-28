@@ -5,10 +5,12 @@
 // single JNI call per file. Layout (little-endian), read by Core.kt:
 //   i32 block count, then per block:
 //     u8 kind, u8 level, u8 list depth, u8 quote depth,
+//     u8 fold count, i32 each fold the block is inside, i32 fold it heads,
 //     string text, i32 span count,
-//     per span: i32 start, i32 end, u8 flags, i32 link, i32 image
+//     per span: i32 start, i32 end, u16 flags, i32 link, i32 image
 //     tables only: i32 column count, per column: u8 align, i32 start, i32 end
 //   i32 link count, then each link as a string
+//   i32 fold count, then u8 each: whether it starts open
 // A table arrives as one block per row, so the app can lay out and draw only
 // the rows on screen; its level is kHeaderRow and/or kFirstRow. A string is an
 // i32 byte length and UTF-8 bytes. Text positions are in UTF-16 units, which is
@@ -27,6 +29,8 @@ namespace {
 
 constexpr int kHeaderRow = 1;
 constexpr int kFirstRow = 2;
+constexpr int kContinues = 1;  // a text file: the next block carries straight on
+constexpr std::size_t kChunkLines = 100, kChunkBytes = 16 * 1024;
 constexpr const char* kObject = "\xEF\xBF\xBC";  // stands in for an image with no alt text
 
 struct Cell {
@@ -103,13 +107,17 @@ void put_block(std::string& out, const readmd::Block& b, int level, const std::s
     out += static_cast<char>(level);
     out += static_cast<char>(lists > 8 ? 8 : lists);
     out += static_cast<char>(quotes > 8 ? 8 : quotes);
+    out += static_cast<char>(b.folds.size() > 255 ? 255 : b.folds.size());
+    for (std::size_t i = 0; i < b.folds.size() && i < 255; ++i) put_i32(out, static_cast<std::uint32_t>(b.folds[i]));
+    put_i32(out, static_cast<std::uint32_t>(b.fold_head));
     put_string(out, text);
     Utf16 units(text);
     put_i32(out, static_cast<std::uint32_t>(spans.size()));
     for (const readmd::Span& s : spans) {
         put_i32(out, units.at(s.start));
         put_i32(out, units.at(s.end));
-        out += static_cast<char>(s.flags);
+        out += static_cast<char>(s.flags & 0xFF);
+        out += static_cast<char>((s.flags >> 8) & 0xFF);
         put_i32(out, static_cast<std::uint32_t>(s.link));
         put_i32(out, static_cast<std::uint32_t>(s.image));
     }
@@ -146,6 +154,30 @@ std::uint32_t put_table(std::string& out, const readmd::Block& b) {
     return rows;
 }
 
+// A text file is one block in the core. It is cut into runs of lines, so that a
+// long log is laid out a screen at a time. Returns the number written.
+std::uint32_t put_plain(std::string& out, const readmd::Block& b) {
+    const std::string& all = b.content.text;
+    std::uint32_t count = 0;
+    std::size_t start = 0;
+    do {
+        std::size_t end = start, lines = 0;
+        while (end < all.size() && end - start < kChunkBytes) {
+            if (all[end] == '\n' && ++lines == kChunkLines) break;
+            ++end;
+        }
+        // A single very long line is cut between characters.
+        while (end < all.size() && (static_cast<unsigned char>(all[end]) & 0xC0) == 0x80) ++end;
+        const bool more = end < all.size();
+        std::size_t length = end - start;
+        const bool newline = more && all[end] == '\n';
+        put_block(out, b, more ? kContinues : 0, all.substr(start, length), {}, {});
+        start = end + (newline ? 1 : 0);
+        ++count;
+    } while (start < all.size());
+    return count;
+}
+
 jbyteArray to_array(JNIEnv* env, const std::string& out) {
     const jsize length = static_cast<jsize>(out.size());
     jbyteArray result = env->NewByteArray(length);
@@ -156,17 +188,24 @@ jbyteArray to_array(JNIEnv* env, const std::string& out) {
 }  // namespace
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_org_readmd_app_Core_parse(JNIEnv* env, jobject, jbyteArray utf8) {
+Java_org_readmd_app_Core_parse(JNIEnv* env, jobject, jbyteArray utf8, jboolean plain) {
     const jsize size = env->GetArrayLength(utf8);
     std::string input(static_cast<std::size_t>(size), '\0');
     env->GetByteArrayRegion(utf8, 0, size, reinterpret_cast<jbyte*>(&input[0]));
 
     readmd::Document doc;
-    if (!readmd::parse_markdown(input.data(), input.size(), doc)) return nullptr;
+    if (plain)
+        readmd::parse_plain(input.data(), input.size(), doc);
+    else if (!readmd::parse_markdown(input.data(), input.size(), doc))
+        return nullptr;
 
     std::string body;
     std::uint32_t count = 0;
     for (const readmd::Block& b : doc.blocks) {
+        if (doc.plain) {
+            count += put_plain(body, b);
+            continue;
+        }
         if (b.kind == readmd::BlockKind::Table) {
             count += put_table(body, b);
             continue;
@@ -183,6 +222,8 @@ Java_org_readmd_app_Core_parse(JNIEnv* env, jobject, jbyteArray utf8) {
     out += body;
     put_i32(out, static_cast<std::uint32_t>(doc.links.size()));
     for (const std::string& link : doc.links) put_string(out, link);
+    put_i32(out, static_cast<std::uint32_t>(doc.fold_open.size()));
+    for (bool open : doc.fold_open) out += static_cast<char>(open ? 1 : 0);
     return to_array(env, out);
 }
 

@@ -8,6 +8,8 @@ import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.text.Editable
@@ -30,6 +32,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
 
 /** The home page and the reader. */
 class MainActivity : Activity() {
@@ -54,6 +59,16 @@ class MainActivity : Activity() {
     private var openedFromHome = false
     private var loadNumber = 0  // drops results of a load the user has moved on from
     private var barShown = true
+    private val handler = Handler(Looper.getMainLooper())
+    private var stamp: String? = null  // the open file's date and size when it was read
+    private var history = ArrayList<Pair<Uri, Int>>()  // pages left by following links
+    private var waitingLink: String? = null  // to follow once its folder is shared
+    private val watch = object : Runnable {
+        override fun run() {
+            reloadIfChanged()
+            handler.postDelayed(this, WATCH_MILLIS)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
@@ -78,16 +93,22 @@ class MainActivity : Activity() {
             intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND -> open(intent)
             else -> showHome()
         }
+        if (savedInstanceState == null) {
+            // Both ask something, so neither interrupts a file being opened from elsewhere.
+            if (home.visibility == View.VISIBLE && !Feedback.offerCrashReport(this)) DefaultApp.askOnce(this, prefs)
+        }
     }
 
     override fun onResume() {
         super.onResume()
         // Settings changed: build the screen again with the new look.
         if (prefs.signature() != settings) recreate() else if (home.visibility == View.VISIBLE) listRecents()
+        handler.post(watch)
     }
 
     override fun onPause() {
         super.onPause()
+        handler.removeCallbacks(watch)
         rememberPlace()
     }
 
@@ -105,6 +126,7 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         when {
             findBar.visibility == View.VISIBLE -> closeFind()
+            home.visibility != View.VISIBLE && history.isNotEmpty() -> goBack()
             home.visibility != View.VISIBLE && openedFromHome -> showHome()
             else -> {
                 @Suppress("DEPRECATION")
@@ -170,6 +192,7 @@ class MainActivity : Activity() {
                 setBackgroundResource(ripple(false))
                 setOnClickListener {
                     openedFromHome = true
+                    history.clear()
                     load(recent.uri, prefs.place(recent.uri))
                 }
                 setOnLongClickListener { view ->
@@ -197,6 +220,8 @@ class MainActivity : Activity() {
     }
 
     private fun showHome() {
+        history.clear()
+        stamp = null
         loadNumber++
         closeFind()
         rememberPlace()
@@ -235,7 +260,7 @@ class MainActivity : Activity() {
         val text = color(Colors.TEXT)
         readerBar = bar(design)
         readerBar.addView(iconButton(R.drawable.ic_back, R.string.back, text) {
-            if (openedFromHome) showHome() else finish()
+            if (history.isNotEmpty()) goBack() else if (openedFromHome) showHome() else finish()
         })
         pageName = label("", 17f, text).apply {
             maxLines = 1
@@ -313,8 +338,9 @@ class MainActivity : Activity() {
     }
 
     private fun showContents() {
-        val blocks = document?.blocks ?: return
-        val headings = blocks.indices.filter { blocks[it].kind == BlockKind.HEADING }
+        val open = document ?: return
+        val blocks = open.blocks
+        val headings = blocks.indices.filter { blocks[it].kind == BlockKind.HEADING && !open.hidden(blocks[it]) }
         if (headings.isEmpty()) {
             Toast.makeText(this, R.string.no_headings, Toast.LENGTH_SHORT).show()
             return
@@ -331,9 +357,14 @@ class MainActivity : Activity() {
     private fun showMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
             menu.add(0, 1, 0, R.string.open_menu)
+            if (document != null) menu.add(0, 3, 0, R.string.print_menu)
             menu.add(0, 2, 0, R.string.settings)
             setOnMenuItemClickListener {
-                if (it.itemId == 1) pickFile() else openSettings()
+                when (it.itemId) {
+                    1 -> pickFile()
+                    3 -> Printing.start(this@MainActivity, prefs, document!!, pageName.text.toString(), if (sharedText == null) uri else null)
+                    else -> openSettings()
+                }
                 true
             }
         }.show()
@@ -341,10 +372,7 @@ class MainActivity : Activity() {
 
     private fun follow(link: String) {
         if (link.startsWith("#")) {
-            val slug = link.drop(1).lowercase()
-            val blocks = document?.blocks ?: return
-            val at = blocks.indexOfFirst { it.kind == BlockKind.HEADING && slug(headingText(it)) == slug }
-            if (at >= 0) page.scrollToBlock(at)
+            jump(link.drop(1))
             return
         }
         // Only web and mail links leave the app; anything else could name a private file.
@@ -352,6 +380,47 @@ class MainActivity : Activity() {
         if (target.scheme?.lowercase() in listOf("http", "https", "mailto")) {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, target)) }
         }
+        if (target.scheme == null) followFile(link)
+    }
+
+    private fun jump(anchor: String) {
+        val wanted = anchor.lowercase()
+        val blocks = document?.blocks ?: return
+        val at = blocks.indexOfFirst { it.kind == BlockKind.HEADING && slug(headingText(it)) == wanted }
+        if (at >= 0) page.scrollToBlock(at)
+    }
+
+    /** A link to another document beside this one. */
+    private fun followFile(link: String) {
+        val source = uri ?: return
+        val path = Uri.decode(link.substringBefore('#').substringBefore('?'))
+        if (path.substringAfterLast('.', "").lowercase() !in DOCUMENT_TYPES) return
+        val anchor = link.substringAfter('#', "")
+        val number = loadNumber
+        Thread {
+            val found = runCatching { Folders.sibling(contentResolver, source, path) }.getOrNull()
+            runOnUiThread {
+                if (isDestroyed || number != loadNumber) return@runOnUiThread
+                val target = found?.uri
+                if (target != null) {
+                    history.add(source to page.topBlock)
+                    rememberPlace()
+                    load(target, 0, anchor)
+                } else if (found?.needsFolder == true) {
+                    waitingLink = link
+                    Toast.makeText(this, R.string.link_folder, Toast.LENGTH_LONG).show()
+                    pickFolder()
+                } else {
+                    Toast.makeText(this, R.string.cannot_open, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun goBack() {
+        val (source, block) = history.removeAt(history.size - 1)
+        rememberPlace()
+        load(source, block)
     }
 
     private fun headingText(block: Block) = block.text.replace("\uFFFC", "")
@@ -394,6 +463,7 @@ class MainActivity : Activity() {
         when (intent.action) {
             Intent.ACTION_VIEW -> {
                 val data = intent.data
+                history.clear()
                 if (data != null) load(data, prefs.place(data)) else showHome()
             }
             Intent.ACTION_SEND -> {
@@ -404,7 +474,7 @@ class MainActivity : Activity() {
                     stream != null -> load(stream, prefs.place(stream))
                     text != null -> {
                         sharedText = text
-                        render(getString(R.string.app_name), 0) { text }
+                        render(getString(R.string.app_name), 0) { text.toByteArray() }
                     }
                     else -> showHome()
                 }
@@ -426,14 +496,19 @@ class MainActivity : Activity() {
         if (requestCode == REQUEST_FOLDER) {
             runCatching { contentResolver.takePersistableUriPermission(picked, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             page.reloadImages()
+            waitingLink?.let {
+                waitingLink = null
+                followFile(it)
+            }
         }
         if (requestCode != REQUEST_OPEN) return
         if (home.visibility == View.VISIBLE) openedFromHome = true
         rememberPlace()
+        history.clear()
         load(picked, prefs.place(picked))
     }
 
-    private fun load(source: Uri, startBlock: Int) {
+    private fun load(source: Uri, startBlock: Int, anchor: String = "") {
         uri = source
         sharedText = null
         val name = nameOf(source)
@@ -441,7 +516,7 @@ class MainActivity : Activity() {
         val lasting = runCatching {
             contentResolver.takePersistableUriPermission(source, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }.isSuccess
-        render(name, startBlock, if (lasting) source else null) { read(source) }
+        render(name, startBlock, if (lasting) source else null, isPlain(name), anchor) { read(source) }
     }
 
     private fun nameOf(source: Uri): String = runCatching {
@@ -452,23 +527,33 @@ class MainActivity : Activity() {
 
     private class TooLarge : Exception()
 
+    private fun isPlain(name: String) = name.substringAfterLast('.', "").lowercase() in PLAIN_TYPES
+
     /** Reads and parses off the main thread. */
-    private fun render(name: String, startBlock: Int, recent: Uri? = null, markdown: () -> String) {
+    private fun render(
+        name: String, startBlock: Int, recent: Uri? = null, plain: Boolean = false, anchor: String = "",
+        bytes: () -> ByteArray,
+    ) {
         closeFind()
         home.visibility = View.GONE
         reader.visibility = View.VISIBLE
         pageName.text = name
         showBar(true)
+        stamp = null
+        val source = if (sharedText == null) uri else null
         val number = ++loadNumber
         Thread {
             // Files come from other apps, so reading can fail in many ways.
-            val result = runCatching { Core.document(markdown())!! }
+            val read = source?.let { stampOf(it) }
+            val result = runCatching { Core.document(bytes(), plain)!! }
             runOnUiThread {
                 if (isDestroyed || number != loadNumber) return@runOnUiThread
                 result.onSuccess {
                     document = it
-                    page.show(it, startBlock, Images(this, if (sharedText == null) uri else null))
+                    stamp = read
+                    page.show(it, startBlock, Images(this, source))
                     showBar(true)  // jumping to the saved place is not reading down
+                    if (anchor.isNotEmpty()) page.post { jump(anchor) }
                     if (recent != null) prefs.addRecent(recent, name)
                 }.onFailure {
                     val message = if (it is TooLarge) R.string.too_large else R.string.cannot_open
@@ -480,12 +565,51 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /** Changes when the file is saved again; null if the provider will not say. */
+    private fun stampOf(source: Uri): String? = runCatching {
+        if (source.scheme == "file") File(source.path!!).let { return "${it.lastModified()} ${it.length()}" }
+        contentResolver.query(source, null, null, null, null)?.use { row ->
+            if (!row.moveToFirst()) return null
+            listOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED, OpenableColumns.SIZE).joinToString(" ") {
+                val column = row.getColumnIndex(it)
+                if (column < 0) "" else row.getString(column).orEmpty()
+            }.takeIf { it.isNotBlank() }
+        }
+    }.getOrNull()
+
+    private var checking = false
+
+    /** Shows a saved change without losing the place. A file that cannot be read yet is left as it is. */
+    private fun reloadIfChanged() {
+        val source = uri ?: return
+        val before = stamp ?: return
+        if (checking || sharedText != null) return
+        checking = true
+        val number = loadNumber
+        val plain = isPlain(pageName.text.toString())
+        Thread {
+            val now = stampOf(source)
+            val changed = now?.takeIf { it != before }
+                ?.let { runCatching { Core.document(read(source), plain) }.getOrNull() }
+            runOnUiThread {
+                checking = false
+                if (isDestroyed || number != loadNumber || changed == null) return@runOnUiThread
+                val top = page.topBlock
+                stamp = now
+                document = changed
+                page.show(changed, top, Images(this, source))
+                // Matches belonged to the old text.
+                if (findBar.visibility == View.VISIBLE) findField.text = findField.text
+            }
+        }.start()
+    }
+
     private fun rememberPlace() {
         val source = uri ?: return
         if (document != null) prefs.setPlace(source, page.topBlock)
     }
 
-    private fun read(source: Uri): String {
+    private fun read(source: Uri): ByteArray {
         val input = contentResolver.openInputStream(source)!!
         val bytes = input.use {
             val out = ByteArrayOutputStream()
@@ -498,15 +622,19 @@ class MainActivity : Activity() {
             }
             out.toByteArray()
         }
-        return decode(bytes)
+        return toUtf8(bytes)
     }
 
-    /** UTF-16 if it has a byte order mark, otherwise UTF-8; bad bytes become U+FFFD. */
-    private fun decode(bytes: ByteArray): String {
+    /** The core reads UTF-8 and marked UTF-16. Anything else is an older Western file, as on Windows. */
+    private fun toUtf8(bytes: ByteArray): ByteArray {
         val first = bytes.getOrNull(0)?.toInt()?.and(0xFF)
-        val second = bytes.getOrNull(1)?.toInt()?.and(0xFF)
-        val utf16 = (first == 0xFF && second == 0xFE) || (first == 0xFE && second == 0xFF)
-        return String(bytes, if (utf16) Charsets.UTF_16 else Charsets.UTF_8)
+        if (first == 0xFF || first == 0xFE) return bytes
+        return try {
+            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes))
+            bytes
+        } catch (e: CharacterCodingException) {
+            String(bytes, charset("windows-1252")).toByteArray()
+        }
     }
 
     private companion object {
@@ -518,5 +646,8 @@ class MainActivity : Activity() {
         const val KEY_FROM_HOME = "fromHome"
         const val MAX_BYTES = 10 * 1024 * 1024
         const val MAX_CLIP = 200_000
+        const val WATCH_MILLIS = 1500L
+        val PLAIN_TYPES = listOf("txt", "log")
+        val DOCUMENT_TYPES = listOf("md", "markdown", "mdown", "mkd", "mkdn") + PLAIN_TYPES
     }
 }

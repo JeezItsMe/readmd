@@ -6,11 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import android.util.Base64
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.InputStream
 import java.util.concurrent.Executors
 
@@ -61,6 +58,8 @@ class Images(context: Context, private val document: Uri?) {
         return first
     }
 
+    val loading get() = states.values.any { it == State.Loading }
+
     /** Tries again, after the reader has given access to a folder. */
     fun retry() = states.values.removeAll { it == State.NeedsFolder }
 
@@ -78,77 +77,9 @@ class Images(context: Context, private val document: Uri?) {
         }
         val path = Uri.decode(src.substringBefore('#').substringBefore('?'))
         val source = document ?: return State.Unavailable
-        if (path.isEmpty() || path.startsWith("/")) return State.Unavailable
-        if (source.scheme == "file") {
-            val folder = File(source.path!!).parentFile!!.canonicalFile
-            val file = File(folder, path).canonicalFile
-            if (!file.path.startsWith(folder.path + File.separator)) return State.Unavailable
-            return decode(file.inputStream().use { read(it) })
-        }
-        var covered = false
-        for (grant in resolver.persistedUriPermissions) {
-            if (!DocumentsContract.isTreeUri(grant.uri)) continue
-            val (inside, found) = find(grant.uri, source, path)
-            covered = covered || inside
-            if (found != null) return decode(resolver.openInputStream(found)!!.use { read(it) })
-        }
-        return if (covered) State.Unavailable else State.NeedsFolder
-    }
-
-    /** Looks for a file next to the document in a folder the reader has shared. */
-    private fun find(tree: Uri, source: Uri, path: String): Pair<Boolean, Uri?> = runCatching {
-        // On the phone's own storage, document ids are paths: "primary:Notes/a.md".
-        if (source.authority == EXTERNAL_STORAGE && tree.authority == EXTERNAL_STORAGE) {
-            val id = DocumentsContract.getDocumentId(source)
-            val root = DocumentsContract.getTreeDocumentId(tree)
-            val prefix = if (root.endsWith(":")) root else "$root/"
-            if (!id.startsWith(prefix)) return false to null
-            val volume = id.substringBefore(':')
-            val parts = ArrayList(id.substringAfter(':').split('/').dropLast(1))
-            for (part in path.split('/')) {
-                when (part) {
-                    "", "." -> {}
-                    ".." -> if (parts.isEmpty()) return true to null else parts.removeAt(parts.size - 1)
-                    else -> parts.add(part)
-                }
-            }
-            val target = "$volume:${parts.joinToString("/")}"
-            if (!target.startsWith(prefix)) return true to null
-            val found = DocumentsContract.buildDocumentUriUsingTree(tree, target)
-            return true to found.takeIf { runCatching { resolver.openInputStream(it)!!.close() }.isSuccess }
-        }
-        // Anything else ("Recent", "Downloads", other apps' providers) has ids that
-        // say nothing about folders. The shared folder is the right one if it holds
-        // a file with the document's name and size; then walk down by name.
-        val self = nameAndSize(source) ?: return false to null
-        var folder = DocumentsContract.getTreeDocumentId(tree)
-        if (children(tree, folder)[self.first]?.second != self.second) return false to null
-        for (part in path.split('/')) {
-            if (part == "" || part == ".") continue
-            folder = children(tree, folder)[part]?.first ?: return true to null
-        }
-        true to DocumentsContract.buildDocumentUriUsingTree(tree, folder)
-    }.getOrDefault(false to null)
-
-    private fun nameAndSize(file: Uri): Pair<String, Long>? {
-        val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
-        return resolver.query(file, columns, null, null, null)?.use {
-            if (it.moveToFirst()) it.getString(0) to it.getLong(1) else null
-        }
-    }
-
-    /** Name to document id and size. */
-    private fun children(tree: Uri, folder: String): Map<String, Pair<String, Long>> {
-        val list = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder)
-        val columns = arrayOf(
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_SIZE,
-        )
-        val out = HashMap<String, Pair<String, Long>>()
-        resolver.query(list, columns, null, null, null)?.use {
-            while (it.moveToNext()) out[it.getString(0)] = it.getString(1) to it.getLong(2)
-        }
-        return out
+        val found = Folders.sibling(resolver, source, path)
+        val file = found.uri ?: return if (found.needsFolder) State.NeedsFolder else State.Unavailable
+        return decode(resolver.openInputStream(file)!!.use { read(it) })
     }
 
     private fun read(input: InputStream): ByteArray {
@@ -178,7 +109,6 @@ class Images(context: Context, private val document: Uri?) {
     }
 
     private companion object {
-        const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"
         const val MAX_FILE = 20 * 1024 * 1024
         const val MAX_PIXELS = 4_000_000L
         const val MAX_MEMORY = 64L * 1024 * 1024

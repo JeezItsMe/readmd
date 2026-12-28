@@ -24,6 +24,18 @@ class Prefs(private val context: Context) {
         get() = store.getInt("font", FONT_SANS)
         set(value) = store.edit().putInt("font", value).apply()
 
+    var askedDefault: Boolean
+        get() = store.getBoolean("askedDefault", false)
+        set(value) = store.edit().putBoolean("askedDefault", value).apply()
+
+    var printMargin: Int
+        get() = store.getInt("printMargin", 20)
+        set(value) = store.edit().putInt("printMargin", value).apply()
+
+    var pageNumbers: Boolean
+        get() = store.getBoolean("pageNumbers", false)
+        set(value) = store.edit().putBoolean("pageNumbers", value).apply()
+
     var keepScreenOn: Boolean
         get() = store.getBoolean("keepScreenOn", false)
         set(value) = store.edit().putBoolean("keepScreenOn", value).apply()
