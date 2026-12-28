@@ -164,10 +164,6 @@ final class Renderer {
             for column in 0..<block.columns {
                 let cell = NSTextTableBlock(table: table, startingRow: row, rowSpan: 1,
                                             startingColumn: column, columnSpan: 1)
-                // The gap under a table hangs off its last row.
-                if row == block.rows - 1 {
-                    cell.setWidth(metric(.blockGap), type: .absoluteValueType, for: .margin, edge: .maxY)
-                }
                 cell.setBorderColor(Theme.color(.rule))
                 cell.setWidth(1, type: .absoluteValueType, for: .border)
                 cell.setWidth(metric(.cellPaddingX), type: .absoluteValueType, for: .padding, edge: .minX)
@@ -193,6 +189,13 @@ final class Renderer {
                 finish(from: start, style: style, size: size)
             }
         }
+        // The text system ignores a margin under a table, so a short empty line makes the gap.
+        let gap = paragraphStyle(blocks: blocks, indent: 0, gap: 0)
+        gap.lineHeightMultiple = 1
+        out.append(NSAttributedString(string: "\n", attributes: [
+            .font: NSFont.systemFont(ofSize: metric(.blockGap) * 0.8),
+            .paragraphStyle: gap,
+        ]))
     }
 
     /// The box of one quote. Its paragraphs share it, so the bar runs unbroken.
