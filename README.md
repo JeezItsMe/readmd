@@ -33,7 +33,7 @@ Last updated: 2026-12-28
 |---|---|---|
 | Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [Core](docs/authors-checklist.html#CORE) |
 | Windows (Win32 + Direct2D/DirectWrite) | Version 1.0.0 is in the Microsoft Store. Still to do: printing, portable zip, quality checks (startup time, bad and huge files, screen reader, languages, leaks) and a signed direct download. | [Windows](docs/authors-checklist.html#WIN) |
-| Android (Kotlin, Android's own views) | Reader works, with tables, images, contents and find. Tested on an emulator only. | [Android](docs/authors-checklist.html#AND) |
+| Android (Kotlin, Android's own views) | Has the same features as Windows 1.1.0. Tested on an emulator only, not released. | [Android](docs/authors-checklist.html#AND) |
 | Website | Live at readmd.org. Links to the Microsoft Store; other downloads marked coming soon. | [Website](docs/authors-checklist.html#WEB) |
 | Linux (C++17 + GTK 4) | Reader, printing and reports built and tested in Docker (Ubuntu 24.04). Not yet tried on a real desktop; not released. | [Linux](docs/authors-checklist.html#OTH) |
 | macOS (Swift, AppKit) | Matches the Windows 1.1.0 features, plus Quick Look. Built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](docs/authors-checklist.html#OTH) |
