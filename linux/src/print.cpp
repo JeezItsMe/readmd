@@ -137,6 +137,26 @@ GtkPageSetup* load_setup() {
     return setup;
 }
 
+// Print to File offers the document's name, in the folder used last time.
+void name_output(GtkPrintOperation* op, const std::string& title) {
+    GtkPrintSettings* current = gtk_print_operation_get_print_settings(op);
+    GtkPrintSettings* s = current ? gtk_print_settings_copy(current) : gtk_print_settings_new();
+    if (const char* last = gtk_print_settings_get(s, GTK_PRINT_SETTINGS_OUTPUT_URI)) {
+        if (char* path = g_filename_from_uri(last, nullptr, nullptr)) {
+            char* folder = g_path_get_dirname(path);
+            gtk_print_settings_set(s, GTK_PRINT_SETTINGS_OUTPUT_DIR, folder);
+            g_free(folder);
+            g_free(path);
+        }
+        gtk_print_settings_unset(s, GTK_PRINT_SETTINGS_OUTPUT_URI);
+    }
+    const std::string::size_type dot = title.find_last_of('.');
+    const std::string name = dot == std::string::npos || dot == 0 ? title : title.substr(0, dot);
+    gtk_print_settings_set(s, GTK_PRINT_SETTINGS_OUTPUT_BASENAME, name.c_str());
+    gtk_print_operation_set_print_settings(op, s);
+    g_object_unref(s);
+}
+
 GtkPrintOperation* prepare(const DocumentView& view, const std::string& title) {
     GtkPrintOperation* op = gtk_print_operation_new();
     Job* job = new Job();
@@ -153,6 +173,8 @@ GtkPrintOperation* prepare(const DocumentView& view, const std::string& title) {
         gtk_print_operation_set_print_settings(op, saved);
         g_object_unref(saved);
     }
+
+    name_output(op, title);
 
     g_signal_connect(op, "begin-print", G_CALLBACK(+[](GtkPrintOperation* o, GtkPrintContext* c, gpointer data) {
         Job* j = static_cast<Job*>(data);
