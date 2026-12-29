@@ -95,7 +95,11 @@ public:
     ULONG STDMETHODCALLTYPE Release() override { return 1; }
     HRESULT STDMETHODCALLTYPE InitDone() override { return add(); }
     HRESULT STDMETHODCALLTYPE SelectionChange() override { return add(); }
-    HRESULT STDMETHODCALLTYPE HandleMessage(HWND, UINT, WPARAM, LPARAM, LRESULT*) override { return add(); }
+    HRESULT STDMETHODCALLTYPE HandleMessage(HWND, UINT, WPARAM, LPARAM, LRESULT*) override {
+        // Never add the box from here: messages arrive while the page is still
+        // being built, and creating the box sends more of them.
+        return S_FALSE;
+    }
 
 private:
     bool added_ = false;
@@ -121,6 +125,7 @@ private:
         GetWindowRect(child, &at);
         MapWindowPoints(nullptr, page, reinterpret_cast<POINT*>(&at), 2);
         MapDialogRect(page, &unit);
+        self->added_ = true;  // before creating, so it can only happen once
         const HWND box = CreateWindowExW(0, L"BUTTON", L"Page &numbers",
                                          WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, at.left,
                                          at.top + unit.bottom, unit.right, at.bottom - at.top, page, nullptr, nullptr,
@@ -132,7 +137,9 @@ private:
         SetWindowLongPtrW(box, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
         self->button_ = reinterpret_cast<WNDPROC>(
             SetWindowLongPtrW(box, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(box_proc)));
-        self->added_ = true;
+        // The collate picture reaches down over the box; stop it painting there.
+        if (const HWND picture = GetDlgItem(page, ico1))
+            SetWindowLongPtrW(picture, GWL_STYLE, GetWindowLongPtrW(picture, GWL_STYLE) | WS_CLIPSIBLINGS);
         return FALSE;
     }
     // The box is gone by the time the dialog returns, so note every change.
