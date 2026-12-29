@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ReadMD user guide</title>
-  <meta name="description" content="How to open files, move around, change the look and use keyboard shortcuts in ReadMD.">
+  <meta name="description" content="How to open files, read, print, change the look and use keyboard shortcuts in ReadMD.">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f7f6f2">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -62,6 +62,34 @@
             <img src="/screenshots/shot-find.png" alt="The Find box, with the match highlighted" width="1230" height="723" loading="lazy">
           </div>
         </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-styles" aria-label="Enlarge: Highlights, code and folded sections"><img src="/screenshots/shot-styles.png" alt="Highlighted text, coloured code and two folded sections" width="1230" height="723" loading="lazy"></button><figcaption>Highlights, code and folded sections</figcaption></figure>
+          <div id="shot-styles" class="lightbox" popover aria-label="Highlights, code and folded sections">
+            <button type="button" class="close" popovertarget="shot-styles" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-styles.png" alt="Highlighted text, coloured code and two folded sections" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-print" aria-label="Enlarge: Print"><img src="/screenshots/shot-print.png" alt="The Print window with the Page numbers box ticked" width="1230" height="723" loading="lazy"></button><figcaption>Print</figcaption></figure>
+          <div id="shot-print" class="lightbox" popover aria-label="Print">
+            <button type="button" class="close" popovertarget="shot-print" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-print.png" alt="The Print window with the Page numbers box ticked" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-pagesetup" aria-label="Enlarge: Page setup"><img src="/screenshots/shot-pagesetup.png" alt="Paper size, orientation and margins" width="1230" height="723" loading="lazy"></button><figcaption>Page setup</figcaption></figure>
+          <div id="shot-pagesetup" class="lightbox" popover aria-label="Page setup">
+            <button type="button" class="close" popovertarget="shot-pagesetup" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-pagesetup.png" alt="Paper size, orientation and margins" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
+        <li>
+          <figure><button type="button" popovertarget="shot-text" aria-label="Enlarge: Text and log files"><img src="/screenshots/shot-text.png" alt="A log file shown exactly as typed" width="1230" height="723" loading="lazy"></button><figcaption>Text and log files</figcaption></figure>
+          <div id="shot-text" class="lightbox" popover aria-label="Text and log files">
+            <button type="button" class="close" popovertarget="shot-text" popovertargetaction="hide">Close</button>
+            <img src="/screenshots/shot-text.png" alt="A log file shown exactly as typed" width="1230" height="723" loading="lazy">
+          </div>
+        </li>
       </ul>
       <p class="note">Select a picture to enlarge it.</p>
 
@@ -69,10 +97,32 @@
       <ul>
         <li>Choose <strong>File → Open</strong>, or drag a file onto the window.</li>
         <li>Pick several files at once and each one after the first opens in its own window.</li>
-        <li>To open <code>.md</code> files by double-click, choose <strong>File → Make ReadMD the default for .md files</strong>.</li>
+        <li>Text and log files (<code>.txt</code>, <code>.log</code>) open too, shown exactly as typed.</li>
+        <li>To open <code>.md</code> files by double-click, say yes when ReadMD offers, or choose <strong>File → Make ReadMD the default for .md files</strong> later.</li>
         <li><strong>File → Open Recent</strong> lists the last 10 files.</li>
       </ul>
       <p>When a file changes on disk, ReadMD reloads it and keeps your place.</p>
+
+      <h2>What ReadMD shows</h2>
+      <ul>
+        <li>Headings, lists, task lists, tables, quotes, note boxes, pictures and links.</li>
+        <li>Code blocks with colours for the language.</li>
+        <li>The front matter at the top of a file, in its own box.</li>
+        <li><code>==highlighted==</code> text, <code>H~2~O</code> subscript and <code>x^2^</code> superscript.</li>
+        <li>Common HTML tags, such as <code>&lt;kbd&gt;</code>, <code>&lt;u&gt;</code>, <code>&lt;mark&gt;</code> and <code>&lt;br&gt;</code>.</li>
+        <li>Emoji names, such as <code>:rocket:</code>.</li>
+        <li>Folded sections (<code>&lt;details&gt;</code>): click the title to open or close one.</li>
+      </ul>
+
+      <h2>Print</h2>
+      <ul>
+        <li>Choose <strong>File → Page Setup</strong> for the paper size, portrait or landscape, and margins. Margins start at 20 mm.</li>
+        <li>Choose <strong>File → Print</strong> or press <kbd>Ctrl</kbd> + <kbd>P</kbd>. Pick the printer, pages and copies.</li>
+        <li><strong>Page numbers</strong> starts ticked. ReadMD remembers your choice.</li>
+        <li>Folded sections print open.</li>
+        <li>ReadMD shows its progress, with a Cancel button. It asks before printing more than 50 pages.</li>
+        <li>To save a PDF, pick <strong>Microsoft Print to PDF</strong>. Print very long documents in parts, using a page range.</li>
+      </ul>
 
       <h2>Move around</h2>
       <ul>
@@ -84,12 +134,16 @@
       <h2>Change the look</h2>
       <p>Choose light, dark or follow-system under <strong>View → Theme</strong>. Zoom from 50% to 300%; ReadMD remembers it. On Windows 7 and 8, follow-system stays light.</p>
 
+      <h2>Send feedback</h2>
+      <p>Choose <strong>Help → Send Feedback</strong>. You see everything before it goes, and nothing is sent unless you press Send.</p>
+
       <h2>Keyboard shortcuts</h2>
       <p>Press <kbd>F1</kbd> in the app to see this list.</p>
       <table>
         <tbody>
           <tr><th scope="row">Open files</th><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td></tr>
           <tr><th scope="row">New window</th><td><kbd>Ctrl</kbd> + <kbd>N</kbd></td></tr>
+          <tr><th scope="row">Print</th><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td></tr>
           <tr><th scope="row">Reload</th><td><kbd>F5</kbd> or <kbd>Ctrl</kbd> + <kbd>R</kbd></td></tr>
           <tr><th scope="row">Open a recent file</th><td><kbd>Alt</kbd> + <kbd>F</kbd> then <kbd>R</kbd></td></tr>
           <tr><th scope="row">Copy, select all</th><td><kbd>Ctrl</kbd> + <kbd>C</kbd>, <kbd>Ctrl</kbd> + <kbd>A</kbd></td></tr>
