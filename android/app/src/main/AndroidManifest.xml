@@ -1,7 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No permissions on purpose, so no internet access. -->
+<!-- One permission: internet, used only when the reader presses Send on a
+     report or feedback. Nothing else connects, and pictures are never fetched. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <!-- To see which app opens .md files now. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="content" android:mimeType="text/markdown" />
+    </intent>
+  </queries>
   <application
+      android:name=".App"
       android:allowBackup="false"
       android:enableOnBackInvokedCallback="false"
       android:icon="@mipmap/ic_launcher"
@@ -34,5 +44,14 @@
       </intent-filter>
     </activity>
     <activity android:name=".SettingsActivity" android:label="@string/settings" />
+    <activity
+        android:name=".ReportActivity"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+        android:windowSoftInputMode="adjustResize" />
+    <provider
+        android:name=".WelcomeProvider"
+        android:authorities="org.readmd.app.welcome"
+        android:exported="false"
+        android:grantUriPermissions="true" />
   </application>
 </manifest>

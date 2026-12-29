@@ -1140,3 +1140,48 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 - The 50 MB Markdown file was not printed again; at about 38,000 pages it is expected to fail on this machine.
 - The warning text was added after PRF-02 to PRF-07 ran; PRF-04 and the x86 run used the final build.
 - Not tried: a physical printer or another PDF driver, Windows 7 and 10, page ranges, several copies, page numbers together with these changes.
+
+## Run AND11-2026-12-29: Android app with the Windows 1.1.0 features (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-28 to 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script over adb |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | Android emulator, Android 16 (API 36), x86_64, 420 dpi, on the Windows 11 test PC |
+| **Builds tested** | Debug APK, and the release APK signed with the local debug key |
+| **Evidence** | Screenshots on the test PC. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| AND11-01 | `assembleDebug`, `lintDebug`, `assembleRelease` | **PASSED** | Lint warnings only, no errors. Signed release APK 1.7 MB |
+| AND11-02 | Front matter box, highlight, sub and superscript, underline, `<mark>`, emoji names, strikethrough, footnotes | **PASSED** | |
+| AND11-03 | Lists, task lists, note box, rules, small table | **PASSED** | |
+| AND11-04 | Code colouring with sideways scrolling | **PASSED** | |
+| AND11-05 | Folded sections: closed and open at start, tap to open and close, a link into a closed one opens it | **PASSED** | Find does not look inside closed sections |
+| AND11-06 | Link to another `.md` file and Back; link to a heading | **PASSED** | |
+| AND11-07 | `.txt` and `.log` as typed, including a Windows-1252 file and tabs; 6,000-line log | **PASSED** | Two faults found and fixed first: AND11-F1 |
+| AND11-08 | A `.txt` shared to ReadMD from the Files app | **PASSED** | |
+| AND11-09 | Reload after a line is added to the open file | **PASSED** | |
+| AND11-10 | Print: page setup, preview, page numbers, folded sections printed open, saved as PDF | **PASSED** | |
+| AND11-11 | Long documents in the print preview: 15 pages of text, 151 pages of log | **PASSED** | Lines are not cut between pages |
+| AND11-12 | Backing out while a long document is being prepared for printing | **PASSED** | No crash, reader usable |
+| AND11-13 | Default-app question and welcome file | **PASSED** | Temporary build that skipped the check for another app: the emulator has no other app for `.md` |
+| AND11-14 | Send feedback: empty comment refused, report received | **PASSED** | Temporary build pointed at a stand-in on the test PC. Nothing was sent to the live server |
+| AND11-15 | Send with no network; Copy; Open email with no email app | **PASSED** | |
+| AND11-16 | Crash report after a forced Java crash and a forced native crash | **PASSED** | Native crash also on the release build |
+| AND11-17 | Dark theme and landscape | **PASSED** | |
+| AND11-18 | Home screen with logo and tagline: light, dark, landscape, scrolling | **PASSED** | |
+| AND11-19 | Share from the reader menu and from the recent list | **PASSED** | Offered Messaging and Bluetooth; ReadMD leaves itself out of the list |
+
+### Findings
+
+- AND11-F1: text files were first drawn in a grey code box, and tabs were one space wide. Both fixed and retested.
+
+### Limits of this run
+
+- Android 8.0 (the oldest supported) and a real phone or tablet were not tried.
+- No real printer. No report was sent to the live report server.
+- The case where another app already opens `.md` files was not tried.

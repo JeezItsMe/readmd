@@ -12,7 +12,9 @@ import kotlin.math.ceil
  * wraps. No column goes below its longest word (or a readable minimum), so a
  * table with many columns ends up wider than the screen and scrolls sideways.
  */
-fun columnWidths(cells: List<List<CharSequence>>, paints: List<TextPaint>, available: Int, readable: Int, roomy: Int): IntArray {
+fun columnWidths(
+    cells: List<List<CharSequence>>, paints: List<TextPaint>, available: Int, readable: Int, roomy: Int, fit: Boolean,
+): IntArray {
     val columns = cells.firstOrNull()?.size ?: return IntArray(0)
     val natural = IntArray(columns) { 1 }
     val minimum = IntArray(columns) { 1 }
@@ -34,6 +36,10 @@ fun columnWidths(cells: List<List<CharSequence>>, paints: List<TextPaint>, avail
     }
     for (c in 0 until columns) minimum[c] = maxOf(minimum[c], minOf(natural[c], readable))
     if (natural.sum() <= available) return natural
+    // Paper cannot scroll: share the width out, breaking words if it has to.
+    if (minimum.sum() > available && fit) {
+        return IntArray(columns) { maxOf(1, (available.toLong() * minimum[it] / minimum.sum()).toInt()) }
+    }
     // Scrolling sideways anyway: give long text room rather than a tall thin column.
     if (minimum.sum() > available) return IntArray(columns) { maxOf(minimum[it], minOf(natural[it], roomy)) }
 

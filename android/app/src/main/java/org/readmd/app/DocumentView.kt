@@ -21,7 +21,10 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
+import android.text.style.SubscriptSpan
 import android.text.style.SuperscriptSpan
+import android.text.style.TabStopSpan
+import android.text.style.UnderlineSpan
 import android.text.style.MetricAffectingSpan
 import android.util.TypedValue
 import android.view.ActionMode
@@ -46,7 +49,11 @@ import kotlin.math.roundToInt
  * Only the first two screens are laid out before drawing; the rest follows in
  * short slices between frames. Only visible blocks are drawn.
  */
-class DocumentView(context: Context, private val theme: Theme, private val font: Int, private var textSize: Int) :
+class DocumentView(
+    context: Context, private val theme: Theme, private val font: Int, private var textSize: Int,
+    /** Laid out for printing: nothing scrolls sideways. */
+    private val paper: Boolean = false,
+) :
     View(context, null, android.R.attr.scrollViewStyle) {
 
     /** One run of text: a paragraph, a code block or a table cell. */
@@ -102,6 +109,7 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
 
     private var matches: List<Match> = emptyList()
     private var currentMatch = 0
+    private var query = ""
 
     /** Called when the reader taps a picture that needs access to its folder. */
     var onFolderNeeded: (() -> Unit)? = null
@@ -342,12 +350,14 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
 
     /** Rows of one table touch each other; everything else has a gap. */
     private fun gapAfter(index: Int): Int {
+        if (document.hidden(blocks[index]) || blocks[index].continues) return 0
         val table = blocks[index].row?.table ?: return size(Sizes.BLOCK_GAP)
         return if (blocks.getOrNull(index + 1)?.row?.table === table) 0 else size(Sizes.BLOCK_GAP)
     }
 
     private fun place(index: Int, top: Int): Placed {
         val block = blocks[index]
+        if (document.hidden(block)) return Placed(block, emptyList(), top, 0, 0, 0, 0, index)
         val indent = block.quoteDepth * size(Sizes.QUOTE_INDENT) +
             (block.listDepth - 1).coerceAtLeast(0) * size(Sizes.LIST_INDENT)
         val width = (columnWidth - indent).coerceAtLeast(1)
@@ -355,12 +365,16 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
         val right = left + width
         return when (block.kind) {
             BlockKind.RULE -> Placed(block, emptyList(), top, dp(1f), left, right, 0, index)
-            BlockKind.CODE -> {
+            BlockKind.CODE -> if (document.plain) {
+                // A text file: its own lines, wrapped, with no box.
+                val layout = textLayout(tabbed(block.text), code, width)
+                Placed(block, listOf(Piece(layout, 0, left, 0)), top, layout.height, left, right, 0, index)
+            } else {
                 val padding = size(Sizes.CODE_PADDING)
                 val inner = (width - 2 * padding).coerceAtLeast(1)
-                val text = styled(block, 0, block.text.length, code, inner)
+                val text = tabbed(styled(block, 0, block.text.length, code, inner))
                 // Code keeps its own lines; a long one scrolls sideways.
-                val lines = ceil(Layout.getDesiredWidth(text, code)).toInt() + dp(1f)
+                val lines = if (paper) inner else ceil(Layout.getDesiredWidth(text, code)).toInt() + dp(1f)
                 val layout = textLayout(text, code, maxOf(inner, lines))
                 Placed(
                     block, listOf(Piece(layout, 0, left + padding, padding)), top, layout.height + 2 * padding,
@@ -420,7 +434,7 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
             paints.add(paint)
         }
         val available = width - table.align.size * 2 * size(Sizes.CELL_PADDING_X) - dp(1f)
-        return columnWidths(cells, paints, available, dp(READABLE_COLUMN), width * 2 / 3)
+        return columnWidths(cells, paints, available, dp(READABLE_COLUMN), width * 2 / 3, paper)
     }
 
     /** The block's text from `from` to `to` with its styles and pictures. */
@@ -446,7 +460,14 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
                 add(FontSpan(context.codeFont()))
                 add(BackgroundColorSpan(color(Colors.INLINE_CODE_BACKGROUND)))
             }
-            if (span.flags and Span.LINK != 0) add(ForegroundColorSpan(color(Colors.LINK)))
+            if (span.flags and Span.LINK != 0 || block.foldHead > 0) add(ForegroundColorSpan(color(Colors.LINK)))
+            if (span.flags and Span.UNDERLINE != 0) add(UnderlineSpan())
+            if (span.flags and Span.HIGHLIGHT != 0) add(BackgroundColorSpan(color(Colors.MARK)))
+            if (span.flags and Span.SUBSCRIPT != 0) {
+                add(SubscriptSpan())
+                add(RelativeSizeSpan(0.72f))
+            }
+            syntaxColor(span.flags)?.let { add(ForegroundColorSpan(color(it))) }
             if (span.flags and Span.SUPERSCRIPT != 0) {
                 add(SuperscriptSpan())
                 add(RelativeSizeSpan(0.72f))
@@ -464,6 +485,23 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
         return text
     }
 
+    private fun syntaxColor(flags: Int) = when {
+        flags and Span.SYNTAX_KEYWORD != 0 -> Colors.SYNTAX_KEYWORD
+        flags and Span.SYNTAX_STRING != 0 -> Colors.SYNTAX_STRING
+        flags and Span.SYNTAX_COMMENT != 0 -> Colors.SYNTAX_COMMENT
+        flags and Span.SYNTAX_NUMBER != 0 -> Colors.SYNTAX_NUMBER
+        else -> null
+    }
+
+    /** Tab stops every four characters of the code font. */
+    private fun tabbed(text: CharSequence): CharSequence {
+        if (!text.contains('\t')) return text
+        val step = ceil(code.measureText("    ")).toInt().coerceAtLeast(1)
+        val out = SpannableString(text)
+        for (i in 1..MAX_TABS) out.setSpan(TabStopSpan.Standard(i * step), 0, out.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        return out
+    }
+
     /** What stands where a picture is: the picture, or a few words about it. */
     private fun picture(link: Int, alt: String, paint: TextPaint, maxWidth: Int): Any {
         val source = document.links.getOrNull(link).orEmpty()
@@ -475,6 +513,10 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
             if (width > maxWidth) {
                 height = (height.toLong() * maxWidth / width).toInt().coerceAtLeast(1)
                 width = maxWidth
+            }
+            if (paper && height > paperHeight) {
+                width = (width.toLong() * paperHeight / height).toInt().coerceAtLeast(1)
+                height = paperHeight
             }
             return PictureSpan(state.bitmap, width, height, theme.sizes[Sizes.LINE_SPACING])
         }
@@ -587,6 +629,8 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
 
     fun scrollToBlock(index: Int) {
         if (index !in blocks.indices) return
+        // A target inside closed sections opens them.
+        for (fold in blocks[index].folds) if (!document.folds[fold - 1]) toggleFold(fold)
         ensurePlaced(index)
         scroller.forceFinished(true)
         while (placed.size < blocks.size && nextTop < placed[index].top + height) placeNext()
@@ -594,13 +638,37 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
         invalidate()
     }
 
+    // Folded sections
+
+    /** Opens or closes a <details> section, leaving the page where it is. */
+    private fun toggleFold(fold: Int) {
+        clearSelection()
+        document.toggle(fold)
+        val head = blocks.indexOfFirst { it.foldHead == fold }
+        if (head >= 0 && head < placed.size) {
+            val y = scrollY
+            val top = placed[head].top
+            while (placed.size > head) placed.removeAt(placed.size - 1)
+            nextTop = top
+            while (placed.size < blocks.size && nextTop < y + 2 * height) placeNext()
+            scrollTo(0, y.coerceIn(0, maxScroll()))
+            removeCallbacks(layoutSlice)
+            if (placed.size < blocks.size) postOnAnimation(layoutSlice)
+        }
+        if (query.isNotEmpty()) find(query)
+        invalidate()
+    }
+
     // Find
 
     /** Highlights every match and moves to the first one from the screen down. Returns the count. */
     fun find(query: String): Int {
+        this.query = query
         val found = ArrayList<Match>()
         if (query.isNotEmpty()) {
             blocks.forEachIndexed { index, block ->
+                // Closed folds are not searched, as on Windows.
+                if (document.hidden(block)) return@forEachIndexed
                 var at = block.text.indexOf(query, 0, ignoreCase = true)
                 while (at >= 0 && found.size < MAX_MATCHES) {
                     found.add(Match(index, at, at + query.length))
@@ -675,6 +743,11 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
 
     /** A tap on a link opens it, on a picture that needs a folder asks for it. */
     private fun tap(x: Float, y: Float) {
+        val fold = blockAt(y)?.foldHead ?: 0
+        if (fold > 0) {
+            toggleFold(fold)
+            return
+        }
         val spans = spansUnder(x, y)
         val picture = spans.firstOrNull { it.flags and Span.IMAGE != 0 }?.let { document.links.getOrNull(it.image) }
         val link = spans.firstOrNull { it.flags and Span.LINK != 0 }?.let { document.links.getOrNull(it.link) }
@@ -685,6 +758,13 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
             state == Images.State.Web -> onLink?.invoke(picture)
             else -> onTap?.invoke()
         }
+    }
+
+    private fun blockAt(y: Float): Block? {
+        if (placed.isEmpty()) return null
+        val documentY = y.toInt() + scrollY
+        val item = placed[blockAtHeight(documentY)]
+        return item.block.takeIf { documentY >= item.top && documentY < item.bottom }
     }
 
     /** The styled runs covering the character under the finger. */
@@ -751,13 +831,14 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
         val (start, end) = selection() ?: return ""
         val out = StringBuilder()
         for (i in start.block..end.block) {
+            if (document.hidden(blocks[i])) continue
             val text = blocks[i].text
             val from = if (i == start.block) start.offset.coerceAtMost(text.length) else 0
             val to = if (i == end.block) end.offset.coerceAtMost(text.length) else text.length
-            if (i > start.block) {
+            if (i > start.block && out.isNotEmpty()) {
                 // Rows of one table are lines of it, not paragraphs.
                 val sameTable = blocks[i].row != null && blocks[i].row?.table === blocks[i - 1].row?.table
-                out.append(if (sameTable) "\n" else "\n\n")
+                out.append(if (sameTable || blocks[i - 1].continues) "\n" else "\n\n")
             }
             out.append(text, from, to.coerceAtLeast(from))
         }
@@ -874,14 +955,26 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
 
     override fun onDraw(canvas: Canvas) {
         if (placed.isEmpty()) return
-        val end = scrollY + height
         val selected = selection()
+        drawBlocks(canvas, scrollY, scrollY + height, selected)
+        if (selected != null) {
+            drawHandle(canvas, selected.first, -1)
+            drawHandle(canvas, selected.second, 1)
+        }
+        onFirstText?.let {
+            onFirstText = null
+            post(it)
+        }
+    }
+
+    private fun drawBlocks(canvas: Canvas, from: Int, end: Int, selected: Pair<Spot, Spot>?) {
         val quoteStep = size(Sizes.QUOTE_INDENT)
-        var i = blockAtHeight(scrollY)
+        var i = blockAtHeight(from)
         while (i < placed.size && placed[i].top < end) {
             val index = i++
             val item = placed[index]
             val block = item.block
+            if (item.height == 0) continue  // folded away
             val top = item.top.toFloat()
             val bottom = item.bottom.toFloat()
             // Bars run through the gap so that a quote reads as one piece.
@@ -895,7 +988,7 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
                 canvas.drawRect(item.left.toFloat(), top, item.right.toFloat(), bottom, rule)
                 continue
             }
-            if (block.kind == BlockKind.CODE) {
+            if (block.kind == BlockKind.CODE && !document.plain) {
                 canvas.drawRect(item.left.toFloat(), top, item.right.toFloat(), bottom, codeBackground)
             }
             val shift = offset(item)
@@ -915,14 +1008,6 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
             if (item.overflow > 0 && blocks.getOrNull(index + 1)?.row?.table !== (block.row?.table ?: Unit)) {
                 drawScrollThumb(canvas, item, shift)
             }
-        }
-        if (selected != null) {
-            drawHandle(canvas, selected.first, -1)
-            drawHandle(canvas, selected.second, 1)
-        }
-        onFirstText?.let {
-            onFirstText = null
-            post(it)
         }
     }
 
@@ -1015,6 +1100,68 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
         if (again) postInvalidateOnAnimation()
     }
 
+    // Printing
+
+    private var paperHeight = Int.MAX_VALUE
+
+    /** Starts laying the document out for a page of this size, in this view's pixels. */
+    fun startPaper(width: Int, height: Int) {
+        columnWidth = width.coerceAtLeast(1)
+        columnLeft = 0
+        paperHeight = height.coerceAtLeast(1)
+        placed.clear()
+        tableColumns.clear()
+        nextTop = 0
+    }
+
+    /** Lays out more of the document; true once it is all done. */
+    fun placeSome(millis: Int): Boolean {
+        val deadline = SystemClock.uptimeMillis() + millis
+        while (placed.size < blocks.size && SystemClock.uptimeMillis() < deadline) placeNext()
+        return placed.size == blocks.size
+    }
+
+    /** Where each page starts, and where the last one ends. Lines are never cut in two. */
+    fun pageBreaks(): List<Int> {
+        // Every height a page may end at: between blocks and between lines.
+        val allowed = ArrayList<Int>()
+        placed.forEachIndexed { i, item ->
+            if (item.height == 0) return@forEachIndexed
+            // A heading stays with what follows it.
+            val heading = i > 0 && blocks[i - 1].kind == BlockKind.HEADING
+            if (!heading) allowed.add(item.top)
+            val only = item.pieces.singleOrNull() ?: return@forEachIndexed
+            if (item.block.kind == BlockKind.HEADING) return@forEachIndexed
+            for (line in 1 until only.layout.lineCount) allowed.add(item.top + only.y + only.layout.getLineTop(line))
+        }
+        val total = placed.lastOrNull()?.bottom ?: 0
+        val breaks = arrayListOf(0)
+        var at = 0
+        var next = 0
+        while (total - breaks.last() > paperHeight) {
+            val start = breaks.last()
+            val limit = start + paperHeight
+            while (next < allowed.size && allowed[next] <= limit) {
+                at = allowed[next]
+                next++
+            }
+            // Something taller than a page has to be cut.
+            breaks.add(if (at > start) at else limit)
+        }
+        breaks.add(maxOf(total, breaks.last()))
+        return breaks
+    }
+
+    fun drawPage(canvas: Canvas, from: Int, to: Int) {
+        if (placed.isEmpty()) return
+        canvas.save()
+        canvas.translate(0f, -from.toFloat())
+        // A little room at the sides for letters that lean out.
+        canvas.clipRect(-dp(4f), from, columnWidth + dp(4f), to)
+        drawBlocks(canvas, from, to, null)
+        canvas.restore()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val lifted = event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL
         if (event.actionMasked == MotionEvent.ACTION_DOWN && startDrag(event.x, event.y)) {
@@ -1077,6 +1224,7 @@ class DocumentView(context: Context, private val theme: Theme, private val font:
         const val ACTION_SHARE = 2
         const val ACTION_SELECT_ALL = 3
         const val MAX_MATCHES = 5000
+        const val MAX_TABS = 24
         const val MEASURED_ROWS = 200
         const val READABLE_COLUMN = 88f  // dp: narrower than this, scroll rather than squeeze
     }

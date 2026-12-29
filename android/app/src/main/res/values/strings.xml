@@ -26,7 +26,7 @@
   <string name="clear_recent">Clear recent files</string>
   <string name="cleared">Recent files cleared</string>
   <string name="about">About ReadMD</string>
-  <string name="about_text">Version %1$s\n\nA free, open-source Markdown reader. GPL-3.0.\nreadmd.org\n\nReadMD has no internet permission and collects nothing.\n\nRed Hat fonts © The Red Hat Project Authors, SIL Open Font License.</string>
+  <string name="about_text">Version %1$s\n\nA free, open-source Markdown reader. GPL-3.0.\nreadmd.org\n\nReadMD collects nothing on its own. It connects only when you press Send on a report or feedback.\n\nRed Hat fonts © The Red Hat Project Authors, SIL Open Font License.</string>
   <string name="font_license">Font licence</string>
   <string-array name="themes">
     <item>Follow system</item>
@@ -40,4 +40,50 @@
   </string-array>
   <string name="picture">Picture</string>
   <string name="picture_tap">%1$s: tap to show (choose this file’s folder)</string>
+
+  <string name="link_folder">Choose this file’s folder to follow the link</string>
+  <string name="yes">Yes</string>
+  <string name="no">No</string>
+  <string name="continue_">Continue</string>
+  <string name="open_settings">Open settings</string>
+  <string name="default_question">Open .md files with ReadMD?</string>
+  <string name="default_later">You can also do this later in Settings.</string>
+  <string name="default_title">Open .md files with ReadMD</string>
+  <string name="default_done">ReadMD opens your .md files.</string>
+  <string name="default_steps">Android asks you to make this choice yourself.\n\nA welcome file opens next: pick ReadMD, then Always.</string>
+  <string name="default_other">%1$s opens your .md files now.\n\nIn the settings that open, choose Open by default and clear it. Then open an .md file and pick ReadMD, then Always.</string>
+  <string name="welcome_file"># Welcome to ReadMD\n\nReadMD can now show your Markdown files. To open them this way every time, choose **ReadMD** and **Always** when Android asks.\n</string>
+  <string name="print_menu">Print…</string>
+  <string name="print">Print</string>
+  <string name="page_setup">Page setup</string>
+  <string name="margins">Margins</string>
+  <string name="page_numbers">Page numbers</string>
+  <string-array name="margins">
+    <item>Narrow (10 mm)</item>
+    <item>Normal (20 mm)</item>
+    <item>Wide (30 mm)</item>
+  </string-array>
+  <string name="crash_title">ReadMD crash report</string>
+  <string name="crash_intro">ReadMD closed unexpectedly last time. Send passes this report to us, to help fix it. Send is anonymous: no name, email address or ID goes with it, and no document text or file names.</string>
+  <string name="crash_question">What were you doing when it closed? (optional)</string>
+  <string name="feedback_title">Send feedback</string>
+  <string name="feedback_intro">Send passes your comment to us, with the details below. Send is anonymous: no name, email address or ID goes with it. If you want a reply, use Open email instead.</string>
+  <string name="feedback_question">Your comment or suggestion:</string>
+  <string name="problem_title">Report a problem</string>
+  <string name="problem_intro">Send passes your description to us, with the details below. Send is anonymous: no name, email address or ID goes with it. If you want a reply, use Open email instead.</string>
+  <string name="problem_question">What went wrong?</string>
+  <string name="send">Send</string>
+  <string name="sending">Sending…</string>
+  <string name="open_email">Open email</string>
+  <string name="copy">Copy</string>
+  <string name="copied">Copied</string>
+  <string name="delete_reports">Delete saved reports</string>
+  <string name="dont_send">Don’t send</string>
+  <string name="write_first">Write your comment first.</string>
+  <string name="sent">Sent. Thank you.</string>
+  <string name="not_sent">It could not be sent. Check your internet connection, or use Open email or Copy.</string>
+  <string name="maybe_sent">No answer came back, so it may or may not have arrived. Sending again could send it twice.</string>
+  <string name="no_email">No email program answered. Use Copy, then send the text to %1$s.</string>
+    <string name="tagline">Read-only reader for all .md files</string>
+    <string name="cannot_share">This file cannot be shared.</string>
 </resources>
