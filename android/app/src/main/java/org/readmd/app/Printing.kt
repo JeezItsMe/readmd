@@ -16,19 +16,26 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.Spinner
 import android.widget.Switch
 import java.io.FileOutputStream
+import java.util.Locale
 
 /**
- * Printing through Android's print service. ReadMD asks for the margins and
- * page numbers; Android's own screen has the printer, paper, orientation, pages
- * and copies, shows progress and has Cancel.
+ * Printing through Android's print service. ReadMD asks for the margins, page
+ * numbers and paper size; Android's own screen starts on that paper and has the
+ * printer, orientation, pages and copies, shows progress and has Cancel.
  */
 object Printing {
     private val MARGINS = intArrayOf(10, 20, 30)  // millimetres
+    private val PAPERS = arrayOf(  // in the order of R.array.papers
+        PrintAttributes.MediaSize.ISO_A4, PrintAttributes.MediaSize.ISO_A5,
+        PrintAttributes.MediaSize.NA_LETTER, PrintAttributes.MediaSize.NA_LEGAL,
+    )
 
     fun start(activity: Activity, prefs: Prefs, document: Document, name: String, source: Uri?) {
         val layout = LinearLayout(activity).apply {
@@ -51,6 +58,19 @@ object Printing {
             minHeight = activity.dp(48)
         }
         layout.addView(numbers)
+        layout.addView(activity.label(activity.getString(R.string.paper_size), 14f, Core.theme(prefs.isDark()).colors[Colors.MUTED]))
+        val paper = Spinner(activity).apply {
+            minimumHeight = activity.dp(48)
+            adapter = ArrayAdapter.createFromResource(activity, R.array.papers, android.R.layout.simple_spinner_item).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+        }
+        // Until a size is chosen: Letter where it is the usual paper, else A4.
+        val usual = if (Locale.getDefault().country in setOf("US", "CA")) PrintAttributes.MediaSize.NA_LETTER
+            else PrintAttributes.MediaSize.ISO_A4
+        val saved = PAPERS.indexOfFirst { it.id == prefs.paperSize }
+        paper.setSelection(if (saved >= 0) saved else PAPERS.indexOf(usual))
+        layout.addView(paper)
         AlertDialog.Builder(activity)
             .setTitle(R.string.page_setup)
             .setView(layout)
@@ -58,8 +78,11 @@ object Printing {
             .setPositiveButton(R.string.print) { _, _ ->
                 prefs.printMargin = MARGINS[(group.checkedRadioButtonId - 1).coerceIn(0, MARGINS.size - 1)]
                 prefs.pageNumbers = numbers.isChecked
+                val size = PAPERS[paper.selectedItemPosition.coerceIn(0, PAPERS.size - 1)]
+                prefs.paperSize = size.id
+                val attributes = PrintAttributes.Builder().setMediaSize(size).build()
                 val adapter = Pages(activity, prefs.font, document.unfolded(), name, source, prefs.printMargin, prefs.pageNumbers)
-                runCatching { activity.getSystemService(PrintManager::class.java).print(name, adapter, null) }
+                runCatching { activity.getSystemService(PrintManager::class.java).print(name, adapter, attributes) }
             }
             .show()
     }

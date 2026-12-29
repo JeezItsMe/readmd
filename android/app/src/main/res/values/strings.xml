@@ -58,6 +58,13 @@
   <string name="page_setup">Page setup</string>
   <string name="margins">Margins</string>
   <string name="page_numbers">Page numbers</string>
+  <string name="paper_size">Paper size</string>
+  <string-array name="papers">
+    <item>A4</item>
+    <item>A5</item>
+    <item>Letter</item>
+    <item>Legal</item>
+  </string-array>
   <string-array name="margins">
     <item>Narrow (10 mm)</item>
     <item>Normal (20 mm)</item>

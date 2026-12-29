@@ -1274,3 +1274,27 @@ A temporary logging build showed that the box was added from the dialog's messag
 ### Limits of this run
 
 - No real Android device, Linux desktop or printer. The Mac app was not run; only its build is checked.
+
+## Run PSZ-2026-12-29: paper size in Page setup on Android (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Android emulator, Android 16 (API 36), x86_64, on the Windows 11 test PC |
+| **Build tested** | Android release build from the branch of pull request 31, signed with a test key |
+| **Evidence** | Screenshots on the test PC. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PSZ-01 | **Paper size** list under **Page numbers**: A4, A5, Letter, Legal | **PASSED** | |
+| PSZ-02 | Size before any choice | **PASSED** | Letter, as the emulator is set to the United States. A4 elsewhere was not tried |
+| PSZ-03 | A5 chosen: Android's print screen starts on ISO A5 | **PASSED** | Two-page document |
+| PSZ-04 | The choice is remembered after the app is restarted | **PASSED** | |
+
+### Limits of this run
+
+- No real printer. The same build was installed on an Android 10 phone for the owner to test; no result is recorded here.
