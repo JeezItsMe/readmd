@@ -264,7 +264,7 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
     if (busy || !view.has_document()) return;
     ensure_printer();
 
-    NumbersBox numbers(load(L"PageNumbers", 0) != 0);
+    NumbersBox numbers(load(L"PageNumbers", 1) != 0);
     PRINTPAGERANGE range = {1, 1};
     PRINTDLGEXW pd = {};
     pd.lStructSize = sizeof(pd);
