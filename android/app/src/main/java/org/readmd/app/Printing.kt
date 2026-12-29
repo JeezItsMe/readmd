@@ -23,6 +23,7 @@ import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.Switch
 import java.io.FileOutputStream
+import java.text.Collator
 import java.util.Locale
 
 /**
@@ -32,10 +33,29 @@ import java.util.Locale
  */
 object Printing {
     private val MARGINS = intArrayOf(10, 20, 30)  // millimetres
-    private val PAPERS = arrayOf(  // in the order of R.array.papers
-        PrintAttributes.MediaSize.ISO_A4, PrintAttributes.MediaSize.ISO_A5,
-        PrintAttributes.MediaSize.NA_LETTER, PrintAttributes.MediaSize.NA_LEGAL,
-    )
+
+    /**
+     * Every paper size Android names, as its print screen lists them: the usual
+     * standard here first, then by standard and name.
+     */
+    private fun papers(activity: Activity, usual: String): List<Pair<PrintAttributes.MediaSize, String>> {
+        val names = Collator.getInstance()
+        return PrintAttributes.MediaSize::class.java.fields
+            .filter { it.type == PrintAttributes.MediaSize::class.java }
+            .map { it.get(null) as PrintAttributes.MediaSize }
+            .filterNot { it.id.startsWith("UNKNOWN") }
+            .map { it to it.getLabel(activity.packageManager) }
+            .sortedWith { a, b ->
+                val first = a.first.id.substringBefore('_')
+                val second = b.first.id.substringBefore('_')
+                when {
+                    first == second -> names.compare(a.second, b.second)
+                    first == usual -> -1
+                    second == usual -> 1
+                    else -> first.compareTo(second)
+                }
+            }
+    }
 
     fun start(activity: Activity, prefs: Prefs, document: Document, name: String, source: Uri?) {
         val layout = LinearLayout(activity).apply {
@@ -59,17 +79,18 @@ object Printing {
         }
         layout.addView(numbers)
         layout.addView(activity.label(activity.getString(R.string.paper_size), 14f, Core.theme(prefs.isDark()).colors[Colors.MUTED]))
+        // Until a size is chosen: Letter where it is the usual paper, else A4.
+        val american = Locale.getDefault().country in setOf("US", "CA")
+        val papers = papers(activity, if (american) "NA" else "ISO")
         val paper = Spinner(activity).apply {
             minimumHeight = activity.dp(48)
-            adapter = ArrayAdapter.createFromResource(activity, R.array.papers, android.R.layout.simple_spinner_item).apply {
+            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_item, papers.map { it.second }).apply {
                 setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             }
         }
-        // Until a size is chosen: Letter where it is the usual paper, else A4.
-        val usual = if (Locale.getDefault().country in setOf("US", "CA")) PrintAttributes.MediaSize.NA_LETTER
-            else PrintAttributes.MediaSize.ISO_A4
-        val saved = PAPERS.indexOfFirst { it.id == prefs.paperSize }
-        paper.setSelection(if (saved >= 0) saved else PAPERS.indexOf(usual))
+        val usual = if (american) PrintAttributes.MediaSize.NA_LETTER else PrintAttributes.MediaSize.ISO_A4
+        val saved = papers.indexOfFirst { it.first.id == prefs.paperSize }
+        paper.setSelection(if (saved >= 0) saved else papers.indexOfFirst { it.first.id == usual.id })
         layout.addView(paper)
         AlertDialog.Builder(activity)
             .setTitle(R.string.page_setup)
@@ -78,7 +99,7 @@ object Printing {
             .setPositiveButton(R.string.print) { _, _ ->
                 prefs.printMargin = MARGINS[(group.checkedRadioButtonId - 1).coerceIn(0, MARGINS.size - 1)]
                 prefs.pageNumbers = numbers.isChecked
-                val size = PAPERS[paper.selectedItemPosition.coerceIn(0, PAPERS.size - 1)]
+                val size = papers[paper.selectedItemPosition.coerceIn(0, papers.size - 1)].first
                 prefs.paperSize = size.id
                 val attributes = PrintAttributes.Builder().setMediaSize(size).build()
                 val adapter = Pages(activity, prefs.font, document.unfolded(), name, source, prefs.printMargin, prefs.pageNumbers)

@@ -1298,3 +1298,28 @@ A temporary logging build showed that the box was added from the dialog's messag
 ### Limits of this run
 
 - No real printer. The same build was installed on an Android 10 phone for the owner to test; no result is recorded here.
+
+## Run PSZ2-2026-12-29: Android's full list of paper sizes in Page setup (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Android emulator, Android 16 (API 36), x86_64, on the Windows 11 test PC |
+| **Build tested** | Android release build from the branch of pull request 31, signed with a test key |
+| **Evidence** | Screen text read by script on the test PC. Not stored in the repository |
+
+The owner asked for the same list as Android's print screen, in place of the four sizes in run PSZ-2026-12-29.
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PSZ2-01 | **Paper size** has the same sizes as Android's print screen | **PASSED** | 93 sizes, matched by name. The order differs for a few North American and Japanese sizes |
+| PSZ2-02 | ROC 8K chosen: Android's print screen starts on it | **PASSED** | |
+| PSZ2-03 | The choice is remembered after the app is restarted | **PASSED** | |
+
+### Limits of this run
+
+- No real printer. A printer may offer fewer sizes than **Save as PDF**. The same build was installed on an Android 10 phone for the owner to test; no result is recorded here.
