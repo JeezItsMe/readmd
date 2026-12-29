@@ -1325,3 +1325,5 @@ The owner asked for the same list as Android's print screen, in place of the fou
 - No real printer. A printer may offer fewer sizes than **Save as PDF**. The same build was installed on an Android 10 phone for the owner to test; no result is recorded here.
 
 **Owner's test, 2026-12-29:** the owner tried the build from run PSZ2-2026-12-29 on an Android 10 phone and reported that it looks good. Individual cases were not recorded.
+
+**Owner's test, 2026-12-29:** the owner tried the Windows 1.1.0 installer built from merged `main` in Windows Sandbox (Smart App Control and User Account Control prompts off inside the Sandbox), with four sample files (features, a long document, a text file and a log), and reported that all was good. Individual cases were not recorded.
