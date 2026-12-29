@@ -505,7 +505,7 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 
 ### Problems during the run and retries
 
-- The first full run reported four failures. The mouse drag started after the first letter, so "FIRST-MARKER" lost its first letter. The link tests clicked the coloured edge of the page heading, not the link. Both were mistakes in the script, not in ReadMD. I confirmed this by running the link test on both the new and the old layout (same result), then corrected the script and ran everything again. The table shows the second run.
+- The first full run reported four failures. The mouse drag started after the first letter, so "FIRST-MARKER" lost its first letter. The link tests clicked the coloured edge of the page heading, not the link. Both were mistakes in the script, not in ReadMD. This was confirmed by running the link test on both the new and the old layout (same result); the script was then corrected and everything run again. The table shows the second run.
 - Windows Sandbox could not run the builds, so the Hyper-V VM was used.
 - The VM could not be controlled with PowerShell Direct, so the script was copied in as a file, started with the keyboard, and results were read back from screenshots of the VM screen.
 
@@ -571,7 +571,7 @@ Every row gave the same result on x64 and on x86 unless the notes say otherwise.
 
 ### Problems during the run and retries
 
-- The first attempt at starting the script failed because of a quoting mistake in my command, so nothing ran; it was sent again and ran once.
+- The first attempt at starting the script failed because of a quoting mistake in the command, so nothing ran; it was sent again and ran once.
 - The "before the fix" screenshots were not captured in this run (the result pages were advanced past them). The failure in TOC-01 is the one recorded with a screenshot in run BIG2.
 
 ### Limits of this run
