@@ -1242,6 +1242,7 @@ A temporary logging build showed that the box was added from the dialog's messag
 | PNB-02 | Label shown in full, in the same font as the rest, before any click | **PASSED** | |
 | PNB-03 | Ticked with Alt+N and printed to PDF | **PASSED** | PDF written; the page number was not read back in this run |
 | PNB-04 | The tick is remembered when the window is opened again | **PASSED** | |
+| PNB-05 | Box ticked on first use; Cancel saves nothing; unticking and printing is remembered (x64) | **PASSED** | Default changed after PNB-01 to PNB-04 |
 
 ### Limits of this run
 
