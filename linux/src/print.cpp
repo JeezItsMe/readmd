@@ -141,7 +141,7 @@ GtkPrintOperation* prepare(const DocumentView& view, const std::string& title) {
     GtkPrintOperation* op = gtk_print_operation_new();
     Job* job = new Job();
     view.copy_for_print(job->paper);  // a later reload doesn't change the pages
-    job->numbers = settings().get("PageNumbers", 1) != 0;
+    job->numbers = settings().get("PageNumbers", 0) != 0;
     g_object_set_data_full(G_OBJECT(op), "readmd-job", job, [](gpointer p) { delete static_cast<Job*>(p); });
 
     gtk_print_operation_set_job_name(op, title.c_str());
