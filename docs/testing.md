@@ -1218,3 +1218,31 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 ### Limits of this run
 
 - One display scaling (125%). No real printer. Windows 7 and 8.1 were not part of this run.
+
+## Run PNB-2026-12-29: fix for the Page numbers box in the Print window (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script inside Windows Sandbox, with the owner watching |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox (Windows 10.0.26100), 125% display scaling, no network. Smart App Control turned off inside the Sandbox only |
+| **Build tested** | `ReadMD.exe` 1.1.0, x64 and x86, unsigned, built on the test PC |
+| **Evidence** | Screenshots on the test PC. Not stored in the repository |
+
+### Cause of TRY-F1
+
+A temporary logging build showed that the box was added from the dialog's message callback while the page was still being built. Creating the box sends a message to the same callback before the box had been noted, so another was created, about thirty deep. At that moment the other controls had no font yet and the collate picture did not exist. That picture reaches down over the box and painted over its label.
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PNB-01 | One box in the Print window, x64 and x86 | **PASSED** | |
+| PNB-02 | Label shown in full, in the same font as the rest, before any click | **PASSED** | |
+| PNB-03 | Ticked with Alt+N and printed to PDF | **PASSED** | PDF written; the page number was not read back in this run |
+| PNB-04 | The tick is remembered when the window is opened again | **PASSED** | |
+
+### Limits of this run
+
+- One display scaling (125%) and one printer, so changing printer was not tried. Windows 7 and 8.1 were not part of this run.
