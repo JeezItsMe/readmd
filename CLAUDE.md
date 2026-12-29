@@ -24,7 +24,12 @@ Everyone will be able to read everything committed: code, the checklist, test re
 
 - **There is only one checklist.** Never make a second copy or a separate list for a session or a branch.
 - **Tick what you finish**, in the same piece of work: set the line to done with a dated note. If there is no line for the work, add one.
-- **Every session updates it the same way:** pull, edit the file on this PC, commit, push. It counts only once it is on `main` on GitHub. If the pull or push clashes, keep both sets of lines.
+- **Every session updates it the same way:** pull, edit the file on this PC, commit. It goes up with the next push and counts only once it is on `main` on GitHub. If the pull or push clashes, keep both sets of lines.
+
+## Committing and pushing
+
+- **Commit often, push seldom.** Commit each finished piece of work on this PC and keep testing. Push to GitHub and merge once or twice a day, not after every change. It is fine for the checklist on GitHub to be some hours behind.
+- **Push sooner** only when the owner asks, or when something has to be on GitHub now: a release, a website change going live, or a `core/` change another platform needs.
 
 ## Several platforms
 
