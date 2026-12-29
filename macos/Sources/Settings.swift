@@ -23,7 +23,7 @@ enum Settings {
     }
 
     static var pageNumbers: Bool {
-        get { UserDefaults.standard.bool(forKey: "pageNumbers") }
+        get { UserDefaults.standard.object(forKey: "pageNumbers") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "pageNumbers") }
     }
 

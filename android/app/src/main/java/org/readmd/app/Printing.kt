@@ -16,19 +16,46 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.Spinner
 import android.widget.Switch
 import java.io.FileOutputStream
+import java.text.Collator
+import java.util.Locale
 
 /**
- * Printing through Android's print service. ReadMD asks for the margins and
- * page numbers; Android's own screen has the printer, paper, orientation, pages
- * and copies, shows progress and has Cancel.
+ * Printing through Android's print service. ReadMD asks for the margins, page
+ * numbers and paper size; Android's own screen starts on that paper and has the
+ * printer, orientation, pages and copies, shows progress and has Cancel.
  */
 object Printing {
     private val MARGINS = intArrayOf(10, 20, 30)  // millimetres
+
+    /**
+     * Every paper size Android names, as its print screen lists them: the usual
+     * standard here first, then by standard and name.
+     */
+    private fun papers(activity: Activity, usual: String): List<Pair<PrintAttributes.MediaSize, String>> {
+        val names = Collator.getInstance()
+        return PrintAttributes.MediaSize::class.java.fields
+            .filter { it.type == PrintAttributes.MediaSize::class.java }
+            .map { it.get(null) as PrintAttributes.MediaSize }
+            .filterNot { it.id.startsWith("UNKNOWN") }
+            .map { it to it.getLabel(activity.packageManager) }
+            .sortedWith { a, b ->
+                val first = a.first.id.substringBefore('_')
+                val second = b.first.id.substringBefore('_')
+                when {
+                    first == second -> names.compare(a.second, b.second)
+                    first == usual -> -1
+                    second == usual -> 1
+                    else -> first.compareTo(second)
+                }
+            }
+    }
 
     fun start(activity: Activity, prefs: Prefs, document: Document, name: String, source: Uri?) {
         val layout = LinearLayout(activity).apply {
@@ -51,6 +78,20 @@ object Printing {
             minHeight = activity.dp(48)
         }
         layout.addView(numbers)
+        layout.addView(activity.label(activity.getString(R.string.paper_size), 14f, Core.theme(prefs.isDark()).colors[Colors.MUTED]))
+        // Until a size is chosen: Letter where it is the usual paper, else A4.
+        val american = Locale.getDefault().country in setOf("US", "CA")
+        val papers = papers(activity, if (american) "NA" else "ISO")
+        val paper = Spinner(activity).apply {
+            minimumHeight = activity.dp(48)
+            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_item, papers.map { it.second }).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+        }
+        val usual = if (american) PrintAttributes.MediaSize.NA_LETTER else PrintAttributes.MediaSize.ISO_A4
+        val saved = papers.indexOfFirst { it.first.id == prefs.paperSize }
+        paper.setSelection(if (saved >= 0) saved else papers.indexOfFirst { it.first.id == usual.id })
+        layout.addView(paper)
         AlertDialog.Builder(activity)
             .setTitle(R.string.page_setup)
             .setView(layout)
@@ -58,8 +99,11 @@ object Printing {
             .setPositiveButton(R.string.print) { _, _ ->
                 prefs.printMargin = MARGINS[(group.checkedRadioButtonId - 1).coerceIn(0, MARGINS.size - 1)]
                 prefs.pageNumbers = numbers.isChecked
+                val size = papers[paper.selectedItemPosition.coerceIn(0, papers.size - 1)].first
+                prefs.paperSize = size.id
+                val attributes = PrintAttributes.Builder().setMediaSize(size).build()
                 val adapter = Pages(activity, prefs.font, document.unfolded(), name, source, prefs.printMargin, prefs.pageNumbers)
-                runCatching { activity.getSystemService(PrintManager::class.java).print(name, adapter, null) }
+                runCatching { activity.getSystemService(PrintManager::class.java).print(name, adapter, attributes) }
             }
             .show()
     }

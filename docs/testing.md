@@ -1218,3 +1218,108 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 ### Limits of this run
 
 - One display scaling (125%). No real printer. Windows 7 and 8.1 were not part of this run.
+
+## Run PNB-2026-12-29: fix for the Page numbers box in the Print window (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script inside Windows Sandbox, with the owner watching |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox (Windows 10.0.26100), 125% display scaling, no network. Smart App Control turned off inside the Sandbox only |
+| **Build tested** | `ReadMD.exe` 1.1.0, x64 and x86, unsigned, built on the test PC |
+| **Evidence** | Screenshots on the test PC. Not stored in the repository |
+
+### Cause of TRY-F1
+
+A temporary logging build showed that the box was added from the dialog's message callback while the page was still being built. Creating the box sends a message to the same callback before the box had been noted, so another was created, about thirty deep. At that moment the other controls had no font yet and the collate picture did not exist. That picture reaches down over the box and painted over its label.
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PNB-01 | One box in the Print window, x64 and x86 | **PASSED** | |
+| PNB-02 | Label shown in full, in the same font as the rest, before any click | **PASSED** | |
+| PNB-03 | Ticked with Alt+N and printed to PDF | **PASSED** | PDF written; the page number was not read back in this run |
+| PNB-04 | The tick is remembered when the window is opened again | **PASSED** | |
+| PNB-05 | Box ticked on first use; Cancel saves nothing; unticking and printing is remembered (x64) | **PASSED** | Default changed after PNB-01 to PNB-04 |
+
+### Limits of this run
+
+- One display scaling (125%) and one printer, so changing printer was not tried. Windows 7 and 8.1 were not part of this run.
+
+## Run PND-2026-12-29: page numbers ticked by default on Android and Linux (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Android emulator, Android 16 (API 36), x86_64. Linux: Ubuntu 24.04 in Docker on a virtual screen (Xvfb). Both on the Windows 11 test PC |
+| **Builds tested** | Android debug APK and Linux build from the branch of pull request 31 |
+| **Evidence** | Screenshots on the test PC. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PND-01 | Android: **Page numbers** on at first use | **PASSED** | |
+| PND-02 | Android: the print preview shows the page number | **PASSED** | One-page document |
+| PND-03 | Android: off is remembered after printing | **PASSED** | |
+| PND-04 | Linux: `linux/test.sh` (core tests, view tests, smoke test, package) | **PASSED** | |
+| PND-05 | Linux: one **Page numbers** box in the Print window, ticked at first use | **PASSED** | |
+| PND-06 | Linux: unticked is remembered after printing | **PASSED** | |
+| PND-07 | Linux: printed to PDF with the box ticked | **PASSED** | Two pages, numbered 1 and 2 |
+
+### Limits of this run
+
+- No real Android device, Linux desktop or printer. The Mac app was not run; only its build is checked.
+
+## Run PSZ-2026-12-29: paper size in Page setup on Android (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Android emulator, Android 16 (API 36), x86_64, on the Windows 11 test PC |
+| **Build tested** | Android release build from the branch of pull request 31, signed with a test key |
+| **Evidence** | Screenshots on the test PC. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PSZ-01 | **Paper size** list under **Page numbers**: A4, A5, Letter, Legal | **PASSED** | |
+| PSZ-02 | Size before any choice | **PASSED** | Letter, as the emulator is set to the United States. A4 elsewhere was not tried |
+| PSZ-03 | A5 chosen: Android's print screen starts on ISO A5 | **PASSED** | Two-page document |
+| PSZ-04 | The choice is remembered after the app is restarted | **PASSED** | |
+
+### Limits of this run
+
+- No real printer. The same build was installed on an Android 10 phone for the owner to test; no result is recorded here.
+
+## Run PSZ2-2026-12-29: Android's full list of paper sizes in Page setup (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Android emulator, Android 16 (API 36), x86_64, on the Windows 11 test PC |
+| **Build tested** | Android release build from the branch of pull request 31, signed with a test key |
+| **Evidence** | Screen text read by script on the test PC. Not stored in the repository |
+
+The owner asked for the same list as Android's print screen, in place of the four sizes in run PSZ-2026-12-29.
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PSZ2-01 | **Paper size** has the same sizes as Android's print screen | **PASSED** | 93 sizes, matched by name. The order differs for a few North American and Japanese sizes |
+| PSZ2-02 | ROC 8K chosen: Android's print screen starts on it | **PASSED** | |
+| PSZ2-03 | The choice is remembered after the app is restarted | **PASSED** | |
+
+### Limits of this run
+
+- No real printer. A printer may offer fewer sizes than **Save as PDF**. The same build was installed on an Android 10 phone for the owner to test; no result is recorded here.

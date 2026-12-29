@@ -33,8 +33,12 @@ class Prefs(private val context: Context) {
         set(value) = store.edit().putInt("printMargin", value).apply()
 
     var pageNumbers: Boolean
-        get() = store.getBoolean("pageNumbers", false)
+        get() = store.getBoolean("pageNumbers", true)
         set(value) = store.edit().putBoolean("pageNumbers", value).apply()
+
+    var paperSize: String?
+        get() = store.getString("paperSize", null)
+        set(value) = store.edit().putString("paperSize", value).apply()
 
     var keepScreenOn: Boolean
         get() = store.getBoolean("keepScreenOn", false)
