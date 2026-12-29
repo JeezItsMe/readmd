@@ -53,8 +53,8 @@
   <string name="default_steps">Android asks you to make this choice yourself.\n\nA welcome file opens next: pick ReadMD, then Always.</string>
   <string name="default_other">%1$s opens your .md files now.\n\nIn the settings that open, choose Open by default and clear it. Then open an .md file and pick ReadMD, then Always.</string>
   <string name="welcome_file"># Welcome to ReadMD\n\nReadMD can now show your Markdown files. To open them this way every time, choose **ReadMD** and **Always** when Android asks.\n</string>
-  <string name="print_menu">Print…</string>
-  <string name="print">Print</string>
+  <string name="print_menu">Print / PDF…</string>
+  <string name="print">Print / PDF</string>
   <string name="page_setup">Page setup</string>
   <string name="margins">Margins</string>
   <string name="page_numbers">Page numbers</string>

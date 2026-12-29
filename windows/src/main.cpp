@@ -1273,7 +1273,7 @@ void App::show_shortcuts() {
                 L"Ctrl+N\tNew window\n"
                 L"F5, Ctrl+R\tReload\n"
                 L"Alt+F, R\tOpen a recent file\n"
-                L"Ctrl+P\tPrint\n"
+                L"Ctrl+P\tPrint / PDF\n"
                 L"\n"
                 L"Ctrl+C\tCopy\n"
                 L"Ctrl+A\tSelect all\n"
@@ -1753,7 +1753,7 @@ HMENU App::build_menu() {
     AppendMenuW(file, MF_STRING, IDM_RELOAD, L"Re&load\tF5");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, IDM_PAGE_SETUP, L"Page Set&up...");
-    AppendMenuW(file, MF_STRING, IDM_PRINT, L"&Print...\tCtrl+P");
+    AppendMenuW(file, MF_STRING, IDM_PRINT, L"&Print / PDF...\tCtrl+P");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(file, MF_STRING, IDM_SET_DEFAULT, L"Make ReadMD the &default for .md files...");
     AppendMenuW(file, MF_SEPARATOR, 0, nullptr);
