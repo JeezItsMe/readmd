@@ -1185,3 +1185,36 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 - Android 8.0 (the oldest supported) and a real phone or tablet were not tried.
 - No real printer. No report was sent to the live report server.
 - The case where another app already opens `.md` files was not tried.
+
+## Run TRY-2026-12-29: installer and main 1.1.0 features, watched by the owner (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script inside Windows Sandbox, with the owner watching |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Windows Sandbox (Windows 10.0.26100), 125% display scaling, no network. Smart App Control turned off inside the Sandbox only |
+| **Build tested** | `ReadMD-Setup.exe` 1.1.0, x64, unsigned, built on the test PC |
+| **Evidence** | Screenshots on the test PC. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| TRY-01 | Installer window, install for one user | **PASSED** | |
+| TRY-02 | A `.md` file opens with ReadMD after installing | **PASSED** | |
+| TRY-03 | Front matter, highlight, sub and superscript, underline, keys, emoji, code colouring, table, task list, note box | **PASSED** | |
+| TRY-04 | Folded section opens with a click | **PASSED** | |
+| TRY-05 | Print to PDF with page numbers | **PASSED** | Emoji print in black and white |
+| TRY-06 | The **Page numbers** box in the Print window | **FAILED** | TRY-F1 |
+| TRY-07 | Send feedback with no network | **PASSED** | Says it could not be sent; the window keeps responding |
+| TRY-08 | Page setup window | **PASSED** | Opened and closed; no setting changed |
+| TRY-09 | A `.log` file is shown as typed | **PASSED** | |
+
+### Findings
+
+- TRY-F1: the label reads "Page nu" until the box is clicked, in a different font from the rest of the window. The window holds 29 copies of the box, one on top of another. Open (WIN-061).
+
+### Limits of this run
+
+- One display scaling (125%). No real printer. Windows 7 and 8.1 were not part of this run.
