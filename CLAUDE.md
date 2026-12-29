@@ -8,6 +8,7 @@
 - **Release only from a tag.** Pushing `vX.Y.Z` makes GitHub build the installer, the Store package, checksums and debug symbols into a draft release. Stores get those files, never a package built by hand on a PC.
 - **Keep a copy** of every released package in `D:\readmd-releases\X.Y.Z\`.
 - **Record it** in the release table of `docs/authors-checklist.html`: version, date, commit, where it went.
+- **Show it:** when a release goes live, update the version on the readmd.org home page and in `README.md`.
 - **Keep all history:** no squashing, no force-pushes to `main`. Merge pull requests with a merge commit.
 - Tagging, publishing a release and submitting to a store need the owner's yes.
 
