@@ -4,7 +4,7 @@ Bug reports, ideas and pull requests are welcome.
 
 ## Before you write code
 
-ReadMD is meant to stay a small, pure reader. Please open an issue first for anything bigger than a fix. It does not take on editing, web engines, frameworks or runtime dependencies. The decisions and everything planned, skipped or dropped are in the [Author's checklist](docs/authors-checklist.html) (open it in a browser).
+ReadMD is meant to stay a small, pure reader. Please open an issue first for anything bigger than a fix. It does not take on editing, web engines, frameworks or runtime dependencies. The decisions and everything planned, skipped or dropped are in the [Author's checklist](https://jeezitsme.github.io/readmd/authors-checklist.html) (open it in a browser).
 
 ## Build and test
 

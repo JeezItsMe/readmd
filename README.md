@@ -33,19 +33,19 @@ Last updated: 2026-12-28
 
 | Part | State | Checklist |
 |---|---|---|
-| Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [Core](docs/authors-checklist.html#CORE) |
-| Windows (Win32 + Direct2D/DirectWrite) | Version 1.0.1 is in the Microsoft Store; 1.1.0 is built and not released. Still to do: a portable zip, more quality checks and a signed direct download. | [Windows](docs/authors-checklist.html#WIN) |
-| Android (Kotlin, Android's own views) | Has the same features as Windows 1.1.0. Tested on an emulator only, not released. | [Android](docs/authors-checklist.html#AND) |
-| Website | Live at readmd.org, with a link to the Microsoft Store. | [Website](docs/authors-checklist.html#WEB) |
-| Linux (C++17 + GTK 4) | Reader, printing and reports built and tested in Docker (Ubuntu 24.04). Not yet tried on a real desktop; not released. | [Linux](docs/authors-checklist.html#OTH) |
-| macOS (Swift, AppKit) | Matches the Windows 1.1.0 features, plus Quick Look. Built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](docs/authors-checklist.html#OTH) |
+| Shared core (C++17 + [md4c](https://github.com/mity/md4c)) | Parsing done. Layout still lives in the Windows app. CommonMark and GFM spec suites and continuous fuzzing are still to do. | [Core](https://jeezitsme.github.io/readmd/authors-checklist.html#CORE) |
+| Windows (Win32 + Direct2D/DirectWrite) | Version 1.0.1 is in the Microsoft Store; 1.1.0 is built and not released. Still to do: a portable zip, more quality checks and a signed direct download. | [Windows](https://jeezitsme.github.io/readmd/authors-checklist.html#WIN) |
+| Android (Kotlin, Android's own views) | Has the same features as Windows 1.1.0. Tested on an emulator only, not released. | [Android](https://jeezitsme.github.io/readmd/authors-checklist.html#AND) |
+| Website | Live at readmd.org, with a link to the Microsoft Store. | [Website](https://jeezitsme.github.io/readmd/authors-checklist.html#WEB) |
+| Linux (C++17 + GTK 4) | Reader, printing and reports built and tested in Docker (Ubuntu 24.04). Not yet tried on a real desktop; not released. | [Linux](https://jeezitsme.github.io/readmd/authors-checklist.html#OTH) |
+| macOS (Swift, AppKit) | Matches the Windows 1.1.0 features, plus Quick Look. Built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](https://jeezitsme.github.io/readmd/authors-checklist.html#OTH) |
 | iOS | Not started. | |
 
 ## How it is tested
 
 - Every change to the core runs its tests with AddressSanitizer and UndefinedBehaviorSanitizer.
 - Every change to the Windows app is built for x64 and x86 on GitHub Actions, checked for unwanted DLL dependencies and Windows 7 compatibility, smoke tested, and installed and uninstalled.
-- The Windows app has been tried on Windows 7 SP1, 10 and 11. Each run, including what failed and what was not run, is recorded in the [test report](docs/testing.md), with who performed it and whether a person has verified it.
+- The Windows app has been tried on Windows 7 SP1, 10 and 11. Each run, including what failed and what was not run, is recorded in the [test report](https://jeezitsme.github.io/readmd/testing.html), with who performed it and whether a person has verified it.
 
 Windows 8.1, touch screens and mixed-DPI monitors have not been tested separately.
 
@@ -84,7 +84,7 @@ docker run --rm -v "${PWD}:/src:ro" readmd-linux bash /src/linux/test.sh
 
 ## Versions and releases
 
-One number per release (`X.Y.Z`; the Microsoft Store shows `X.Y.Z.0`). Each release has a tag (`vX.Y.Z` for Windows, `android-vX.Y.Z` for Android) on the exact commit that shipped, and tags never move. Pushing a `vX.Y.Z` tag makes GitHub build the installer, the Store package, checksums and debug symbols into a draft release; stores get those files. History is never squashed. The full rules are in [CLAUDE.md](CLAUDE.md), and the release table is in the [Author's checklist](docs/authors-checklist.html#SIG).
+One number per release (`X.Y.Z`; the Microsoft Store shows `X.Y.Z.0`). Each release has a tag (`vX.Y.Z` for Windows, `android-vX.Y.Z` for Android) on the exact commit that shipped, and tags never move. Pushing a `vX.Y.Z` tag makes GitHub build the installer, the Store package, checksums and debug symbols into a draft release; stores get those files. History is never squashed. The full rules are in [CLAUDE.md](CLAUDE.md), and the release table is in the [Author's checklist](https://jeezitsme.github.io/readmd/authors-checklist.html#SIG).
 ## Repo layout
 
 | Folder | What |
@@ -96,7 +96,7 @@ One number per release (`X.Y.Z`; the Microsoft Store shows `X.Y.Z.0`). Each rele
 | `linux/` | Linux app |
 | `website/` | readmd.org (static files) |
 | `branding/` | Icon, logo and Store screenshots |
-| `docs/` | The [Author's checklist](docs/authors-checklist.html) (decisions and to-dos) and the test report |
+| `docs/` | The [Author's checklist](https://jeezitsme.github.io/readmd/authors-checklist.html) (decisions and to-dos) and the test report |
 
 ## Contributing and security
 
