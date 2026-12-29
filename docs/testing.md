@@ -1247,3 +1247,30 @@ A temporary logging build showed that the box was added from the dialog's messag
 ### Limits of this run
 
 - One display scaling (125%) and one printer, so changing printer was not tried. Windows 7 and 8.1 were not part of this run.
+
+## Run PND-2026-12-29: page numbers ticked by default on Android and Linux (1.1.0, not released)
+
+| | |
+|---|---|
+| **Date** | 2026-12-29 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.6), by script |
+| **Verified by** | Owner sign-off: ____________  Date: __________ |
+| **Machine** | Android emulator, Android 16 (API 36), x86_64. Linux: Ubuntu 24.04 in Docker on a virtual screen (Xvfb). Both on the Windows 11 test PC |
+| **Builds tested** | Android debug APK and Linux build from the branch of pull request 31 |
+| **Evidence** | Screenshots on the test PC. Not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| PND-01 | Android: **Page numbers** on at first use | **PASSED** | |
+| PND-02 | Android: the print preview shows the page number | **PASSED** | One-page document |
+| PND-03 | Android: off is remembered after printing | **PASSED** | |
+| PND-04 | Linux: `linux/test.sh` (core tests, view tests, smoke test, package) | **PASSED** | |
+| PND-05 | Linux: one **Page numbers** box in the Print window, ticked at first use | **PASSED** | |
+| PND-06 | Linux: unticked is remembered after printing | **PASSED** | |
+| PND-07 | Linux: printed to PDF with the box ticked | **PASSED** | Two pages, numbered 1 and 2 |
+
+### Limits of this run
+
+- No real Android device, Linux desktop or printer. The Mac app was not run; only its build is checked.
