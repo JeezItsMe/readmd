@@ -1327,3 +1327,5 @@ The owner asked for the same list as Android's print screen, in place of the fou
 **Owner's test, 2026-12-29:** the owner tried the build from run PSZ2-2026-12-29 on an Android 10 phone and reported that it looks good. Individual cases were not recorded.
 
 **Owner's test, 2026-12-29:** the owner tried the Windows 1.1.0 installer built from merged `main` in Windows Sandbox (Smart App Control and User Account Control prompts off inside the Sandbox), with four sample files (features, a long document, a text file and a log), and reported that all was good. Individual cases were not recorded.
+
+**Owner's test, 2026-12-30:** the owner tried `ReadMD-Setup.exe` from the `v1.1.0` draft release (tag on commit `7e27cd8`, built by GitHub, checksum matching) in Windows Sandbox, with Smart App Control and User Account Control prompts off inside the Sandbox and no network, and reported that all was good. Individual cases were not recorded.
