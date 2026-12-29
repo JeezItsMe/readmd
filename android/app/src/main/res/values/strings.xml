@@ -84,4 +84,6 @@
   <string name="not_sent">It could not be sent. Check your internet connection, or use Open email or Copy.</string>
   <string name="maybe_sent">No answer came back, so it may or may not have arrived. Sending again could send it twice.</string>
   <string name="no_email">No email program answered. Use Copy, then send the text to %1$s.</string>
+    <string name="tagline">Read-only reader for all .md files</string>
+    <string name="cannot_share">This file cannot be shared.</string>
 </resources>

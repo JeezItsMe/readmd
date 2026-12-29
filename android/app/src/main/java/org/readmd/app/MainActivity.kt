@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -26,6 +27,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
@@ -145,13 +147,7 @@ class MainActivity : Activity() {
             setBackgroundColor(color(Colors.BACKGROUND))
         }
         val bar = bar(design)
-        bar.addView(
-            label(getString(R.string.app_name), 20f, color(Colors.TEXT)).apply {
-                bold()
-                setPadding(dp(16), 0, 0, 0)
-            },
-            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-        )
+        bar.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
         bar.addView(iconButton(R.drawable.ic_settings, R.string.settings, color(Colors.TEXT)) { openSettings() })
         home.addView(bar)
 
@@ -167,13 +163,28 @@ class MainActivity : Activity() {
             isFocusable = true
             setOnClickListener { pickFile() }
         }
-        home.addView(open, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            setMargins(0, dp(32), 0, dp(32))
-        })
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.logo)
+            contentDescription = getString(R.string.app_name)
+        }
+        val tagline = label(getString(R.string.tagline), 15f, color(Colors.MUTED)).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(16), dp(24), 0)
+        }
 
         recentList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        home.addView(ScrollView(this).apply { addView(recentList) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(logo, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(8)
+        })
+        column.addView(tagline, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        column.addView(open, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setMargins(0, dp(28), 0, dp(28))
+        })
+        column.addView(recentList, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        home.addView(ScrollView(this).apply { addView(column) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         return home
     }
 
@@ -197,10 +208,15 @@ class MainActivity : Activity() {
                 }
                 setOnLongClickListener { view ->
                     PopupMenu(this@MainActivity, view).apply {
-                        menu.add(R.string.remove)
+                        menu.add(0, 1, 0, R.string.share)
+                        menu.add(0, 2, 0, R.string.remove)
                         setOnMenuItemClickListener {
-                            prefs.removeRecent(recent.uri)
-                            listRecents()
+                            if (it.itemId == 1) {
+                                shareFile(recent.uri, recent.name)
+                            } else {
+                                prefs.removeRecent(recent.uri)
+                                listRecents()
+                            }
                             true
                         }
                     }.show()
@@ -357,11 +373,13 @@ class MainActivity : Activity() {
     private fun showMenu(anchor: View) {
         PopupMenu(this, anchor).apply {
             menu.add(0, 1, 0, R.string.open_menu)
+            if (document != null) menu.add(0, 4, 0, R.string.share)
             if (document != null) menu.add(0, 3, 0, R.string.print_menu)
             menu.add(0, 2, 0, R.string.settings)
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> pickFile()
+                    4 -> shareOpen()
                     3 -> Printing.start(this@MainActivity, prefs, document!!, pageName.text.toString(), if (sharedText == null) uri else null)
                     else -> openSettings()
                 }
@@ -452,6 +470,33 @@ class MainActivity : Activity() {
     fun share(text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.take(MAX_CLIP))
         startActivity(Intent.createChooser(send, null))
+    }
+
+    /** The open document: the file itself, or the text another app sent. */
+    private fun shareOpen() {
+        val text = sharedText
+        if (text != null) share(text) else uri?.let { shareFile(it, pageName.text.toString()) }
+    }
+
+    /** Sends the file, not its text, and lets the chosen app read that one file. */
+    private fun shareFile(source: Uri, name: String) {
+        runCatching {
+            // A recent file may be gone by now; better to say so here than in the other app.
+            contentResolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)!!.use {
+                check(it.moveToFirst())
+            }
+            // As plain text: few apps accept the Markdown type.
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_STREAM, source)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData = ClipData.newRawUri(name, source)
+            val chooser = Intent.createChooser(send, null)
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(this, MainActivity::class.java)))
+            startActivity(chooser)
+        }.onFailure {
+            Toast.makeText(this, R.string.cannot_share, Toast.LENGTH_LONG).show()
+        }
     }
 
     // Opening files

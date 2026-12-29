@@ -1173,6 +1173,8 @@ Times are from the write to the window showing it, including the app's 0.3 s wai
 | AND11-15 | Send with no network; Copy; Open email with no email app | **PASSED** | |
 | AND11-16 | Crash report after a forced Java crash and a forced native crash | **PASSED** | Native crash also on the release build |
 | AND11-17 | Dark theme and landscape | **PASSED** | |
+| AND11-18 | Home screen with logo and tagline: light, dark, landscape, scrolling | **PASSED** | |
+| AND11-19 | Share from the reader menu and from the recent list | **PASSED** | Offered Messaging and Bluetooth; ReadMD leaves itself out of the list |
 
 ### Findings
 
