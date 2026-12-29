@@ -72,7 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         add(file, "Reload", #selector(MarkdownDocument.reload(_:)), "r")
         file.addItem(.separator())
         add(file, "Page Setup\u{2026}", #selector(NSDocument.runPageLayout(_:)), "p", [.command, .shift])
-        add(file, "Print\u{2026}", #selector(NSDocument.printDocument(_:)), "p")
+        add(file, "Print / PDF\u{2026}", #selector(NSDocument.printDocument(_:)), "p")
         file.addItem(.separator())
         add(file, "Make ReadMD the Default for .md Files\u{2026}", #selector(makeDefault(_:))).target = self
         submenu(file)

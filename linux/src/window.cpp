@@ -178,7 +178,7 @@ void Window::build(GtkApplication* app) {
     g_menu_append(file, "Reload", "win.reload");
     GMenu* paper = section(menu);
     g_menu_append(paper, "Page Setup…", "win.page-setup");
-    g_menu_append(paper, "Print…", "win.print");
+    g_menu_append(paper, "Print / PDF…", "win.print");
     GMenu* parts = section(menu);
     GMenu* edit = submenu(parts, "Edit");
     g_menu_append(edit, "Copy", "win.copy");
@@ -1165,7 +1165,7 @@ void Window::show_shortcuts() {
     message(
         "Keyboard shortcuts\n\n"
         "Ctrl+O  Open files (each extra file gets its own window)\n"
-        "Ctrl+N  New window\nCtrl+W  Close window\nF5, Ctrl+R  Reload\nCtrl+P  Print\n\n"
+        "Ctrl+N  New window\nCtrl+W  Close window\nF5, Ctrl+R  Reload\nCtrl+P  Print / PDF\n\n"
         "Ctrl+C  Copy\nCtrl+A  Select all\nCtrl+F  Find\nF3, Shift+F3  Find next, previous\n\n"
         "Ctrl+Shift+O  Table of contents\nCtrl+Plus, Ctrl+Minus  Zoom in, out (also Ctrl+wheel)\n"
         "Ctrl+0  Reset zoom\n\n"
