@@ -32,7 +32,7 @@
   <main id="main">
 <article class="prose wide">
       <h1>User guide</h1>
-      <p class="note">This guide covers ReadMD for Windows.</p>
+      <p class="note">This guide covers ReadMD for Windows. On Ubuntu, see <a href="#linux">ReadMD on Linux</a>.</p>
       <ul class="shots">
         <li>
           <figure><button type="button" popovertarget="shot-reading" aria-label="Enlarge: Reading a document"><img src="/screenshots/shot-reading.png" alt="A document with headings, lists and task boxes" width="1230" height="723" loading="lazy"></button><figcaption>Reading a document</figcaption></figure>
@@ -162,6 +162,13 @@
         </tbody>
       </table>
       <p>On a touch screen, drag to scroll and pinch to zoom.</p>
+      <h2 id="linux">ReadMD on Linux</h2>
+      <p>Download the <code>.deb</code> from the <a href="/#download">home page</a> and click it to install. Ubuntu shows the licence of a downloaded package as unknown; ReadMD’s is GPL-3.0.</p>
+      <p>To check the download, compare this with the SHA-256 file beside it:</p>
+      <p><code>sha256sum readmd_1.1.1_amd64.deb</code></p>
+      <p>To install a newer version or remove ReadMD, use a terminal:</p>
+      <p><code>sudo apt install ./readmd_1.1.1_amd64.deb</code></p>
+      <p><code>sudo apt remove readmd</code></p>
     </article>
   </main>
   <footer class="foot">
