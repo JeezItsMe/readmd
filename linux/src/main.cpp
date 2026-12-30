@@ -128,11 +128,6 @@ int main(int argc, char** argv) {
         std::printf("ReadMD %s\n", READMD_VERSION);
         return 0;
     }
-    // A snap starts with a private folder as home. Without the portals, set
-    // below, the Open and Print windows would show that folder, not the user's.
-    if (g_getenv("SNAP")) {
-        if (const char* home = g_getenv("SNAP_REAL_HOME")) g_setenv("HOME", std::string(home).c_str(), TRUE);
-    }
     // Every package shows the same print window, ReadMD's: PDF only, with page
     // numbers. A desktop or a sandbox may otherwise put its own in its place,
     // which has neither. Set before GTK starts; it turns off GTK's portals.

@@ -39,6 +39,7 @@ apps:
     desktop: usr/share/applications/org.readmd.ReadMD.desktop
     common-id: org.readmd.ReadMD
     extensions: [gnome]
+    command-chain: [bin/real-home]
     slots: [readmd-dbus]
     # home: documents and their images. removable-media: the same on USB drives
     # (connected by hand). network: Send in the report window, and web images.
@@ -57,6 +58,7 @@ parts:
       - libfontconfig-dev
     override-build: |
       craftctl default
+      install -D -m 755 "$CRAFT_PART_SRC/linux/snap/real-home" "$CRAFT_PART_INSTALL/bin/real-home"
       craftctl set version="$(sed -n 's/^project(ReadMD VERSION \([0-9.]*\).*/\1/p' "$CRAFT_PART_SRC/linux/CMakeLists.txt")"
       sed -i 's|^Icon=.*|Icon=${SNAP}/usr/share/icons/hicolor/scalable/apps/org.readmd.ReadMD.svg|' \
           "$CRAFT_PART_INSTALL/usr/share/applications/org.readmd.ReadMD.desktop"
