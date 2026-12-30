@@ -43,6 +43,17 @@ install(FILES data/org.readmd.ReadMD.desktop DESTINATION ${CMAKE_INSTALL_DATADIR
 install(FILES data/org.readmd.ReadMD.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 install(FILES ${READMD_ROOT}/branding/icon.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     RENAME org.readmd.ReadMD.svg)
+# The icon of Markdown files. The MIME entry names it, so the desktop theme's own
+# text/markdown icon does not win.
+install(FILES data/org.readmd.ReadMD.mime.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages
+    RENAME org.readmd.ReadMD.xml)
+install(FILES ${READMD_ROOT}/branding/file-icon.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/mimetypes
+    RENAME org.readmd.ReadMD-markdown.svg)
+foreach(size 16 24)
+    install(FILES ${READMD_ROOT}/branding/file-icon-${size}.svg
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/mimetypes
+        RENAME org.readmd.ReadMD-markdown.svg)
+endforeach()
 install(DIRECTORY ${READMD_ROOT}/core/fonts/ DESTINATION ${CMAKE_INSTALL_DATADIR}/readmd/fonts)
 install(FILES ${READMD_ROOT}/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/readmd RENAME copyright)
 
