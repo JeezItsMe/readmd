@@ -2,7 +2,7 @@
 
 <a href="https://apps.microsoft.com/detail/9NP455H9L23R"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get ReadMD from the Microsoft Store"></a>
 
-Windows 10 (version 1809 or later) and 11. Other downloads are on the way. [readmd.org](https://readmd.org) · hello@readmd.org
+Windows 10 (version 1809 or later) and 11. Ubuntu 24.04: [download the `.deb`](https://readmd.org/get/linux). Other downloads are on the way. [readmd.org](https://readmd.org) · hello@readmd.org
 
 **A free, open-source Markdown reader that opens a `.md` file and lets you read it.** A small native app for each platform, with no web engine inside, no frameworks and nothing extra to install. Website: [readmd.org](https://readmd.org)
 
@@ -27,7 +27,7 @@ Version 1.1.0 adds printing with page setup and page numbers, code colouring, fr
 
 ## Where things stand
 
-ReadMD 1.1.0 is the current Windows version in the Microsoft Store (2026-12-30). Version 1.0.1 added feedback and crash reports that you choose to send, and smoother scrolling. Direct downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
+ReadMD 1.1.0 is the current Windows version in the Microsoft Store (2026-12-30). Version 1.0.1 added feedback and crash reports that you choose to send, and smoother scrolling. ReadMD 1.1.1 is the first Linux version, a `.deb` for Ubuntu 24.04 on [GitHub](https://github.com/JeezItsMe/readmd/releases/tag/linux-v1.1.1) (2026-12-30); it is not code-signed, so compare its SHA-256 checksum. Direct Windows downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
 
 Last updated: 2026-12-28
 
@@ -37,7 +37,7 @@ Last updated: 2026-12-28
 | Windows (Win32 + Direct2D/DirectWrite) | Version 1.1.0 is in the Microsoft Store. Still to do: a portable zip, more quality checks and a signed direct download. | [Windows](https://jeezitsme.github.io/readmd/authors-checklist.html#WIN) |
 | Android (Kotlin, Android's own views) | Has the same features as Windows 1.1.0. Tested on an emulator only, not released. | [Android](https://jeezitsme.github.io/readmd/authors-checklist.html#AND) |
 | Website | Live at readmd.org, with a link to the Microsoft Store. | [Website](https://jeezitsme.github.io/readmd/authors-checklist.html#WEB) |
-| Linux (C++17 + GTK 4) | Reader, printing and reports built and tested in Docker (Ubuntu 24.04). Not yet tried on a real desktop; not released. | [Linux](https://jeezitsme.github.io/readmd/authors-checklist.html#OTH) |
+| Linux (C++17 + GTK 4) | Version 1.1.1 is released for Ubuntu 24.04 (64-bit Intel or AMD). Tried on a desktop in a virtual machine; no real printer yet. | [Linux](https://jeezitsme.github.io/readmd/authors-checklist.html#OTH) |
 | macOS (Swift, AppKit) | Matches the Windows 1.1.0 features, plus Quick Look. Built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](https://jeezitsme.github.io/readmd/authors-checklist.html#OTH) |
 | iOS | Not started. | |
 
