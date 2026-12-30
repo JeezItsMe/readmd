@@ -37,7 +37,7 @@ cmake --build build/windows --config Release
 
 The result is `build/windows/Release/ReadMD.exe`, with no DLLs or redistributable needed. Use `-A Win32` and a separate `-B build/windows-x86` folder for 32-bit Windows 7/8 machines. Run it with a file: `build/windows/Release/ReadMD.exe path\to\file.md`.
 
-**On GitHub:** `.github/workflows/windows.yml` builds x64 and x86 on every push to `main`, every pull request and every `v*` tag (Windows Server 2022, the same Build Tools and CMake commands). It fails if the exe needs any DLL other than the Windows system ones or isn't marked for Windows 7 (subsystem 6.00), and uploads each `ReadMD.exe` with its SHA-256 under the run's Artifacts. SignPath only signs builds made there, never local ones.
+**On GitHub:** `.github/workflows/windows.yml` builds x64 and x86 on every push to `main`, every pull request and every `v*` tag (Windows Server 2022, the same Build Tools and CMake commands). It fails if the exe needs any DLL other than the Windows system ones or isn't marked for Windows 7 (subsystem 6.00), and uploads each `ReadMD.exe` with its SHA-256 under the run's Artifacts. Releases come from these builds, never local ones.
 
 **Microsoft Store package:** `powershell -ExecutionPolicy Bypass -File windows\build-msix.ps1` builds both architectures into `build/msix/ReadMD-<version>.msixbundle` (Windows 10 1809+). It's unsigned. For a release, upload the one attached to the GitHub release, not a local build; Partner Center signs it. The identity in `windows/msix/AppxManifest.xml` comes from Partner Center → ReadMD → Product identity (Store ID `9NP455H9L23R`). The package icons come from `windows/res/make-icons.ps1`.
 
