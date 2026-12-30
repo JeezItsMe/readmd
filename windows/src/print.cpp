@@ -152,6 +152,35 @@ private:
     }
 };
 
+// True for Microsoft Print to PDF, which asks for a file with an empty name box.
+bool asks_for_pdf(HGLOBAL names) {
+    if (!names) return false;
+    const auto* n = static_cast<const DEVNAMES*>(GlobalLock(names));
+    if (!n) return false;
+    const auto* text = reinterpret_cast<const wchar_t*>(n);
+    const bool pdf = wcscmp(text + n->wOutputOffset, L"PORTPROMPT:") == 0 && wcsstr(text + n->wDeviceOffset, L"PDF");
+    GlobalUnlock(names);
+    return pdf;
+}
+
+// Asks where to save the PDF, offering the document's name. Empty if closed.
+std::wstring ask_pdf_path(HWND owner, const std::wstring& title) {
+    const std::wstring::size_type dot = title.find_last_of(L'.');
+    const std::wstring name = (dot == std::wstring::npos || dot == 0 ? title : title.substr(0, dot)) + L".pdf";
+    wchar_t path[32768] = {};
+    wcsncpy_s(path, name.c_str(), _TRUNCATE);
+    OPENFILENAMEW of = {};
+    of.lStructSize = sizeof(of);
+    of.hwndOwner = owner;
+    of.lpstrFilter = L"PDF (*.pdf)\0*.pdf\0";
+    of.lpstrFile = path;
+    of.nMaxFile = static_cast<DWORD>(sizeof(path) / sizeof(path[0]));
+    of.lpstrDefExt = L"pdf";
+    of.lpstrTitle = L"Save as PDF";
+    of.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
+    return GetSaveFileNameW(&of) ? std::wstring(path) : std::wstring();
+}
+
 // The page number, at the bottom right.
 void print_number(HDC dc, int page, const RECT& area, int dpy) {
     const HFONT font = CreateFontW(-MulDiv(9, dpy, 72), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
@@ -350,6 +379,12 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
             }
             wanted = MessageBoxW(owner, ask.c_str(), L"ReadMD", style) == IDYES;
         }
+        std::wstring pdf;
+        if (wanted && from <= to && !(pd.Flags & PD_PRINTTOFILE) && asks_for_pdf(g_names)) {
+            progress.close();
+            pdf = ask_pdf_path(owner, title);
+            wanted = !pdf.empty();
+        }
         if (!wanted) {
             // Cancelled: nothing has gone to the printer.
         } else if (from > to) {
@@ -358,6 +393,7 @@ void print_document(HWND owner, const DocumentView& view, ID2D1Factory* d2d, IDW
             DOCINFOW info = {};
             info.cbSize = sizeof(info);
             info.lpszDocName = title.c_str();
+            if (!pdf.empty()) info.lpszOutput = pdf.c_str();
             if (StartDocW(dc, &info) > 0) {
                 Progress sending(owner);
                 long long sent = 0;

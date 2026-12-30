@@ -37,8 +37,8 @@ END
 
 // Windows shows FileDescription as the app's name in "Open with".
 1 VERSIONINFO
-FILEVERSION 1,1,0,0
-PRODUCTVERSION 1,1,0,0
+FILEVERSION 1,1,1,0
+PRODUCTVERSION 1,1,1,0
 FILEOS 0x40004L
 FILETYPE 0x1L
 BEGIN
@@ -48,7 +48,7 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Rays Studio"
             VALUE "FileDescription", "ReadMD"
-            VALUE "FileVersion", "1.1.0.0"
+            VALUE "FileVersion", "1.1.1.0"
             VALUE "InternalName", "ReadMD"
             VALUE "LegalCopyright", "Copyright (C) 2026 ReadMD contributors. GPL-3.0 with App Store exception."
             VALUE "OriginalFilename", "ReadMD.exe"

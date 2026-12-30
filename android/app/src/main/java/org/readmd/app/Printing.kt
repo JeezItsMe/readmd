@@ -58,6 +58,8 @@ object Printing {
     }
 
     fun start(activity: Activity, prefs: Prefs, document: Document, name: String, source: Uri?) {
+        // "Save as PDF" offers this as the file's name: the document's, without its ending.
+        val title = name.substringBeforeLast('.').ifEmpty { name }
         val layout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(activity.dp(20), activity.dp(8), activity.dp(20), 0)
@@ -102,8 +104,8 @@ object Printing {
                 val size = papers[paper.selectedItemPosition.coerceIn(0, papers.size - 1)].first
                 prefs.paperSize = size.id
                 val attributes = PrintAttributes.Builder().setMediaSize(size).build()
-                val adapter = Pages(activity, prefs.font, document.unfolded(), name, source, prefs.printMargin, prefs.pageNumbers)
-                runCatching { activity.getSystemService(PrintManager::class.java).print(name, adapter, attributes) }
+                val adapter = Pages(activity, prefs.font, document.unfolded(), title, source, prefs.printMargin, prefs.pageNumbers)
+                runCatching { activity.getSystemService(PrintManager::class.java).print(title, adapter, attributes) }
             }
             .show()
     }

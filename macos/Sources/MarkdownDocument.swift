@@ -350,6 +350,8 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         // The system's own panel shows the page count and a preview, and its
         // progress window has Cancel.
         let operation = NSPrintOperation(view: page, printInfo: info)
+        // "Save as PDF" offers the job's title as the file's name.
+        operation.jobTitle = fileURL?.deletingPathExtension().lastPathComponent ?? displayName
         operation.printPanel.options.insert([.showsPaperSize, .showsOrientation, .showsScaling])
         operation.printPanel.addAccessoryController(PageNumbersChoice())
         return operation

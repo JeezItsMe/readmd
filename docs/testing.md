@@ -1329,3 +1329,7 @@ The owner asked for the same list as Android's print screen, in place of the fou
 **Owner's test, 2026-12-29:** the owner tried the Windows 1.1.0 installer built from merged `main` in Windows Sandbox (Smart App Control and User Account Control prompts off inside the Sandbox), with four sample files (features, a long document, a text file and a log), and reported that all was good. Individual cases were not recorded.
 
 **Owner's test, 2026-12-30:** the owner tried `ReadMD-Setup.exe` from the `v1.1.0` draft release (tag on commit `7e27cd8`, built by GitHub, checksum matching) in Windows Sandbox, with Smart App Control and User Account Control prompts off inside the Sandbox and no network, and reported that all was good. Individual cases were not recorded.
+
+**Run PDN-2026-12-30, the PDF takes the document's name (Windows 1.1.1, not released):** x64 build from this PC in Windows Sandbox, with Microsoft Print to PDF on its usual port. Printing `Trip planner.md` opened one box, **Save as PDF**, with `Trip planner` filled in; saving wrote `Trip planner.pdf` and no second box appeared; **Cancel** wrote nothing and ReadMD stayed open. Print was started with the menu command, not the keyboard. The Android app built and passed lint but the save screen was not tried. Linux and Mac were not built at that point.
+
+Later the same day, Linux in Docker (Ubuntu 24.04): `linux/test.sh` passed, and on a virtual screen **Print to File** offered `Trip planner.pdf` for `Trip planner.md`. Saving from that window was not tried.

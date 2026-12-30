@@ -5,6 +5,8 @@
 // GTK's progress window and Cancel, so a long file doesn't freeze the app.
 #include "print.h"
 
+#include <gtk/gtkunixprint.h>
+
 #include <algorithm>
 
 #include "settings.h"
@@ -137,6 +139,38 @@ GtkPageSetup* load_setup() {
     return setup;
 }
 
+// Print to File would also offer PostScript and SVG. Saying that ReadMD makes
+// PDF leaves only PDF. GtkPrintOperation doesn't pass this on, so it is set on
+// its dialog, found once the "Page numbers" box has been put into it.
+void pdf_only(GObject* box, GParamSpec*, gpointer) {
+    GtkRoot* root = gtk_widget_get_root(GTK_WIDGET(box));
+    if (!root || !GTK_IS_PRINT_UNIX_DIALOG(root)) return;
+    GtkPrintUnixDialog* dialog = GTK_PRINT_UNIX_DIALOG(root);
+    const int can = gtk_print_unix_dialog_get_manual_capabilities(dialog) | GTK_PRINT_CAPABILITY_GENERATE_PDF;
+    gtk_print_unix_dialog_set_manual_capabilities(dialog, static_cast<GtkPrintCapabilities>(can));
+}
+
+// Print to File offers the document's name, in the folder used last time.
+void name_output(GtkPrintOperation* op, const std::string& title) {
+    GtkPrintSettings* current = gtk_print_operation_get_print_settings(op);
+    GtkPrintSettings* s = current ? gtk_print_settings_copy(current) : gtk_print_settings_new();
+    if (const char* last = gtk_print_settings_get(s, GTK_PRINT_SETTINGS_OUTPUT_URI)) {
+        if (char* path = g_filename_from_uri(last, nullptr, nullptr)) {
+            char* folder = g_path_get_dirname(path);
+            gtk_print_settings_set(s, GTK_PRINT_SETTINGS_OUTPUT_DIR, folder);
+            g_free(folder);
+            g_free(path);
+        }
+        gtk_print_settings_unset(s, GTK_PRINT_SETTINGS_OUTPUT_URI);
+    }
+    const std::string::size_type dot = title.find_last_of('.');
+    const std::string name = dot == std::string::npos || dot == 0 ? title : title.substr(0, dot);
+    gtk_print_settings_set(s, GTK_PRINT_SETTINGS_OUTPUT_BASENAME, name.c_str());
+    gtk_print_settings_unset(s, GTK_PRINT_SETTINGS_OUTPUT_FILE_FORMAT);  // a saved .svg or .ps choice
+    gtk_print_operation_set_print_settings(op, s);
+    g_object_unref(s);
+}
+
 GtkPrintOperation* prepare(const DocumentView& view, const std::string& title) {
     GtkPrintOperation* op = gtk_print_operation_new();
     Job* job = new Job();
@@ -153,6 +187,8 @@ GtkPrintOperation* prepare(const DocumentView& view, const std::string& title) {
         gtk_print_operation_set_print_settings(op, saved);
         g_object_unref(saved);
     }
+
+    name_output(op, title);
 
     g_signal_connect(op, "begin-print", G_CALLBACK(+[](GtkPrintOperation* o, GtkPrintContext* c, gpointer data) {
         Job* j = static_cast<Job*>(data);
@@ -242,6 +278,7 @@ void print_document(GtkWindow* parent, const DocumentView& view, const std::stri
         Job* j = static_cast<Job*>(data);
         j->numbers_box = gtk_check_button_new_with_label("Page numbers");
         gtk_check_button_set_active(GTK_CHECK_BUTTON(j->numbers_box), j->numbers);
+        g_signal_connect(j->numbers_box, "notify::root", G_CALLBACK(pdf_only), nullptr);
         return G_OBJECT(j->numbers_box);
     }), job);
     g_signal_connect(op, "custom-widget-apply", G_CALLBACK(+[](GtkPrintOperation*, GtkWidget*, gpointer data) {
