@@ -9,7 +9,7 @@ endif()
 set(READMD_REPORT_URL "https://report.readmd.org/v1/report" CACHE STRING "Where Send posts a report")
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk4>=4.14 gio-unix-2.0 libsoup-3.0 fontconfig)
+pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk4>=4.14 gtk4-unix-print gio-unix-2.0 libsoup-3.0 fontconfig)
 
 set(READMD_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 add_subdirectory(${READMD_ROOT}/core ${CMAKE_CURRENT_BINARY_DIR}/core)
