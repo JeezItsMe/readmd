@@ -443,6 +443,67 @@ These were problems with the test tool or setup, not with ReadMD.
 | ICN2-02 | The new icon on `.md` files in Explorer after installing | **NOT RUN** | Installer built and placed in the Sandbox |
 | ICN2-03 | Open a 10 MB file in the x86 app | **NOT RUN** | App and file placed in the Sandbox; no result yet |
 
+## Run W10-2026-12-13: large files, the fixes and the features again (Windows 10, x64 and x86)
+
+_Added to this report on 2026-12-30: written on 2026-12-13 and left uncommitted until then. The build it names was merged later._
+
+| | |
+|---|---|
+| **Date** | 2026-12-13 |
+| **Performed by** | Claude Code (AI assistant, model Claude Sonnet 5.5), driving the app with PowerShell scripts inside a Hyper-V virtual machine |
+| **Verified by** | Not yet verified by a person. Owner sign-off: ____________  Date: __________ |
+| **Machine** | The `Win10` virtual machine of run W10-2026-12-12, no network |
+| **Windows** | Windows 10 Pro 22H2, build 19045.3803, en-GB, 1600×900 at 100% scaling |
+| **Builds tested** | Commit `53257ec` (branch `claude/windows-big-files`), built locally, unsigned. SHA-256 starts: x64 `7EA826D7`, x86 `A82DC5AE`, setup `4ADDF1F2` |
+| **Test files** | The run W10 set, plus 10 MB and 50 MB files, 2,000 images, a 5,000-row table and a UTF-16 big-endian file |
+| **Evidence** | Screenshots and script output. They are not stored in the repository |
+
+### Results
+
+| ID | What was tested | Result | Notes |
+|---|---|---|---|
+| W10B-01 | Title bar follows a system theme change in an open window, x64 / x86 | **PASSED** | Fixes W10-F3 |
+| W10B-02 | Title bar follows View → Theme → Dark and Light, and a second window, x64 / x86 | **PASSED** | |
+| W10B-03 | Open 10 MB, x64 / x86 | **PASSED** | 1.0 s, 113 MB / 1.0 s, 90 MB. Fixes W11-F2 |
+| W10B-04 | Open 50 MB, x64 / x86 | **PASSED** | 2.1 s, 343 MB / 1.8 s, 254 MB |
+| W10B-05 | End, Page Up and Home on the 10 MB and 50 MB files | **PASSED** | |
+| W10B-06 | Select all and copy, 10 MB and 50 MB | **PASSED** | 50 MB: 4.5 s x64, 2.4 s x86 |
+| W10B-07 | Find a line near the end of the 50 MB file, x64 / x86 | **PASSED** | |
+| W10B-08 | 2,000 images: top, middle, end | **PASSED** | 18 MB / 16 MB of memory |
+| W10B-09 | 5,000-row table: top, middle, end | **PASSED** | |
+| W10B-10 | UTF-16 little- and big-endian files | **PASSED** | Little-endian x64; big-endian x64 and x86 |
+| W10B-11 | Links, back and forward, mouse buttons, new-window clicks, refused non-Markdown link | **PASSED** | |
+| W10B-12 | Double, triple and Shift click, select all, context menus, copy link | **PASSED** | |
+| W10B-13 | Find and Find Next/Previous, zoom, contents panel, narrow window | **PASSED** | |
+| W10B-14 | Open dialog, drag and drop, recent files, auto-reload, F5 | **PASSED** | |
+| W10B-15 | Themes remembered and applied to all windows; shortcuts and About boxes | **PASSED** | |
+| W10B-16 | Web link opens the browser; x86 links and back | **PASSED** | |
+| W10B-17 | Empty, random-bytes, deeply nested, missing and Unicode-named files; 100 KB to 10 MB | **PASSED** | No crash |
+| W10B-18 | Silent per-user install and uninstall | **PASSED** | |
+| W10B-19 | `.md` files show the new page icon in Explorer, unlike the app, in list and large views | **PASSED** | |
+| W10B-20 | Startup time | **FAILED** | About 0.3 s (x64 and x86) against the Milestone 5 target of under 0.1 s |
+| W10B-21 | Windows 7 | **NOT RUN** | There is no Windows 7 virtual machine at present |
+| W10B-22 | This feature set on Windows 11 with the new layout | **NOT RUN** | |
+| W10B-23 | 125% and 150% scaling, touch, more than one screen | **NOT RUN** | |
+
+### Failures found (status in the Fix and Re-test columns)
+
+| ID | What went wrong | Found | Likely cause | Fix | Re-test |
+|---|---|---|---|---|---|
+| W10B-F1 (test W10B-20) | Startup takes about 0.3 s, over the 0.1 s target | 2026-12-13, x64 and x86, virtual machine without a graphics card | Not investigated | No change: accepted by the owner, 2026-12-13 | Not needed |
+
+### Problems during the run and retries
+
+These were problems with the test scripts, not with ReadMD.
+
+| # | What happened | What was done | Outcome on retry |
+|---|---|---|---|
+| 1 | Two copies of the in-VM test script ran at once, so a process went missing and counts were wrong. Crash records seen then were the old build's from 2026-12-12 | Closed one copy and repeated the title bar tests | Clean |
+| 2 | The last run's scripts used menu command numbers that have since moved by one | Updated the numbers | Passed |
+| 3 | The test script in the VM stopped after the random-bytes file, cause unknown. ReadMD was still responding | Restarted the script and ran the remaining files | All passed |
+| 4 | A variable name in a test script overwrote the script runner's counter and stalled it | Renamed it | Ran |
+| 5 | Copying the 50 MB file first read as 1 character because the clipboard was read too early | Waited for the clipboard | Full text copied (W10B-06) |
+
 ## Run BIG2-2026-12-21: reader features on the new big-file layout (Windows 10, x64 and x86)
 
 | | |
