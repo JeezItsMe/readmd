@@ -73,7 +73,8 @@ int render(const char* path, const char* out, bool dark) {
 
 // Asked once, on the first start where another app (or none) opens .md files.
 void offer_default_app(Window* window) {
-    if (settings().get("AskedDefault", 0)) return;
+    // A snap may not make itself the default, so it does not ask.
+    if (g_getenv("SNAP") || settings().get("AskedDefault", 0)) return;
     GDesktopAppInfo* ours = g_desktop_app_info_new("org.readmd.ReadMD.desktop");
     if (!ours) return;  // not installed
     GAppInfo* current = g_app_info_get_default_for_type("text/markdown", FALSE);
