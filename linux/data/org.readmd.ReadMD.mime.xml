@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gives Markdown files ReadMD's file icon, as on Windows. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="text/markdown">
+    <icon name="org.readmd.ReadMD-markdown"/>
+  </mime-type>
+</mime-info>
