@@ -40,10 +40,6 @@ apps:
     common-id: org.readmd.ReadMD
     extensions: [gnome]
     slots: [readmd-dbus]
-    # ReadMD's own print window, as in the .deb: PDF only, with page numbers.
-    # The system one, used by default in a snap, has neither.
-    environment:
-      GDK_DEBUG: no-portals
     # home: documents and their images. removable-media: the same on USB drives
     # (connected by hand). network: Send in the report window, and web images.
     plugs: [home, removable-media, network, cups]

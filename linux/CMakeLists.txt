@@ -1,6 +1,6 @@
 # ReadMD for Linux: GTK 4 app on the shared core. Ubuntu 24.04 is the first target.
 cmake_minimum_required(VERSION 3.20)
-project(ReadMD VERSION 1.1.1 LANGUAGES C CXX)
+project(ReadMD VERSION 1.1.2 LANGUAGES C CXX)
 
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)

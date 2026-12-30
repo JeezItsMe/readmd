@@ -128,6 +128,13 @@ int main(int argc, char** argv) {
         std::printf("ReadMD %s\n", READMD_VERSION);
         return 0;
     }
+    // Every package shows the same print window, ReadMD's: PDF only, with page
+    // numbers. A desktop or a sandbox may otherwise put its own in its place,
+    // which has neither. Set before GTK starts; it turns off GTK's portals.
+    const char* debug = g_getenv("GDK_DEBUG");
+    char* without = debug && *debug ? g_strconcat(debug, ",no-portals", nullptr) : g_strdup("no-portals");
+    g_setenv("GDK_DEBUG", without, TRUE);
+    g_free(without);
     add_fonts();
     settings().load();
     // For tests: parse, draw or print without a window.
