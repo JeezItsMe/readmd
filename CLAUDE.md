@@ -32,11 +32,21 @@ Everyone will be able to read everything committed: code, the checklist, test re
 - **Commit often, push seldom.** Commit each finished piece of work on this PC and keep testing. Push to GitHub and merge once or twice a day, not after every change. It is fine for the checklist on GitHub to be some hours behind.
 - **Push sooner** only when the owner asks, or when something has to be on GitHub now: a release, a website change going live, or a `core/` change another platform needs.
 
+## `D:\readmd` is always up to date
+
+`D:\readmd` stays on `main` and is the source of truth on this PC: it holds all finished work, and is ahead of GitHub until the next push.
+
+- **Start from it:** run `git fetch`, then merge both local `main` and `origin/main` into your branch.
+- **Finish into it:** when a piece of work is committed and tested, update your branch the same way, then run `git -C D:\readmd merge --ff-only <your-branch>`. Do this every time, without waiting for a push.
+- **Only finished work goes in**, because the next push sends all of it. A website change that must not go live yet stays on its branch.
+- **Push from it:** send local `main` to a new branch, open a pull request and merge it with a merge commit, then run `git -C D:\readmd pull --ff-only`.
+- If `D:\readmd` has uncommitted changes or another branch checked out, leave it as it is and tell the owner.
+
 ## Several platforms
 
 Windows, Android, Mac and Linux are built in separate sessions at the same time.
 
-- **Own branch, own worktree** for each. Don't switch branches in `D:\readmd` if another session is using it. Pull `main` before starting.
+- **Own branch, own worktree** for each. Don't switch branches in `D:\readmd`.
 - **Stay in your folder** (`windows/`, `android/`, `macos/`, `linux/`).
 - **`core/` is shared.** Change it in a small pull request of its own, only by adding where possible, and merge it early. Every platform that uses the core must still build.
 - **Checklist:** add lines only to your own section or group, take the next free number from the latest `main`, and commit straight after editing.
