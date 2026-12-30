@@ -1333,3 +1333,11 @@ The owner asked for the same list as Android's print screen, in place of the fou
 **Run PDN-2026-12-30, the PDF takes the document's name (Windows 1.1.1, not released):** x64 build from this PC in Windows Sandbox, with Microsoft Print to PDF on its usual port. Printing `Trip planner.md` opened one box, **Save as PDF**, with `Trip planner` filled in; saving wrote `Trip planner.pdf` and no second box appeared; **Cancel** wrote nothing and ReadMD stayed open. Print was started with the menu command, not the keyboard. The Android app built and passed lint but the save screen was not tried. Linux and Mac were not built at that point.
 
 Later the same day, Linux in Docker (Ubuntu 24.04): `linux/test.sh` passed, and on a virtual screen **Print to File** offered `Trip planner.pdf` for `Trip planner.md`. Saving from that window was not tried.
+
+**Run SIG-2026-12-30, installer and report windows before applying to SignPath:** `ReadMD-Setup.exe` 1.1.0 as released (checksum matching) in a new Windows Sandbox with no network and Smart App Control off inside it.
+
+- Installer window: name, version, three choices, "Adds ReadMD to the Start menu. Remove it any time, like any other app." and "Free software under GPL-3.0. Privacy: readmd.org/privacy".
+- `ReadMD.exe`, `Uninstall.exe` and the installer carry product name ReadMD and version 1.1.0.
+- Crash report (after `--crash-test`), **Send Feedback** and **Report a Problem** state that sending is anonymous and show the details that go with it. Nothing was sent. **About** names the licence and privacy pages.
+- Removing asked first, then reported "ReadMD was removed."; the program folder, Start menu shortcut and uninstall entry were gone. Left behind: the saved crash report in `%LOCALAPPDATA%\ReadMD\Crashes`, the settings key `HKCU\Software\ReadMD` and the temporary copy of the uninstaller.
+- The screen could not be captured during removal, so those two boxes were read as text.
