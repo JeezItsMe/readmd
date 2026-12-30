@@ -4,6 +4,7 @@ name: Linux app
 on:
   push:
     branches: [main]
+    tags: ['linux-v*']
     paths: ['core/**', 'branding/icon.svg', 'linux/**', '.github/workflows/linux.yml']
   pull_request:
     paths: ['core/**', 'branding/icon.svg', 'linux/**', '.github/workflows/linux.yml']
@@ -23,7 +24,60 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config file dpkg-dev libgtk-4-dev libsoup-3.0-dev libfontconfig-dev librsvg2-common xvfb xauth dbus-daemon fonts-dejavu-core fonts-noto-color-emoji
+          sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config file dpkg-dev libgtk-4-dev libsoup-3.0-dev libfontconfig-dev librsvg2-common appstream xvfb xauth dbus-daemon fonts-dejavu-core fonts-noto-color-emoji
 
       - name: Build and test
-        run: bash linux/test.sh "$RUNNER_TEMP/readmd-build"
+        run: bash linux/test.sh "$RUNNER_TEMP/readmd-build" "$RUNNER_TEMP/readmd-out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReadMD-linux
+          path: ${{ runner.temp }}/readmd-out/*.deb
+          if-no-files-found: error
+
+  # A version tag (linux-v1.2.3) turns the build into a draft pre-release with
+  # the .deb and its checksum. Nothing is public until the draft is published by
+  # hand. The .deb is not code-signed; the checksum and attestation prove it.
+  release:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/linux-v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ReadMD-linux
+          path: dist
+
+      - name: Check the tag matches the package
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^linux-v([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Tag must look like linux-v1.2.3"; exit 1; }
+          want="${BASH_REMATCH[1]}"
+          have=$(dpkg-deb -f dist/*.deb Version)
+          [ "$have" = "$want" ] || { echo "Tag says $want but the package says $have"; exit 1; }
+          grep -q "<release version=\"$want\"" linux/data/org.readmd.ReadMD.metainfo.xml ||
+            { echo "Add a <release version=\"$want\" date=...> line to the metainfo file"; exit 1; }
+          cd dist && for f in *.deb; do sha256sum "$f" > "$f.sha256"; done && cat *.sha256
+
+      - name: Attest the build
+        if: github.event.repository.visibility == 'public'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*.deb
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#linux-v}"
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --latest=false \
+            --title "ReadMD $version for Linux" \
+            --notes "For Ubuntu 24.04, 64-bit Intel or AMD. The package is not code-signed: compare its SHA-256 checksum with the .sha256 file.
+
+          [Privacy](https://readmd.org/privacy)"

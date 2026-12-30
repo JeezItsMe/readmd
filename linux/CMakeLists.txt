@@ -40,6 +40,7 @@ endif()
 include(GNUInstallDirs)
 install(TARGETS readmd RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/org.readmd.ReadMD.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/org.readmd.ReadMD.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 install(FILES ${READMD_ROOT}/branding/icon.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     RENAME org.readmd.ReadMD.svg)
 install(DIRECTORY ${READMD_ROOT}/core/fonts/ DESTINATION ${CMAKE_INSTALL_DATADIR}/readmd/fonts)

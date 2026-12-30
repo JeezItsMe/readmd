@@ -12,6 +12,10 @@ cmake -S "$src/core" -B "$out/core" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 cmake --build "$out/core"
 ctest --test-dir "$out/core" --output-on-failure --timeout 600
 
+# The store description must be well formed. --no-net: its screenshots go live
+# with the website, which may be later than this build.
+appstreamcli validate --no-net "$src/linux/data/org.readmd.ReadMD.metainfo.xml"
+
 cmake -S "$src/linux" -B "$out/app" -G Ninja -DREADMD_BUILD_TESTS=ON
 cmake --build "$out/app"
 ctest --test-dir "$out/app" -R view --output-on-failure --timeout 120
