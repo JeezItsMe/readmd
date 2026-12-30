@@ -43,5 +43,10 @@
     <mediatype>text/markdown</mediatype>
     <mediatype>text/x-markdown</mediatype>
   </provides>
+  <releases>
+    <release version="1.1.1" date="2026-12-30">
+      <description><p>The first Linux release.</p></description>
+    </release>
+  </releases>
   <content_rating type="oars-1.1"/>
 </component>
