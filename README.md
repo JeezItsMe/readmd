@@ -27,7 +27,7 @@ Version 1.1.0 adds printing with page setup and page numbers, code colouring, fr
 
 ## Where things stand
 
-ReadMD 1.1.0 is the current Windows version in the Microsoft Store (2026-12-30). Version 1.0.1 added feedback and crash reports that you choose to send, and smoother scrolling. ReadMD 1.1.1 is the first Linux version, a `.deb` for Ubuntu 24.04 on [GitHub](https://github.com/JeezItsMe/readmd/releases/tag/linux-v1.1.1) (2026-12-30); it is not code-signed, so compare its SHA-256 checksum. Direct Windows downloads, including Windows 7, will follow, with [code signing](https://readmd.org/code-signing).
+ReadMD 1.1.0 is the current Windows version in the Microsoft Store (2026-12-30). Version 1.0.1 added feedback and crash reports that you choose to send, and smoother scrolling. ReadMD 1.1.1 is the first Linux version, a `.deb` for Ubuntu 24.04 on [GitHub](https://github.com/JeezItsMe/readmd/releases/tag/linux-v1.1.1) (2026-12-30); it is not code-signed, so compare its SHA-256 checksum. Direct Windows downloads, including Windows 7, will follow. The Microsoft Store version is [signed by Microsoft](https://readmd.org/code-signing).
 
 Last updated: 2026-12-28
 

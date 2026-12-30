@@ -1,5 +1,4 @@
-# Builds ReadMD.exe (64-bit and 32-bit) on GitHub. Release builds will be
-# signed by SignPath from this workflow, which only signs builds made here.
+# Builds ReadMD.exe (64-bit and 32-bit) on GitHub.
 name: Windows build
 
 on:
@@ -105,8 +104,7 @@ jobs:
           (Get-FileHash "$dir/ReadMD-Setup.exe" -Algorithm SHA256).Hash.ToLower() + "  ReadMD-Setup.exe" | Out-File -Encoding ascii "$dir/ReadMD-Setup.exe.sha256"
           Get-Content "$dir/ReadMD-Setup.exe.sha256"
 
-      # SignPath signs only files whose product name is ReadMD and whose product
-      # versions all match.
+      # The tag, the installer version and the checksum must agree.
       - name: Check names and versions
         shell: pwsh
         run: |
@@ -224,11 +222,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $notes = @(
-            "**Unsigned pre-release.** Windows may warn about or block this file until ReadMD's downloads are signed."
+            "**Pre-release.** The Microsoft Store version of ReadMD is signed by Microsoft."
             ""
             "The .msixbundle is the package uploaded to the Microsoft Store; it does not install by itself. The symbols file is for reading crash reports."
             ""
-            "[Code signing policy](https://readmd.org/code-signing) | [Privacy](https://readmd.org/privacy)"
+            "[Code signing](https://readmd.org/code-signing) | [Privacy](https://readmd.org/privacy)"
           ) -join "`n"
           gh release create $env:GITHUB_REF_NAME @(Get-ChildItem dist -File | ForEach-Object FullName) --repo $env:GITHUB_REPOSITORY --verify-tag --draft --prerelease --title "ReadMD $($env:GITHUB_REF_NAME.Substring(1))" --notes $notes
           if ($LASTEXITCODE) { throw "gh release create failed" }

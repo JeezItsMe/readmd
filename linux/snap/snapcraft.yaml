@@ -1,0 +1,66 @@
+# ReadMD as a snap, for the Snap Store and Ubuntu's App Center.
+# Built by linux/snap/build.sh, which puts this file where snapcraft looks.
+name: readmd
+title: ReadMD
+base: core24
+adopt-info: readmd
+summary: Read Markdown files
+description: |
+  Open a Markdown file and just read it. ReadMD is a small native app with no
+  web engine inside, built to start quickly and work offline.
+
+  - Headings, lists, task lists, tables, coloured code blocks, quotes, note boxes, images and links
+  - Table of contents, find in document and recent files
+  - Light, dark and follow-system themes, with zoom
+  - Print, or save as PDF
+  - No account, no ads and no tracking
+license: GPL-3.0-only
+contact: hello@readmd.org
+website: https://readmd.org
+source-code: https://github.com/JeezItsMe/readmd
+issues: https://github.com/JeezItsMe/readmd/issues
+icon: branding/icon.svg
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+
+slots:
+  # The app's own name on the session bus, so a second file opens in the
+  # running app.
+  readmd-dbus:
+    interface: dbus
+    bus: session
+    name: org.readmd.ReadMD
+
+apps:
+  readmd:
+    command: usr/bin/readmd
+    desktop: usr/share/applications/org.readmd.ReadMD.desktop
+    common-id: org.readmd.ReadMD
+    extensions: [gnome]
+    command-chain: [bin/real-home]
+    slots: [readmd-dbus]
+    # home: documents and their images. removable-media: the same on USB drives
+    # (connected by hand). network: Send in the report window, and web images.
+    plugs: [home, removable-media, network, cups]
+
+parts:
+  readmd:
+    plugin: cmake
+    source: .
+    source-subdir: linux
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCMAKE_BUILD_TYPE=Release
+    build-packages:
+      - pkg-config
+      - libfontconfig-dev
+    override-build: |
+      craftctl default
+      install -D -m 755 "$CRAFT_PART_SRC/linux/snap/real-home" "$CRAFT_PART_INSTALL/bin/real-home"
+      craftctl set version="$(sed -n 's/^project(ReadMD VERSION \([0-9.]*\).*/\1/p' "$CRAFT_PART_SRC/linux/CMakeLists.txt")"
+      sed -i 's|^Icon=.*|Icon=${SNAP}/usr/share/icons/hicolor/scalable/apps/org.readmd.ReadMD.svg|' \
+          "$CRAFT_PART_INSTALL/usr/share/applications/org.readmd.ReadMD.desktop"
+      # A snap cannot give .md files an icon: these would only take up room.
+      rm -rf "$CRAFT_PART_INSTALL/usr/share/icons/Yaru" "$CRAFT_PART_INSTALL/usr/share/mime"

@@ -1181,6 +1181,11 @@ void Window::show_about() {
 }
 
 void Window::make_default_app() {
+    // A snap is sandboxed and may not change which app opens a file type.
+    if (g_getenv("SNAP")) {
+        message("In Files, right-click a .md file, choose Open With and pick ReadMD.");
+        return;
+    }
     GDesktopAppInfo* info = g_desktop_app_info_new(kDesktopId);
     if (!info) {
         message("Install ReadMD first: the system does not know about this copy of it.");

@@ -1,0 +1,9 @@
+#!/bin/sh
+# A snap starts with a private folder as its home. ReadMD uses its own Open and
+# Print windows, not the system's, so they would show that folder instead of the
+# user's. This puts the home back before the app starts.
+if [ -n "$SNAP_REAL_HOME" ]; then
+    HOME="$SNAP_REAL_HOME"
+    export HOME
+fi
+exec "$@"

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ReadMD code signing policy</title>
-  <meta name="description" content="How ReadMD's Windows downloads are built and signed.">
+  <title>ReadMD code signing</title>
+  <meta name="description" content="The Microsoft Store version of ReadMD is signed by Microsoft.">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f7f6f2">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -14,8 +14,8 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ReadMD">
   <meta property="og:url" content="https://readmd.org/code-signing">
-  <meta property="og:title" content="ReadMD code signing policy">
-  <meta property="og:description" content="How ReadMD's Windows downloads are built and signed.">
+  <meta property="og:title" content="ReadMD code signing">
+  <meta property="og:description" content="The Microsoft Store version of ReadMD is signed by Microsoft.">
   <meta property="og:image" content="https://readmd.org/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -31,32 +31,8 @@
   </header>
   <main id="main">
 <article class="prose">
-      <h1>Code signing policy</h1>
-      <p><strong>Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</strong></p>
-
-      <h2>What is signed</h2>
-      <p>Only the Windows programs built from ReadMD's own source code: <code>ReadMD.exe</code> (64-bit and 32-bit) and the installer, <code>ReadMD-Setup.exe</code>. Files from other projects are never signed with this certificate. The Microsoft Store version is signed by Microsoft.</p>
-
-      <h2>How a signed build is made</h2>
-      <ul>
-        <li>Releases are built by GitHub Actions from a tagged version of the <a href="/get/source">public source code</a>, never on someone's own computer.</li>
-        <li>SignPath signs only builds that come from that workflow.</li>
-        <li>Every signing request is approved by hand before anything is signed.</li>
-        <li>Signed downloads are published with their SHA-256 checksums.</li>
-      </ul>
-
-      <h2>Roles</h2>
-      <ul>
-        <li><strong>Committer and reviewer:</strong> <a href="https://github.com/JeezItsMe">Emrul Kayes Raceme</a>. Changes from anyone else are reviewed before they are merged.</li>
-        <li><strong>Approver:</strong> <a href="https://github.com/JeezItsMe">Emrul Kayes Raceme</a> (Rays Studio).</li>
-      </ul>
-      <p>Everyone who can change the code or approve a signature uses two-factor sign-in.</p>
-
-      <h2>Privacy</h2>
-      <p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. See the <a href="/privacy">privacy policy</a>.</p>
-
-      <h2>Report a problem</h2>
-      <p>If a signed ReadMD file looks harmful or wrongly signed, write to <!--email_off--><a href="mailto:hello@readmd.org">hello@readmd.org</a><!--/email_off-->.</p>
+      <h1>Code signing</h1>
+      <p>The Microsoft Store version of ReadMD is signed by Microsoft. <a href="/#download">Get ReadMD</a>.</p>
     </article>
   </main>
   <footer class="foot">

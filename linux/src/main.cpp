@@ -73,7 +73,8 @@ int render(const char* path, const char* out, bool dark) {
 
 // Asked once, on the first start where another app (or none) opens .md files.
 void offer_default_app(Window* window) {
-    if (settings().get("AskedDefault", 0)) return;
+    // A snap may not make itself the default, so it does not ask.
+    if (g_getenv("SNAP") || settings().get("AskedDefault", 0)) return;
     GDesktopAppInfo* ours = g_desktop_app_info_new("org.readmd.ReadMD.desktop");
     if (!ours) return;  // not installed
     GAppInfo* current = g_app_info_get_default_for_type("text/markdown", FALSE);
@@ -127,6 +128,13 @@ int main(int argc, char** argv) {
         std::printf("ReadMD %s\n", READMD_VERSION);
         return 0;
     }
+    // Every package shows the same print window, ReadMD's: PDF only, with page
+    // numbers. A desktop or a sandbox may otherwise put its own in its place,
+    // which has neither. Set before GTK starts; it turns off GTK's portals.
+    const char* debug = g_getenv("GDK_DEBUG");
+    char* without = debug && *debug ? g_strconcat(debug, ",no-portals", nullptr) : g_strdup("no-portals");
+    g_setenv("GDK_DEBUG", without, TRUE);
+    g_free(without);
     add_fonts();
     settings().load();
     // For tests: parse, draw or print without a window.
