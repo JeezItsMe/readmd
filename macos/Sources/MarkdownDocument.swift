@@ -47,6 +47,11 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         root.wantsPanel = Settings.showContents
         root.onDrop = { [weak self] urls in self?.openDropped(urls) }
         root.panel.onChoose = { [weak self] row in self?.choose(row) }
+        root.onAllow = { [weak self] in
+            guard let self = self, let folder = self.fileURL?.deletingLastPathComponent(),
+                  FolderAccess.ask(for: folder) else { return }
+            self.renderKeepingPlace()
+        }
         self.root = root
 
         let scroll = root.scroll
@@ -83,11 +88,13 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
     func render() {
         guard let view = reader else { return }
         let folder = fileURL?.deletingLastPathComponent()
+        if let folder = folder { _ = FolderAccess.covers(folder) }  // opens a remembered permission
         guard let result = Renderer.render(data, folder: folder, scale: Settings.zoom,
                                            plain: isPlain, folds: folds) else { return }
         folds = result.folds
         anchors = result.anchors
         view.show(result.text)
+        root?.offersAccess = result.missedPicture && !(folder.map { FolderAccess.covers($0) } ?? true)
         root?.panel.show(result.headings)
         root?.tile()
         markSection()
@@ -181,6 +188,10 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
 
     /// Shows another file in this window.
     private func load(_ url: URL) -> Bool {
+        let target = url.deletingLastPathComponent()
+        if !FolderAccess.covers(target) && !FileManager.default.isReadableFile(atPath: url.path) {
+            _ = FolderAccess.ask(for: target)
+        }
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
               let size = attributes[.size] as? Int, size <= maximumFileSize,
               let fresh = try? Data(contentsOf: url) else {
@@ -335,6 +346,8 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         info.bottomMargin = margin
         let width = info.paperSize.width - 2 * margin
 
+        let preparing = data.count > PrintPreparation.longFile ? PrintPreparation() : nil
+        defer { preparing?.close() }
         let page = ReaderView.make(width: width)
         page.appearance = NSAppearance(named: .aqua)  // paper is white
         page.pageNumbers = true
@@ -345,7 +358,10 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
                                         pictureLimit: width - 24) {  // within the printed column
             page.show(result.text)
         }
-        if let container = page.textContainer { page.layoutManager?.ensureLayout(for: container) }
+        if let layout = page.layoutManager,
+           !PrintPreparation.layOut(layout, between: { preparing?.step($0) ?? true }) {
+            throw NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)  // says nothing
+        }
         page.sizeToFit()
         // The system's own panel shows the page count and a preview, and its
         // progress window has Cancel.

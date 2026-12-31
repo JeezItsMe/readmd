@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
 
         let app = NSMenu(title: "ReadMD")
-        add(app, "About ReadMD", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        add(app, "About ReadMD", #selector(showAbout(_:))).target = self
         app.addItem(.separator())
         add(app, "Hide ReadMD", #selector(NSApplication.hide(_:)), "h")
         add(app, "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
@@ -116,6 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSApp.windowsMenu = window
 
         let help = NSMenu(title: "Help")
+        add(help, "ReadMD User Guide", #selector(showGuide(_:))).target = self
+        add(help, "Privacy Policy", #selector(showPrivacy(_:))).target = self
+        help.addItem(.separator())
         add(help, "Send Feedback\u{2026}", #selector(sendFeedback(_:))).target = self
         add(help, "Report a Problem\u{2026}", #selector(reportProblem(_:))).target = self
         submenu(help)
@@ -148,6 +151,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     @objc private func makeDefault(_ sender: Any?) { DefaultApp.make() }
 
     // MARK: - Help
+
+    @objc private func showGuide(_ sender: Any?) { web("guide") }
+    @objc private func showPrivacy(_ sender: Any?) { web("privacy") }
+
+    private func web(_ page: String) {
+        if let url = URL(string: "https://readmd.org/\(page)") { NSWorkspace.shared.open(url) }
+    }
+
+    /// The standard About window, with the licence and privacy links under the version.
+    @objc private func showAbout(_ sender: Any?) {
+        let centred = NSMutableParagraphStyle()
+        centred.alignment = .center
+        let credits = NSMutableAttributedString()
+        func add(_ text: String, _ address: String? = nil) {
+            var attributes: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor,
+                .paragraphStyle: centred,
+            ]
+            if let address = address, let url = URL(string: address) { attributes[.link] = url }
+            credits.append(NSAttributedString(string: text, attributes: attributes))
+        }
+        add("Free software under ")
+        add("GPL-3.0", "https://readmd.org/license")
+        add("\n")
+        add("Privacy policy", "https://readmd.org/privacy")
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
 
     @objc private func sendFeedback(_ sender: Any?) { ReportWindow.sendFeedback() }
     @objc private func reportProblem(_ sender: Any?) { ReportWindow.reportProblem() }

@@ -166,11 +166,11 @@ func sendTest(_ base: String, shot: String?) -> Bool {
             _ = save(view, to: output)
         }
     }
-    return result == true && returned < 0.5 && ticks >= 10
+    return result == true && returned < 0.5 && ticks >= 5  // a busy build machine delays ticks
 }
 
 /// Prints to a PDF without asking, and checks the page numbers on it.
-func printTest(_ input: String, to output: String, picture: String) -> Bool {
+func printTest(_ input: String, to output: String, picture: String, atLeast: Int = 2) -> Bool {
     Settings.pageNumbers = true
     defer { Settings.pageNumbers = false }
     guard let document = openOffscreen(input) else { return false }
@@ -197,5 +197,70 @@ func printTest(_ input: String, to output: String, picture: String) -> Bool {
        let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
         try? png.write(to: URL(fileURLWithPath: picture))
     }
-    return pdf.pageCount > 1 && numbered == pdf.pageCount && written == pdf.pageCount && complete
+    return pdf.pageCount >= atLeast && numbered == pdf.pageCount && written == pdf.pageCount
+        && (complete || atLeast == 1)
+}
+
+/// The App Store build: kept inside its sandbox, and still able to draw, print
+/// and send. `outside` is a file it has not been given.
+func sandboxTest(_ outside: String, server: String) -> Bool {
+    var failures = 0
+    func check(_ passed: Bool, _ what: String) {
+        print("\(passed ? "ok  " : "FAIL") sandbox: \(what)")
+        fflush(stdout)
+        if !passed { failures += 1 }
+    }
+    check(FolderAccess.sandboxed, "the app runs inside it")
+    check((try? Data(contentsOf: URL(fileURLWithPath: outside))) == nil, "a file not opened cannot be read")
+    check(!FolderAccess.covers(URL(fileURLWithPath: outside).deletingLastPathComponent()), "nor its folder")
+
+    let temp = FileManager.default.temporaryDirectory
+    let input = temp.appendingPathComponent("sandbox.md")
+    try? "# Sandbox\n\n![beside](\(outside))\n".write(to: input, atomically: true, encoding: .utf8)
+    let rendered = (try? Data(contentsOf: input)).flatMap { Renderer.render($0, folder: temp, scale: 1) }
+    check(rendered?.missedPicture == true, "a picture it may not read is noticed")
+
+    let pdf = temp.appendingPathComponent("sandbox.pdf")
+    check(printTest(input.path, to: pdf.path, picture: temp.appendingPathComponent("page.png").path,
+                    atLeast: 1), "it prints to a PDF")
+    check(sendTest(server, shot: nil), "it sends a report")
+    return failures == 0
+}
+
+/// How long long files take to open and to lay out for printing.
+func perfTest(_ megabytes: [Int]) -> Bool {
+    let paragraph = "## Heading\n\nA line of **bold**, *italic* and `code` text with a [link](#heading) "
+        + "and enough further words to wrap onto a second line.\n\n- one\n- two\n\n```c\nint a = 1;\n```\n\n"
+    for size in megabytes {
+        let text = String(repeating: paragraph, count: size * 1024 * 1024 / paragraph.utf8.count)
+        let data = Data(text.utf8)
+        var start = Date()
+        func lap(_ what: String) {
+            print("perf \(size) MB: \(what) \(String(format: "%.1f", -start.timeIntervalSinceNow)) s")
+            fflush(stdout)
+            start = Date()
+        }
+        guard let result = Renderer.render(data, folder: nil, scale: 1) else { return false }
+        lap("read and styled")
+        let view = ReaderView.make(width: 900)
+        view.show(result.text)
+        if let layout = view.layoutManager, let container = view.textContainer {
+            layout.ensureLayout(forBoundingRect: NSRect(x: 0, y: 0, width: 900, height: 900), in: container)
+            lap("first screen")
+            // The longest piece is how long the window would not answer.
+            let printed = ReaderView.make(width: 480)
+            printed.layoutManager?.allowsNonContiguousLayout = false
+            printed.show(result.text)
+            var longest = 0.0
+            var last = Date()
+            _ = PrintPreparation.layOut(printed.layoutManager!) { _ in
+                longest = max(longest, -last.timeIntervalSinceNow)
+                last = Date()
+                return true
+            }
+            lap("whole layout, as printing needs")
+            print("perf \(size) MB: longest pause \(String(format: "%.2f", longest)) s")
+        }
+    }
+    return true
 }

@@ -47,6 +47,7 @@ func sendReport(_ kind: ReportKind, _ text: String, to base: URL = server, done:
     let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
     session.dataTask(with: request) { _, response, error in
         let sent = error == nil && (response as? HTTPURLResponse)?.statusCode == 200
+        if let error = error as NSError? { print("send failed: \(error.domain) \(error.code)") }
         DispatchQueue.main.async { done(sent) }
     }.resume()
     session.finishTasksAndInvalidate()

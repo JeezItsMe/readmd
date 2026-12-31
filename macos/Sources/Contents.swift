@@ -101,12 +101,20 @@ final class RootView: NSView {
     let scroll = NSScrollView()
     var wantsPanel = true { didSet { tile() } }
     var onDrop: (([URL]) -> Void)?
+    var onAllow: (() -> Void)?
+    /// Offered in the App Store build when pictures beside the file cannot be read.
+    private lazy var allow = NSButton(title: "Show the pictures beside this file\u{2026}",
+                                      target: self, action: #selector(allowPressed))
+    var offersAccess = false { didSet { tile() } }
+
+    @objc private func allowPressed() { onAllow?() }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         scroll.hasVerticalScroller = true
         addSubview(scroll)
         addSubview(panel)
+        addSubview(allow)
         registerForDraggedTypes([.fileURL])
         tile()
     }
@@ -120,7 +128,12 @@ final class RootView: NSView {
         let left = show ? RootView.panelWidth : 0
         panel.isHidden = !show
         panel.frame = NSRect(x: 0, y: 0, width: RootView.panelWidth, height: bounds.height)
-        scroll.frame = NSRect(x: left, y: 0, width: bounds.width - left, height: bounds.height)
+        let bar: CGFloat = offersAccess ? 36 : 0
+        allow.isHidden = !offersAccess
+        allow.sizeToFit()
+        allow.setFrameOrigin(NSPoint(x: left + (bounds.width - left - allow.frame.width) / 2,
+                                     y: bounds.height - 18 - allow.frame.height / 2))
+        scroll.frame = NSRect(x: left, y: 0, width: bounds.width - left, height: bounds.height - bar)
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) { tile() }
