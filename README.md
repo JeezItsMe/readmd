@@ -29,7 +29,7 @@ Version 1.1.0 adds printing with page setup and page numbers, code colouring, fr
 
 ReadMD 1.1.0 is the current Windows version in the Microsoft Store (2026-12-30). Version 1.0.1 added feedback and crash reports that you choose to send, and smoother scrolling. ReadMD 1.1.1 is the first Linux version, a `.deb` for Ubuntu 24.04 on [GitHub](https://github.com/JeezItsMe/readmd/releases/tag/linux-v1.1.1) (2026-12-30); it is not code-signed, so compare its SHA-256 checksum. Direct Windows downloads, including Windows 7, will follow. The Microsoft Store version is [signed by Microsoft](https://readmd.org/code-signing).
 
-Last updated: 2026-12-28
+Last updated: 2026-12-31
 
 | Part | State | Checklist |
 |---|---|---|
@@ -38,7 +38,7 @@ Last updated: 2026-12-28
 | Android (Kotlin, Android's own views) | Has the same features as Windows 1.1.0. Tested on an emulator only, not released. | [Android](https://jeezitsme.github.io/readmd/authors-checklist.html#AND) |
 | Website | Live at readmd.org, with a link to the Microsoft Store. | [Website](https://jeezitsme.github.io/readmd/authors-checklist.html#WEB) |
 | Linux (C++17 + GTK 4) | Version 1.1.1 is released for Ubuntu 24.04 (64-bit Intel or AMD). Tried on a desktop in a virtual machine; no real printer yet. | [Linux](https://jeezitsme.github.io/readmd/authors-checklist.html#OTH) |
-| macOS (Swift, AppKit) | Matches the Windows 1.1.0 features, plus Quick Look. Built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](https://jeezitsme.github.io/readmd/authors-checklist.html#OTH) |
+| macOS (Swift, AppKit) | Matches the Windows 1.1.0 features, plus Quick Look. App Store preparation started. Built and tested on GitHub. Not yet tried on a real Mac; not released. | [Mac](https://jeezitsme.github.io/readmd/authors-checklist.html#OTH) |
 | iOS | Not started. | |
 
 ## How it is tested
