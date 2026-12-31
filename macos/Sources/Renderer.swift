@@ -311,7 +311,7 @@ final class Renderer {
         let range = NSRange(location: start, length: out.length - start)
         var used = style
         // A line-height multiple would also stretch a picture, leaving a hole above it.
-        if out.attributedSubstring(from: range).containsAttachments {
+        if out.containsAttachments(in: range) {
             let tight = style.mutableCopy() as! NSMutableParagraphStyle
             tight.lineHeightMultiple = 1
             used = tight

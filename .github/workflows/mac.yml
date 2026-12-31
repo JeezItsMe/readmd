@@ -88,7 +88,8 @@ jobs:
           python3 macos/test/report_server.py build/mac/received-sandbox.txt &
           server=$!
           sleep 1
-          build/mac/ReadMD.app/Contents/MacOS/ReadMD --sandboxtest "$PWD/macos/test/beside.png" http://127.0.0.1:8765
+          build/mac/ReadMD.app/Contents/MacOS/ReadMD --sandboxtest "$PWD/macos/test/beside.png" http://127.0.0.1:8765 \
+            || { echo "server received:"; cat build/mac/received-sandbox.txt || true; kill $server; exit 1; }
           kill $server
           rm -rf build/mac/ReadMD.app
           mv build/mac/ReadMD-download.app build/mac/ReadMD.app
