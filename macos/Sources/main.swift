@@ -32,6 +32,14 @@ if arguments.count >= 5 && arguments[1] == "--printtest" {
 if arguments.count >= 3 && arguments[1] == "--sendtest" {
     exit(sendTest(arguments[2], shot: arguments.count > 3 ? arguments[3] : nil) ? 0 : 1)
 }
+// "--sandboxtest outside.png http://127.0.0.1:port" checks the App Store build.
+if arguments.count >= 4 && arguments[1] == "--sandboxtest" {
+    exit(sandboxTest(arguments[2], server: arguments[3]) ? 0 : 1)
+}
+// "--perftest 1 5" times documents of that many megabytes.
+if arguments.count >= 3 && arguments[1] == "--perftest" {
+    exit(perfTest(arguments.dropFirst(2).compactMap { Int($0) }) ? 0 : 1)
+}
 // "--crashtest folder" crashes on purpose, to check what the report holds.
 if arguments.count >= 3 && arguments[1] == "--crashtest" {
     CrashReports.install(in: URL(fileURLWithPath: arguments[2]))

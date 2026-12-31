@@ -21,6 +21,7 @@ struct Rendered {
     let anchors: [String: Int]
     let headings: [Heading]  // levels 1 to 4, for the contents panel
     let folds: [Bool]        // which <details> sections are open
+    let missedPicture: Bool  // a picture file beside the document did not load
 }
 
 final class Renderer {
@@ -34,6 +35,7 @@ final class Renderer {
     private var slugCounts: [String: Int] = [:]
     private var quotes: [Int32: NSTextBlock] = [:]
     private var folds: [Bool] = []
+    private var missedPicture = false  // a picture file that could not be read
     private var plain = false
     private var pictureLimit = CGFloat.greatestFiniteMagnitude  // the width of a printed page
 
@@ -60,7 +62,7 @@ final class Renderer {
         if let chosen = folds, chosen.count == renderer.folds.count { renderer.folds = chosen }
         for index in 0..<readmd_block_count(doc) { renderer.add(index) }
         return Rendered(text: renderer.out, anchors: renderer.anchors, headings: renderer.headings,
-                        folds: renderer.folds)
+                        folds: renderer.folds, missedPicture: renderer.missedPicture)
     }
 
     /// Older tools write text in a code page. What isn't UTF-8 (or UTF-16 with
@@ -391,7 +393,9 @@ final class Renderer {
             let size = (try? real.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? Int.max
             guard real.path.hasPrefix(inside), size <= 10 * 1024 * 1024 else { return nil }
         }
-        return NSImage(contentsOf: url)
+        let image = NSImage(contentsOf: url)
+        if image == nil { missedPicture = true }
+        return image
     }
 
     private func appendImage(_ source: String, alt: String, attributes: [NSAttributedString.Key: Any]) {

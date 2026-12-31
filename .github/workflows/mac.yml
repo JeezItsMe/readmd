@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     name: Mac
-    runs-on: macos-15
+    runs-on: macos-26  # the App Store takes builds from Xcode 26 and later
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -73,8 +73,37 @@ jobs:
           "$app" --snapshot macos/test/sample.md build/mac/shots/dark.png --dark
           "$app" --window macos/test/sample.md build/mac/shots/window.png
 
+      - name: Time long files
+        run: build/mac/ReadMD.app/Contents/MacOS/ReadMD --perftest 1 5 20
+        timeout-minutes: 6
+        continue-on-error: true
+
       - name: Pack
         run: ditto -c -k --keepParent build/mac/ReadMD.app build/mac/ReadMD-mac.zip
+
+      - name: Check the App Store variant in its sandbox
+        run: |
+          cp -R build/mac/ReadMD.app build/mac/ReadMD-download.app
+          APPSTORE=1 bash macos/build.sh > build/mac/appstore.log
+          python3 macos/test/report_server.py build/mac/received-sandbox.txt &
+          server=$!
+          sleep 1
+          build/mac/ReadMD.app/Contents/MacOS/ReadMD --sandboxtest "$PWD/macos/test/beside.png" http://127.0.0.1:8765
+          kill $server
+          rm -rf build/mac/ReadMD.app
+          mv build/mac/ReadMD-download.app build/mac/ReadMD.app
+
+      - name: Keep the debug symbols
+        run: |
+          mkdir -p build/mac/symbols
+          cp -R build/mac/*.dSYM build/mac/symbols/
+          ls build/mac/symbols
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReadMD-mac-symbols
+          path: build/mac/symbols
+          retention-days: 90
 
       - uses: actions/upload-artifact@v4
         with:
