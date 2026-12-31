@@ -346,6 +346,8 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
         info.bottomMargin = margin
         let width = info.paperSize.width - 2 * margin
 
+        let preparing = data.count > PrintPreparation.longFile ? PrintPreparation() : nil
+        defer { preparing?.close() }
         let page = ReaderView.make(width: width)
         page.appearance = NSAppearance(named: .aqua)  // paper is white
         page.pageNumbers = true
@@ -356,7 +358,10 @@ final class MarkdownDocument: NSDocument, NSTextViewDelegate {
                                         pictureLimit: width - 24) {  // within the printed column
             page.show(result.text)
         }
-        if let container = page.textContainer { page.layoutManager?.ensureLayout(for: container) }
+        if let layout = page.layoutManager,
+           !PrintPreparation.layOut(layout, between: { preparing?.step($0) ?? true }) {
+            throw NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)  // says nothing
+        }
         page.sizeToFit()
         // The system's own panel shows the page count and a preview, and its
         // progress window has Cancel.

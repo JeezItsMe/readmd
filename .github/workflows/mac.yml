@@ -87,7 +87,9 @@ jobs:
           APPSTORE=1 bash macos/build.sh > build/mac/appstore.log
           python3 macos/test/report_server.py build/mac/received-sandbox.txt &
           server=$!
-          sleep 1
+          for i in $(seq 1 60); do nc -z 127.0.0.1 8765 && break; sleep 1; done
+          echo "stand-in server ready after ${i} tries"
+          codesign -d --entitlements - build/mac/ReadMD.app
           build/mac/ReadMD.app/Contents/MacOS/ReadMD --sandboxtest "$PWD/macos/test/beside.png" http://127.0.0.1:8765 \
             || { echo "server received:"; cat build/mac/received-sandbox.txt || true; kill $server; exit 1; }
           kill $server

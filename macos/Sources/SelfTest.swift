@@ -247,8 +247,19 @@ func perfTest(_ megabytes: [Int]) -> Bool {
         if let layout = view.layoutManager, let container = view.textContainer {
             layout.ensureLayout(forBoundingRect: NSRect(x: 0, y: 0, width: 900, height: 900), in: container)
             lap("first screen")
-            layout.ensureLayout(for: container)
+            // The longest piece is how long the window would not answer.
+            let printed = ReaderView.make(width: 480)
+            printed.layoutManager?.allowsNonContiguousLayout = false
+            printed.show(result.text)
+            var longest = 0.0
+            var last = Date()
+            _ = PrintPreparation.layOut(printed.layoutManager!) { _ in
+                longest = max(longest, -last.timeIntervalSinceNow)
+                last = Date()
+                return true
+            }
             lap("whole layout, as printing needs")
+            print("perf \(size) MB: longest pause \(String(format: "%.2f", longest)) s")
         }
     }
     return true
